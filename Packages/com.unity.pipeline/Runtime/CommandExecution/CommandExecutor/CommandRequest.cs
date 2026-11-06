@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace Unity.Pipeline.Commands
 {
@@ -12,9 +13,8 @@ namespace Unity.Pipeline.Commands
     /// </summary>
     /// <remarks>
     /// Out takes what the command's run produced, Error why it failed. The writers are safe on any
-    /// thread. Until commands write their own output, what a command returns is written to Out as
-    /// JSON, shaped by the executor's own options in the arguments: <see cref="VerboseOption"/>
-    /// and <see cref="OmitNullsOption"/>.
+    /// thread. The command's result is written through <see cref="CommandResult"/>, in the format
+    /// the executor's own options in the arguments pick.
     /// </remarks>
     sealed class CommandRequest
     {
@@ -32,30 +32,138 @@ namespace Unity.Pipeline.Commands
         public const string OmitNullsOption = "--omit-nulls";
 
         /// <summary>
+        /// The executor's option that picks the result's format: <c>human</c> for people and agents,
+        /// <c>tsv</c> for tab-separated lines, and <c>json</c> for JSON. It also takes the <c>unity</c>
+        /// CLI's <c>github</c> and <c>ndjson</c>, which the CLI passes through, as <c>human</c> and
+        /// <c>json</c>.
+        /// </summary>
+        public const string FormatOption = "--format";
+
+        /// <summary>The executor's option that writes the result as JSON, as <c>--format json</c> does.</summary>
+        public const string JsonOption = "--json";
+
+        /// <summary>The values <see cref="FormatOption"/> takes, as a user reads them; the CLI's aliases left out.</summary>
+        const string FormatChoices = "human, json, tsv";
+
+        /// <summary>
+        /// The executor's option that writes only the fields it names, comma-separated, in that order.
+        /// </summary>
+        public const string FieldsOption = "--fields";
+
+        /// <summary>The executor's options, which no command may name a parameter after.</summary>
+        internal static readonly IReadOnlyList<string> Options = new[] { VerboseOption, OmitNullsOption, FormatOption, JsonOption, FieldsOption };
+
+        /// <summary>
         /// Reads the executor's own options in <paramref name="arguments"/>, before any <c>--</c>,
         /// and returns the rest. A token starting with <c>--</c> is never an option's value, so one
         /// taken out was never a command's argument.
         /// </summary>
         public static List<string> ReadOptions(IReadOnlyList<string> arguments, out bool verbose, out bool omitNulls)
         {
+            return ReadOptions(arguments, out verbose, out omitNulls, out _, out _);
+        }
+
+        /// <summary><see cref="ReadOptions(IReadOnlyList{string}, out bool, out bool)"/>, with the format options.</summary>
+        /// <param name="format">The format the options pick; <see cref="OutputFormat.Human"/> for none.</param>
+        /// <param name="fields">The fields <see cref="FieldsOption"/> names; null for all of them.</param>
+        /// <exception cref="ArgumentException">
+        /// <see cref="FormatOption"/> without a value it takes, two options that pick different
+        /// formats, or <see cref="FieldsOption"/> without a list.
+        /// </exception>
+        public static List<string> ReadOptions(IReadOnlyList<string> arguments, out bool verbose, out bool omitNulls,
+            out OutputFormat format, out IReadOnlyList<string> fields)
+        {
             var rest = new List<string>(arguments.Count);
             verbose = false;
             omitNulls = false;
+            OutputFormat? picked = null;
+            fields = null;
             var endOfOptions = false;
-            foreach (var argument in arguments)
+            for (var i = 0; i < arguments.Count; i++)
             {
-                if (!endOfOptions && argument == VerboseOption)
+                var argument = arguments[i];
+                if (endOfOptions)
+                    rest.Add(argument);
+                else if (argument == VerboseOption)
                     verbose = true;
-                else if (!endOfOptions && argument == OmitNullsOption)
+                else if (argument == OmitNullsOption)
                     omitNulls = true;
+                else if (argument == JsonOption)
+                    picked = Pick(picked, OutputFormat.Json);
+                else if (TryReadValue(arguments, ref i, FormatOption, out var value))
+                {
+                    if (!TryParseFormat(value, out var parsed))
+                        throw new ArgumentException($"{FormatOption} takes one of: {FormatChoices}, such as {FormatOption} json.");
+                    picked = Pick(picked, parsed);
+                }
+                else if (TryReadValue(arguments, ref i, FieldsOption, out var list))
+                {
+                    var names = list?.Split(',').Select(name => name.Trim()).Where(name => name.Length > 0).ToList();
+                    if (names == null || names.Count == 0)
+                        throw new ArgumentException($"{FieldsOption} takes the fields to write, comma-separated, such as {FieldsOption} name,path.");
+                    fields = names;
+                }
                 else
                 {
-                    endOfOptions |= argument == "--";
+                    endOfOptions = argument == "--";
                     rest.Add(argument);
                 }
             }
 
+            format = picked ?? OutputFormat.Human;
             return rest;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="arguments"/>[<paramref name="i"/>] is <paramref name="option"/>, as
+        /// <c>--option value</c> or <c>--option=value</c>; past the value when it is. The value is null
+        /// when the next token is missing or is another option.
+        /// </summary>
+        static bool TryReadValue(IReadOnlyList<string> arguments, ref int i, string option, out string value)
+        {
+            var argument = arguments[i];
+            value = null;
+            if (argument.StartsWith(option + "=", StringComparison.Ordinal))
+                value = argument.Substring(option.Length + 1);
+            else if (argument != option)
+                return false;
+            else if (i + 1 < arguments.Count && !arguments[i + 1].StartsWith("--", StringComparison.Ordinal))
+                value = arguments[++i];
+            return true;
+        }
+
+        /// <summary>
+        /// The format a <see cref="FormatOption"/> value names. <c>ndjson</c> is <c>json</c>, whose
+        /// records are one JSON value per line already, and <c>github</c> is <c>human</c>: the CLI turns
+        /// errors into GitHub annotations itself. Case-sensitive, as the CLI is.
+        /// </summary>
+        static bool TryParseFormat(string value, out OutputFormat format)
+        {
+            switch (value)
+            {
+                case "human":
+                case "github":
+                    format = OutputFormat.Human;
+                    return true;
+                case "tsv":
+                    format = OutputFormat.Tsv;
+                    return true;
+                case "json":
+                case "ndjson":
+                    format = OutputFormat.Json;
+                    return true;
+                default:
+                    format = default;
+                    return false;
+            }
+        }
+
+        /// <exception cref="ArgumentException"><paramref name="current"/> picked another format already.</exception>
+        static OutputFormat Pick(OutputFormat? current, OutputFormat picked)
+        {
+            if (current != null && current != picked)
+                throw new ArgumentException($"The options pick two formats; pass one {FormatOption}.");
+            return picked;
         }
 
         /// <param name="command">The command as the client named it, or just its group.</param>
@@ -102,5 +210,14 @@ namespace Unity.Pipeline.Commands
         /// for the HTTP transport's structured requests. Null for an argv request.
         /// </summary>
         internal string ParametersJson { get; set; }
+
+        /// <summary>Whether the result is written in the format the options pick; JSON otherwise.</summary>
+        internal bool FormatOutput { get; set; }
+
+        /// <summary>Whether the client's Out is a terminal.</summary>
+        internal bool OutIsTerminal { get; set; }
+
+        /// <summary>The client's terminal width in columns; null when unknown.</summary>
+        internal int? TerminalWidth { get; set; }
     }
 }

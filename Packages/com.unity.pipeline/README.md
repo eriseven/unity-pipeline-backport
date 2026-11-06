@@ -2,7 +2,7 @@
 
 [![Unity Version](https://img.shields.io/badge/Unity-2022.3-blue.svg)](Documentation~/unity-2022-compatibility.md)
 
-This embedded Unity 2022.3 port is synchronized with upstream **0.9.1-exp.1**. See the
+This embedded Unity 2022.3 port is synchronized with upstream **0.10.0-exp.1**. See the
 [compatibility and validation notes](Documentation~/unity-2022-compatibility.md) for retained
 APIs, runtime migration, version-specific limitations, and test results. The installation commands
 below describe the upstream distribution; this project uses the embedded package in `Packages/`.
@@ -53,7 +53,7 @@ unity command
 unity command --project-path /path/to/your/unity/project
 ```
 
-Commands are organised in groups. Run one with `unity command <group> <name>`, for example `unity command editor status`, and list a group's commands with `unity command <group>`. See the [command index](Documentation~/index.md#command-index) for every command.
+Commands are organized in groups. Run one with `unity command <group> <name>`, for example `unity command editor status`, and list a group's commands with `unity command <group>`. For a list of command groups, refer to [Command reference](Documentation~/command-reference.md).
 
 Click [here](Documentation~/connectivity.md) for more details on Connectivity troubleshooting.
 

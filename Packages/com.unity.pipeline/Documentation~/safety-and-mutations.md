@@ -1,18 +1,18 @@
 # Safety & mutations
 
 Mutating commands — asset writes, project-settings changes, package/build changes —
-share two conventions so command authors and clients know what to expect: a `confirm`/`dry_run` gate
+share two conventions so command authors and clients know what to expect: a `confirm`/`dry-run` gate
 on destructive or overwriting operations, and Undo grouping via `AuthoringUndoScope`. Commands that
 resolve caller-supplied asset paths confine them with `ProjectPaths` (see
 [Creating authoring commands](authoring-commands.md)). The helpers live in `Editor/Authoring/`.
 
-### The confirm / dry_run convention
+### The confirm / dry-run convention
 
-Destructive or overwriting commands expose two boolean `[CliArg]`s — `confirm` and `dry_run` — and
+Destructive or overwriting commands expose two boolean `[CliArg]`s — `confirm` and `dry-run` — and
 gate their own mutation on them. There is no central dispatcher; each command applies the same simple
 rules inline:
 
-- **`dry_run == true`** → validate and describe the intended change, mutate nothing, return a preview.
+- **`dry-run == true`** → validate and describe the intended change, mutate nothing, return a preview.
   This wins even if `confirm` is also true.
 - **`confirm == false`** (and not a dry run) → refuse without mutating. Return the failure the way the
   command reports its other errors — `throw new ArgumentException(...)` for the throwing style (e.g.
@@ -23,16 +23,16 @@ rules inline:
   Unity's Undo, so they run directly — say so in the command description ("Not undoable via Ctrl+Z.").
 
 ```csharp
-[CliGroupCommand(Group, "Clear baked lightmap data for the open scene(s). Destructive: requires confirm=true (use dry_run to preview). Not undoable via Ctrl+Z.")]
+[CliGroupCommand(Group, "Clear baked lightmap data for the open scene(s). Destructive: requires confirm=true (use dry-run to preview). Not undoable via Ctrl+Z.")]
 public static object ClearBake(
     [CliArg("confirm", "Apply the clear. Without it the call is refused.")] bool confirm = false,
-    [CliArg("dry_run", "Preview what would be cleared without clearing it.")] bool dryRun = false)
+    [CliArg("dry-run", "Preview what would be cleared without clearing it.")] bool dryRun = false)
 {
     // …resolve the open scene(s)…
     if (dryRun)
         return new { status = "dry_run", wouldClear = true };
     if (!confirm)
-        throw new ArgumentException("Refusing to clear baked lighting. Pass confirm=true to apply, or dry_run=true to preview.");
+        throw new ArgumentException("Refusing to clear baked lighting. Pass confirm=true to apply, or dry-run=true to preview.");
 
     // Clearing baked GI is not part of Unity's Undo — no AuthoringUndoScope.
     Lightmapping.Clear();
@@ -42,7 +42,7 @@ public static object ClearBake(
 ```
 
 Purely additive, non-destructive commands (e.g. `asset create_folder`, `animation.animator add_parameter`)
-do not take `confirm`/`dry_run`; they just perform the mutation directly.
+do not take `confirm`/`dry-run`; they just perform the mutation directly.
 
 ### Undo grouping
 
@@ -80,8 +80,8 @@ See [Creating authoring commands](authoring-commands.md) for the full path-handl
 
 To make a mutating command safe:
 
-1. If the operation is destructive or overwrites existing content, add `confirm` and `dry_run` boolean
-   `[CliArg]`s and gate on them inline (preview on `dry_run`, refuse on `!confirm`).
+1. If the operation is destructive or overwrites existing content, add `confirm` and `dry-run` boolean
+   `[CliArg]`s and gate on them inline (preview on `dry-run`, refuse on `!confirm`).
 2. Group scene/object mutations in `using (new AuthoringUndoScope("<operation>"))` and register Undo
    operations inside it where the mutation is undoable.
 3. Resolve any caller-supplied asset path through `ProjectPaths.Resolve` before touching the filesystem

@@ -61,7 +61,7 @@ namespace Unity.Pipeline.Editor.Commands.Assets
             [CliArg("asset", "Reference to the asset whose importer to edit (path / guid / globalId).", Required = true)] ObjectRef asset,
             [CliArg("settings", "JSON object of importer property/field names to values, e.g. {\"isReadable\": true, \"textureType\": \"NormalMap\"}. For platform != Default on a texture/audio importer, keys map onto the platform-settings struct (e.g. maxTextureSize, format, compressionFormat, quality, and overridden).", Required = true)] JObject settings,
             [CliArg("platform", "Target platform: Default | Standalone | iOS | Android | WebGL | tvOS. Defaults to Default (top-level importer properties). A real platform writes a per-platform override (textures/audio only).")] string platform = "Default",
-            [CliArg("dry_run", "If true, validate which settings would apply (and which are unknown) without writing or re-importing.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate which settings would apply (and which are unknown) without writing or re-importing.")] bool dryRun = false)
         {
             var importer = ResolveImporter(asset, out var assetPath);
 
@@ -234,7 +234,7 @@ namespace Unity.Pipeline.Editor.Commands.Assets
 
             foreach (var key in keys)
             {
-                // In dry_run we only validate the member exists and the value converts — never mutate the
+                // In dry-run we only validate the member exists and the value converts — never mutate the
                 // (possibly cached) importer instance, so a dry run leaves no trace.
                 var applied = TryApplyMember(importer, importerType, flags, key, settings[key], write);
                 if (applied)

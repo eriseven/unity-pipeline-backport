@@ -22,7 +22,7 @@ namespace Unity.Pipeline.Tests.Editor
             Assert.IsNotNull(response);
             Assert.IsNotEmpty(response.UnityVersion, "Should have Unity version");
             Assert.IsNotEmpty(response.Platform, "Should have platform info");
-            Assert.IsTrue(response.IsPlaying, "runtime_status reports IsPlaying = true");
+            Assert.AreEqual(Application.isPlaying, response.IsPlaying, "runtime status reflects the actual play state");
             Assert.IsNotNull(response.LoadedLevelName, "Should have scene name");
         }
 

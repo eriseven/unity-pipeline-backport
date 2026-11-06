@@ -53,6 +53,13 @@ namespace Unity.Pipeline.Tests.Runtime
         [Test]
         public void Quit_SchedulesQuit()
         {
+#if UNITY_EDITOR
+            // 0.10 routes runtime quit through EditorQuit. It must refuse to discard Play Mode
+            // implicitly, rather than terminating the Editor that hosts this test run.
+            var error = Assert.Throws<System.InvalidOperationException>(() => RuntimeApplicationCommand.Quit(0));
+            StringAssert.Contains("Play Mode", error.Message);
+            Assert.IsTrue(Application.isPlaying);
+#else
             // QuitApplication uses DontDestroyOnLoad, which is play-mode only. Application.Quit is a
             // no-op in the editor, but destroy the scheduler anyway so nothing lingers.
             var result = RuntimeApplicationCommand.Quit(0);
@@ -62,6 +69,7 @@ namespace Unity.Pipeline.Tests.Runtime
             {
                 if (go.name.Contains("QuitScheduler")) { Object.Destroy(go); break; }
             }
+#endif
         }
     }
 }

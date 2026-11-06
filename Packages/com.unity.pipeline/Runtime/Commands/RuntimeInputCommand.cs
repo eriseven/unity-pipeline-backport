@@ -1,7 +1,7 @@
 using System;
 using Unity.Pipeline.Commands;
 using UnityEngine;
-#if ENABLE_INPUT_SYSTEM
+#if ENABLE_INPUT_SYSTEM && PIPELINE_HAS_INPUT_SYSTEM_PACKAGE
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.LowLevel;
@@ -18,8 +18,8 @@ namespace Unity.Pipeline.Runtime.Commands
     /// on-screen UI the same way a real one does.
     /// </para>
     ///
-    /// <para><b>Input stack:</b> device injection requires the Input System package to be present and active
-    /// (<c>ENABLE_INPUT_SYSTEM</c>). Legacy <c>UnityEngine.Input</c> is poll-only and exposes no injection
+    /// <para><b>Input stack:</b> device injection requires the Input System package to be present
+    /// (<c>PIPELINE_HAS_INPUT_SYSTEM_PACKAGE</c>) and active (<c>ENABLE_INPUT_SYSTEM</c>). Legacy <c>UnityEngine.Input</c> is poll-only and exposes no injection
     /// API, so it is intentionally not supported; when the Input System is absent these commands report an
     /// "unavailable" result rather than silently no-op'ing.</para>
     ///
@@ -39,7 +39,7 @@ namespace Unity.Pipeline.Runtime.Commands
             [CliArg("key", "Input System Key name, e.g. Space, W, Enter, LeftArrow", Required = true)] string key,
             [CliArg("action", "down | up | press (down+up). Default: press")] string action = "press")
         {
-#if ENABLE_INPUT_SYSTEM
+#if ENABLE_INPUT_SYSTEM && PIPELINE_HAS_INPUT_SYSTEM_PACKAGE
             var keyboard = Keyboard.current;
             if (keyboard == null)
                 return InputSimulationResponse.Fail(CommandNames.RuntimeSimulateKey, "No keyboard device is present.");
@@ -82,7 +82,7 @@ namespace Unity.Pipeline.Runtime.Commands
             [CliArg("action", "move | down | up | click (down+up). Default: click")] string action = "click",
             [CliArg("button", "left | right | middle. Default: left")] string button = "left")
         {
-#if ENABLE_INPUT_SYSTEM
+#if ENABLE_INPUT_SYSTEM && PIPELINE_HAS_INPUT_SYSTEM_PACKAGE
             var mouse = Mouse.current;
             if (mouse == null)
                 return InputSimulationResponse.Fail(CommandNames.RuntimeSimulatePointer, "No mouse/pointer device is present.");
@@ -126,7 +126,7 @@ namespace Unity.Pipeline.Runtime.Commands
 #endif
         }
 
-#if ENABLE_INPUT_SYSTEM
+#if ENABLE_INPUT_SYSTEM && PIPELINE_HAS_INPUT_SYSTEM_PACKAGE
         // Capture the device's current state into a state event, override a single control, then queue it.
         // Capturing current state (rather than sending a zeroed full state) preserves any other controls
         // that are already held — so chained down/up calls compose correctly.

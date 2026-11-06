@@ -30,7 +30,7 @@ namespace Unity.Pipeline.Runtime.Commands
                     Version = Application.version,
 
                     // Runtime state
-                    IsPlaying = true, // Always true in Player builds
+                    IsPlaying = Application.isPlaying,
                     TargetFrameRate = Application.targetFrameRate,
                     TimeScale = Time.timeScale,
                     RealTimeSinceStartup = Time.realtimeSinceStartup,
@@ -141,7 +141,7 @@ namespace Unity.Pipeline.Runtime.Commands
         public string Version { get; set; }
         
         // Runtime State
-        public bool IsPlaying { get; set; } // Always true for Player builds
+        public bool IsPlaying { get; set; }
         public int TargetFrameRate { get; set; }
         public float TimeScale { get; set; }
         public float RealTimeSinceStartup { get; set; }

@@ -225,14 +225,10 @@ namespace Unity.Pipeline.Editor.BuildProcessors
         /// change what a Player build ships with, since Application.runInBackground in the Editor is
         /// literally the project's own Player Settings value, baked into the build.
         ///
-        /// Pre-build: if the record says the value is overridden, put the project's own recorded
-        /// value back before Unity reads Player Settings for the build, WITHOUT clearing the record,
-        /// so nothing here looks like the override ending, and remember that the build did it
-        /// (<see cref="PipelineServerStartup.RunInBackgroundRestoredForBuildKey"/>). If the live value is
-        /// already off, the user turned it off themselves while the override was active: the user wins
-        /// (their value becomes the project's, the override ends) and nothing is restored.
-        /// Post-build: <see cref="ReapplyRunInBackgroundAfterBuild"/> re-applies the override, if the
-        /// record still calls for it.
+        /// Pre-build: <see cref="PipelineServerStartup.RestoreProjectRunInBackground"/> puts the
+        /// project's own recorded value back before Unity reads Player Settings for the build,
+        /// without ending the override. Post-build: <see cref="ReapplyRunInBackgroundAfterBuild"/>
+        /// re-applies the override, if the record still calls for it.
         ///
         /// Unity does not invoke <see cref="IPostprocessBuildWithReport.OnPostprocessBuild"/> for a
         /// build that fails or is cancelled, so a build interrupted between these two steps would
@@ -244,44 +240,18 @@ namespace Unity.Pipeline.Editor.BuildProcessors
         /// Internal and side-effect-scoped so tests can call it directly, without a real
         /// <see cref="BuildReport"/>.
         /// </summary>
-        internal static void RestoreRunInBackgroundForBuild()
-        {
-            var cfg = EditorPipelineConfig.Load();
-            if (cfg == null)
-                return;
-
-            try
-            {
-                if (!cfg.RunInBackgroundOverridden)
-                    return;
-
-                if (!Application.runInBackground)
-                {
-                    // The override keeps the live value true, so false means the user changed it.
-                    PipelineServerStartup.AdoptUserRunInBackground(cfg);
-                    cfg.Save();
-                    return;
-                }
-
-                Application.runInBackground = cfg.RunInBackgroundOriginal;
-                SessionState.SetBool(PipelineServerStartup.RunInBackgroundRestoredForBuildKey, true);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(cfg);
-            }
-        }
+        internal static void RestoreRunInBackgroundForBuild() => PipelineServerStartup.RestoreProjectRunInBackground();
 
         /// <summary>
         /// Re-apply the Run In Background override, if the record still calls for it, once the
-        /// build is done, then clear the restored-for-build session flag. Not in Play mode at this
+        /// build is done, then clear the temporarily-restored session flag. Not in Play mode at this
         /// point, since a build cannot run while playing. The reconcile runs BEFORE the flag is
         /// cleared: it is the flag that tells it the false live value was the build's doing.
         /// </summary>
         internal static void ReapplyRunInBackgroundAfterBuild()
         {
             PipelineServerStartup.ReconcileRunInBackground(playing: false);
-            SessionState.SetBool(PipelineServerStartup.RunInBackgroundRestoredForBuildKey, false);
+            SessionState.SetBool(PipelineServerStartup.RunInBackgroundTemporarilyRestoredKey, false);
         }
 
         /// <summary>

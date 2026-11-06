@@ -61,9 +61,9 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             Tags = new[] { "animation/timeline" })]
         public static object Create(
             [CliArg("path", "Asset path ending in .playable, relative to the authoring root. The Assets/ prefix is optional.", Required = true)] string path,
-            [CliArg("frameRate", "Timeline frame rate (default 60).")] float frameRate = 60f,
+            [CliArg("frame-rate", "Timeline frame rate (default 60).")] float frameRate = 60f,
             [CliArg("confirm", "Required (true) only when overwriting an existing asset at the path.")] bool confirm = false,
-            [CliArg("dry_run", "If true, validate inputs and report what would be created without writing anything.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate inputs and report what would be created without writing anything.")] bool dryRun = false)
         {
             if (!TimelineGuard.IsInstalled())
                 return TimelineGuard.NotInstalledError();
@@ -76,7 +76,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
                 throw new ArgumentException($"Timeline path '{normalized}' must end in .playable.");
 
             if (frameRate <= 0f)
-                throw new ArgumentException($"frameRate must be positive (got {frameRate}).");
+                throw new ArgumentException($"frame-rate must be positive (got {frameRate}).");
 
             var exists = AssetDatabase.LoadMainAssetAtPath(normalized) != null;
             if (exists && !confirm)
@@ -111,10 +111,10 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             Tags = new[] { "animation/timeline" })]
         public static object AddTrack(
             [CliArg("timeline", "Reference to the TimelineAsset to edit (path / guid / globalId).", Required = true)] ObjectRef timeline,
-            [CliArg("trackType", "Track type: Animation | Audio | Activation | Control | Playable | Signal | Marker.", Required = true)] string trackType = null,
+            [CliArg("track-type", "Track type: Animation | Audio | Activation | Control | Playable | Signal | Marker.", Required = true)] string trackType = null,
             [CliArg("name", "Optional track display name.")] string name = null,
-            [CliArg("parentTrack", "Optional name of an existing group/track to nest the new track under.")] string parentTrack = null,
-            [CliArg("dry_run", "If true, validate inputs without writing the track.")] bool dryRun = false)
+            [CliArg("parent-track", "Optional name of an existing group/track to nest the new track under.")] string parentTrack = null,
+            [CliArg("dry-run", "If true, validate inputs without writing the track.")] bool dryRun = false)
         {
             if (!TimelineGuard.IsInstalled())
                 return TimelineGuard.NotInstalledError();
@@ -122,7 +122,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             var (asset, assetPath, timelineType) = ResolveTimeline(timeline);
 
             if (string.IsNullOrWhiteSpace(trackType) || !TrackTypeNames.TryGetValue(trackType, out var trackTypeFullName))
-                throw new ArgumentException($"Unknown trackType '{trackType}'. Use Animation | Audio | Activation | Control | Playable | Signal | Marker.");
+                throw new ArgumentException($"Unknown track-type '{trackType}'. Use Animation | Audio | Activation | Control | Playable | Signal | Marker.");
 
             var concreteTrackType = Type.GetType($"{trackTypeFullName}, {Asm}", throwOnError: false);
             if (concreteTrackType == null)
@@ -173,7 +173,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             [CliArg("start", "Clip start time in seconds.", Required = true)] float start = 0f,
             [CliArg("duration", "Clip duration in seconds.", Required = true)] float duration = 0f,
             [CliArg("asset", "Source asset: for Animation tracks an AnimationClip; for Audio tracks an AudioClip. Required for those track types.")] ObjectRef asset = null,
-            [CliArg("dry_run", "If true, validate inputs without writing the clip.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate inputs without writing the clip.")] bool dryRun = false)
         {
             if (!TimelineGuard.IsInstalled())
                 return TimelineGuard.NotInstalledError();
@@ -220,7 +220,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
 
             if (dryRun)
             {
-                // Even in dry_run, validate that a clip can be created for this track/asset combination so
+                // Even in dry-run, validate that a clip can be created for this track/asset combination so
                 // a missing-required-asset case fails fast and writes nothing.
                 ValidateClipCreatable(trackObj, sourceAsset);
                 return result;

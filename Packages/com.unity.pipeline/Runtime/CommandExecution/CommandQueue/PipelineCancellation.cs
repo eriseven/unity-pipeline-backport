@@ -1,4 +1,8 @@
 using System;
+using System.Threading;
+#if UNITY_6000_5_OR_NEWER
+using Unity.Scripting.LifecycleManagement;
+#endif
 
 namespace Unity.Pipeline
 {
@@ -20,14 +24,31 @@ namespace Unity.Pipeline
     /// "which execution is running me" — can keep
     /// calling this the same way regardless of which server dispatched it.</para>
     /// </summary>
+#if UNITY_6000_5_OR_NEWER
+    [NoAutoStaticsCleanup]
+#endif
     public static class PipelineCancellation
     {
+        static readonly AsyncLocal<CancellationToken> s_AmbientToken = new AsyncLocal<CancellationToken>();
+
+        /// <summary>
+        /// The cancellation of the command whose async code runs here, for code that resumes after an
+        /// await, where <see cref="Commands.CommandContext.Current"/> is no longer set. Flows with the
+        /// async code that sets it.
+        /// </summary>
+        internal static CancellationToken AmbientToken
+        {
+            get => s_AmbientToken.Value;
+            set => s_AmbientToken.Value = value;
+        }
+
         /// <summary>True when the currently executing command has been asked to cancel.</summary>
         public static bool IsCancellationRequested
         {
             get
             {
-                return Commands.CommandContext.Current?.IsCancellationRequested ?? false;
+                return (Commands.CommandContext.Current?.IsCancellationRequested ?? false)
+                    || AmbientToken.IsCancellationRequested;
             }
         }
 

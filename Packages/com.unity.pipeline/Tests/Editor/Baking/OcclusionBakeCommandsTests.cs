@@ -32,7 +32,7 @@ namespace Unity.Pipeline.Tests.Editor.Baking
             var bake = commands.FirstOrDefault(c => c.FullName == "occlusion bake");
             Assert.IsNotNull(bake, "Should discover bake_occlusion_culling");
             CollectionAssert.AreEquivalent(
-                new[] { "smallest_occluder", "smallest_hole", "backface_threshold", "confirm", "dry_run" },
+                new[] { "smallest-occluder", "smallest-hole", "backface-threshold", "confirm", "dry-run" },
                 bake.Parameters.Select(p => p.Name).ToList());
 
             var status = commands.FirstOrDefault(c => c.FullName == "occlusion bake_status");

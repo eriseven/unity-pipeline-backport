@@ -54,7 +54,7 @@ namespace Unity.Pipeline.Editor.Commands.Scripts
             [CliArg("defines", "Extra scripting define symbols APPENDED to the project's active editor defines (UNITY_EDITOR etc. are already set) for the compilation's #if directives. Ephemeral mode only; not applied by hotpatch.")] string[] defines = null,
             [CliArg("pdb", "Emit a portable PDB mapped to the source file so breakpoints bind and exception stack traces map to file:line. Compiles unoptimized.")] bool pdb = false,
             [CliArg("timeout", "Timeout in seconds. Bounds the whole run, including how long an async entry point's Task is awaited (on expiry the task keeps running detached).")] double timeoutInSeconds = 60,
-            [CliArg("dry_run", "Compile only: return diagnostics; the emitted assembly is NOT loaded into the domain and nothing executes. Ephemeral mode only (rejected with mode=hotpatch, which would apply live method replacements).")] bool dryRun = false)
+            [CliArg("dry-run", "Compile only: return diagnostics; the emitted assembly is NOT loaded into the domain and nothing executes. Ephemeral mode only (rejected with mode=hotpatch, which would apply live method replacements).")] bool dryRun = false)
         {
             var total = Stopwatch.StartNew();
 
@@ -82,7 +82,7 @@ namespace Unity.Pipeline.Editor.Commands.Scripts
                         if (dryRun)
                         {
                             return RunScriptResponse.Fail("Bad Request",
-                                "'dry_run' is not supported with mode=hotpatch; it would apply live method replacements. " +
+                                "'dry-run' is not supported with mode=hotpatch; it would apply live method replacements. " +
                                 "Use mode=ephemeral (the default) for a compile-only check.",
                                 total.ElapsedMilliseconds);
                         }
@@ -126,7 +126,7 @@ namespace Unity.Pipeline.Editor.Commands.Scripts
             // be the project root. This deliberately accepts files outside Assets/. (hotpatch mode
             // intentionally keeps reload_file's own resolution, which probes under Assets/.)
             var projectRoot = Directory.GetParent(Application.dataPath)?.FullName ?? Directory.GetCurrentDirectory();
-            var fullPath = Path.GetFullPath(Path.IsPathRooted(file) ? file : Path.Combine(projectRoot, file));
+            var fullPath = ProjectPaths.ResolveFile(file, projectRoot);
             if (!File.Exists(fullPath))
                 return RunScriptResponse.Fail("File Not Found", $"Source file not found: {fullPath}", total.ElapsedMilliseconds);
 
@@ -147,7 +147,7 @@ namespace Unity.Pipeline.Editor.Commands.Scripts
 
             // Emit symbols mapped to the source file whenever we are going to execute, so that
             // exception stack traces (and, with an attached debugger, breakpoints) map back to
-            // file:line in the original .cs. dry_run only needs symbols when explicitly requested.
+            // file:line in the original .cs. dry-run only needs symbols when explicitly requested.
             var emitDebug = pdb || !dryRun;
 
             // Seed the compile with the project's ACTIVE editor defines (UNITY_EDITOR, the
@@ -159,6 +159,7 @@ namespace Unity.Pipeline.Editor.Commands.Scripts
                 ? activeDefines
                 : activeDefines.Concat(defines).Distinct().ToArray();
 
+            var details = CommandContext.Current?.EvalDetails;
             var compileSw = Stopwatch.StartNew();
             var compilation = RoslynCompilationService.Compile(new CompilationRequest
             {
@@ -168,17 +169,18 @@ namespace Unity.Pipeline.Editor.Commands.Scripts
                 DocumentPath = fullPath,
                 AdditionalAssemblyPrefixes = references,
                 PreprocessorSymbols = effectiveDefines,
-                // dry_run never executes, so don't load the emitted assembly into the domain —
+                // dry-run never executes, so don't load the emitted assembly into the domain —
                 // in-memory assemblies are not unloadable under Mono and would leak per call.
                 SkipLoad = dryRun
             });
             compileSw.Stop();
+            details?.RecordCompilation(compilation);
 
             if (!compilation.Success)
             {
                 return RunScriptResponse.Fail(
                     "Compilation Failed",
-                    "The script failed to compile. See diagnostics for line/column details.",
+                    EvalCodeCompiler.SummarizeErrors(compilation.Diagnostics),
                     total.ElapsedMilliseconds,
                     compilation.Diagnostics,
                     compileSw.ElapsedMilliseconds,
@@ -266,6 +268,7 @@ namespace Unity.Pipeline.Editor.Commands.Scripts
                 // to the source file, the stack trace carries "... in <file>:line <n>", so the
                 // failure maps back to the original source.
                 var inner = (ex as TargetInvocationException)?.InnerException ?? ex;
+                details?.RecordException(inner, compilation.Assembly);
                 return RunScriptResponse.Fail(
                     "Runtime Error",
                     $"{inner.GetType().Name}: {inner.Message}\n{inner.StackTrace}",
@@ -618,7 +621,7 @@ namespace Unity.Pipeline.Editor.Commands.Scripts
         public long CompileMs { get; set; }
 
         /// <summary>
-        /// Milliseconds spent executing the entry point (0 for dry_run). For hotpatch this is the
+        /// Milliseconds spent executing the entry point (0 for dry-run). For hotpatch this is the
         /// whole reload duration — compile + apply — since <c>reload_file</c> does not split the two.
         /// </summary>
         [JsonProperty("executeMs")]

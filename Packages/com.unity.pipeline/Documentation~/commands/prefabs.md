@@ -19,7 +19,7 @@ Instantiate a prefab asset into a loaded scene and return the created instance.
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `prefab` | yes | – | Reference to the prefab asset to instantiate (path/guid/globalId). |
-| `scene_path` | no | `–` | Optional path of a loaded scene to instantiate into; defaults to the active scene. |
+| `scene-path` | no | `–` | Optional path of a loaded scene to instantiate into; defaults to the active scene. |
 | `name` | no | `–` | Optional name for the created instance; defaults to the prefab name. |
 
 **Returns:** `AuthoringResult`
@@ -73,10 +73,10 @@ Open a prefab asset in an isolated prefab stage, apply a declarative edit, and s
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `prefab` | yes | – | Reference to the prefab asset to edit (path/guid/globalId). |
-| `rename_child` | no | `–` | Optional child name (relative path under the root, e.g. 'Body/Head') to rename. |
-| `new_name` | no | `–` | New name for the child identified by rename_child. |
-| `set_active_child` | no | `–` | Optional child name (relative path under the root) whose active state to set. |
-| `active` | no | `true` | Active state to apply when set_active_child is provided. |
+| `rename-child` | no | `–` | Optional child name (relative path under the root, e.g. 'Body/Head') to rename. |
+| `new-name` | no | `–` | New name for the child identified by rename-child. |
+| `set-active-child` | no | `–` | Optional child name (relative path under the root) whose active state to set. |
+| `active` | no | `true` | Active state to apply when set-active-child is provided. |
 
 **Returns:** `AuthoringResult`
 **Notes:** Prefab asset write (prefab-stage save) is not part of Unity's Undo system. The prefab asset must live under the authoring root.

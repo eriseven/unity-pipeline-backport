@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Unity.Pipeline.Models;
 #if UNITY_6000_5_OR_NEWER
 using Unity.Scripting.LifecycleManagement;
 #endif
@@ -46,7 +47,7 @@ namespace Unity.Pipeline.Commands
         /// Completes once it ended and its report was made. Continuations run asynchronously, so
         /// an awaiter never runs inside the queue's own code.
         /// </summary>
-        readonly TaskCompletionSource<CommandResult> m_Completion = new (TaskCreationOptions.RunContinuationsAsynchronously);
+        readonly TaskCompletionSource<ExitCode> m_Completion = new (TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <param name="id">Its id.</param>
         /// <param name="command">The full name of the command it runs.</param>
@@ -62,11 +63,31 @@ namespace Unity.Pipeline.Commands
             EnqueuedAt = DateTime.UtcNow;
         }
 
+        /// <summary>
+        /// An execution that ran nothing and has already ended: the executor's answer to a request
+        /// naming a group, which it lists in place of running a command.
+        /// </summary>
+        /// <param name="group">The group it listed.</param>
+        internal static CommandExecution ForListing(string group)
+        {
+            var execution = new CommandExecution(CommandExecutionId.New(), group, null, null) { ListedGroup = group };
+            execution.MarkRunning();
+            execution.MarkEnded(ExitCode.Success);
+            execution.Complete(ExitCode.Success);
+            return execution;
+        }
+
         /// <summary>Its id, unique within the instance.</summary>
         public CommandExecutionId Id { get; }
 
-        /// <summary>The full name of the command it runs.</summary>
+        /// <summary>The full name of the command it runs; the group for a listing.</summary>
         public string Command { get; }
+
+        /// <summary>
+        /// The group listed to the request's Out in place of a command, for a request that named
+        /// a group with nothing after it; null for an execution of a command.
+        /// </summary>
+        internal string ListedGroup { get; private set; }
 
         /// <summary>
         /// Its arguments as the executor bound them, by parameter name, before they were converted
@@ -81,7 +102,7 @@ namespace Unity.Pipeline.Commands
         public CommandExecutionState State => (CommandExecutionState)m_State;
 
         /// <summary>How it ended; null until it has.</summary>
-        public CommandResult? Result { get; private set; }
+        public ExitCode? Result { get; private set; }
 
         /// <summary>Whether a client asked it to stop.</summary>
         public bool CancellationRequested => m_Cancellation.IsCancellationRequested;
@@ -94,6 +115,15 @@ namespace Unity.Pipeline.Commands
 
         /// <summary>Its progress while it runs, once it or the Editor reported any; null otherwise.</summary>
         public CommandProgress Progress => State == CommandExecutionState.Running ? CommandProgress.From(m_Progress.Current) : null;
+
+        /// <summary>
+        /// The failed response it returned, when that response asks to fail the reply's envelope
+        /// (<see cref="CommandExecutionResponse.FailureStatusCode"/>); null otherwise. Set before it ends.
+        /// </summary>
+        internal CommandExecutionResponse ReturnedFailure { get; set; }
+
+        /// <summary>What it recorded about itself for analytics, when it is an eval; null otherwise.</summary>
+        internal Telemetry.EvalAnalyticsDetails EvalDetails { get; set; }
 
         /// <summary>When it was queued, in UTC.</summary>
         public DateTime EnqueuedAt { get; }
@@ -108,10 +138,10 @@ namespace Unity.Pipeline.Commands
         /// Completes with its result once it ended and its report was made, however it is awaited:
         /// while it waits, while it runs, or after it ended.
         /// </summary>
-        public TaskAwaiter<CommandResult> GetAwaiter() => m_Completion.Task.GetAwaiter();
+        public TaskAwaiter<ExitCode> GetAwaiter() => m_Completion.Task.GetAwaiter();
 
         /// <summary>Lets its awaiters go on, once it ended and its report was made.</summary>
-        internal void Complete(CommandResult result)
+        internal void Complete(ExitCode result)
         {
             m_Completion.TrySetResult(result);
         }
@@ -137,7 +167,7 @@ namespace Unity.Pipeline.Commands
             m_State = (int)CommandExecutionState.Running;
         }
 
-        internal void MarkEnded(CommandResult result)
+        internal void MarkEnded(ExitCode result)
         {
             Result = result;
             EndedAt = DateTime.UtcNow;

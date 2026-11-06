@@ -43,6 +43,7 @@ namespace Unity.Pipeline.Editor.Commands
     static class MenuItemCommand
     {
         const string Group = "editor";
+        const string k_QuitMenuPath = "File/Exit";
 
         [CliGroupCommand(Group, "Execute an Editor menu item by path, or list available items when no path is given", MainThreadRequired = true, Tags = new[] { "editor" })]
         public static MenuResponse InvokeMenu(
@@ -68,6 +69,12 @@ namespace Unity.Pipeline.Editor.Commands
                     Message = $"{items.Count} menu item(s) available."
                 };
             }
+
+            // File/Exit opens a save prompt for dirty scenes, which an unattended Editor silently cancels.
+            if (string.Equals(path.Trim(), k_QuitMenuPath, StringComparison.OrdinalIgnoreCase))
+                return MenuResponse.Fail(path,
+                    $"'{k_QuitMenuPath}' is not run through this command. Use '{CommandNames.EditorQuit}' " +
+                    "(with --save or --discard when there are unsaved changes).");
 
             bool executed;
             try

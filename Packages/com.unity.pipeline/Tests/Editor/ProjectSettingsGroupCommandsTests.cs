@@ -50,16 +50,16 @@ namespace Unity.Pipeline.Tests.Editor
             Assert.AreEqual("object", settings["type"]?.ToString());
 
             var settingsProps = (JObject)settings["properties"];
-            Assert.AreEqual("string", settingsProps["companyName"]?["type"]?.ToString());
+            Assert.AreEqual("string", settingsProps["company-name"]?["type"]?.ToString());
 
             // ...including the enum-typed scripting backend rendered with its allowed values.
-            var backend = settingsProps["scriptingBackend"];
+            var backend = settingsProps["scripting-backend"];
             Assert.AreEqual("string", backend?["type"]?.ToString());
             Assert.IsNotNull(backend?["enum"], "scriptingBackend should expose its enum values");
 
             // ...and the shared confirm / dry_run gate args.
             Assert.AreEqual("boolean", properties["confirm"]?["type"]?.ToString());
-            Assert.AreEqual("boolean", properties["dry_run"]?["type"]?.ToString());
+            Assert.AreEqual("boolean", properties["dry-run"]?["type"]?.ToString());
         }
 
         [Test]
@@ -70,7 +70,7 @@ namespace Unity.Pipeline.Tests.Editor
             Assert.IsTrue(response.Success);
             Assert.AreEqual("time", response.Group);
             Assert.IsFalse(response.Applied);
-            Assert.IsTrue(response.Values.ContainsKey("fixedDeltaTime"));
+            Assert.IsTrue(response.Values.ContainsKey("fixed-delta-time"));
         }
 
         [Test]

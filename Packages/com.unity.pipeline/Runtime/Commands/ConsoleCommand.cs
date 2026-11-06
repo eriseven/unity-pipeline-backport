@@ -21,7 +21,7 @@ namespace Unity.Pipeline.Runtime.Commands
     /// call. The flag mapping is:
     ///   --tail N             -> tail
     ///   --level X            -> level   (minimum severity threshold)
-    ///   --follow             -> repeated calls with since = previous cursor and since_session = previous session
+    ///   --follow             -> repeated calls with since = previous cursor and since-session = previous session
     ///
     /// Reads only the in-memory buffer and the last ground-truth sample (no Unity main-thread
     /// APIs), so it is marked <c>MainThreadRequired = false</c> and keeps answering while the
@@ -39,7 +39,7 @@ namespace Unity.Pipeline.Runtime.Commands
             [CliArg("tail", "Maximum number of most-recent entries to return")] int tail = DefaultTail,
             [CliArg("level", "Minimum severity to include: log | warn | error")] string level = ConsoleLogBuffer.LevelLog,
             [CliArg("since", "Cursor: only return entries newer than this seq. Use the 'cursor' from a previous response to follow.")] long since = -1,
-            [CliArg("since_session", "Session the 'since' cursor came from: pass the 'session' from a previous response. A cursor from another session is refused and the tail returned with reset=true.")] string since_session = null)
+            [CliArg("since-session", "Session the 'since' cursor came from: pass the 'session' from a previous response. A cursor from another session is refused and the tail returned with reset=true.")] string since_session = null)
         {
             // Guard against nonsensical tail values; <= 0 would otherwise mean "unlimited" in the
             // buffer, which is not what a caller passing e.g. --tail 0 expects.

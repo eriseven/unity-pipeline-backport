@@ -41,6 +41,12 @@ namespace Unity.Pipeline.Commands
         public bool MainThreadRequired { get; }
 
         /// <summary>
+        /// Whether the command runs at once, beside whatever runs, rather than waiting its turn in
+        /// the queue: a command that only reads, such as a status.
+        /// </summary>
+        internal bool Immediate { get; }
+
+        /// <summary>
         /// Hierarchical tags used to group and browse commands (path-style, '/'-separated).
         /// Empty for untagged commands; never null.
         /// </summary>
@@ -87,6 +93,15 @@ namespace Unity.Pipeline.Commands
         public CommandInfo(string name, string description, bool mainThreadRequired,
             MethodInfo method, IReadOnlyList<CommandParameterInfo> parameters,
             IReadOnlyList<string> tags = null, string package = null, object target = null, string group = null)
+            : this(name, description, mainThreadRequired, false, method, parameters, tags, package, target, group)
+        {
+        }
+
+        /// <inheritdoc cref="CommandInfo(string, string, bool, MethodInfo, IReadOnlyList{CommandParameterInfo}, IReadOnlyList{string}, string, object, string)"/>
+        /// <param name="immediate">Whether the command runs at once, outside the queue.</param>
+        internal CommandInfo(string name, string description, bool mainThreadRequired, bool immediate,
+            MethodInfo method, IReadOnlyList<CommandParameterInfo> parameters,
+            IReadOnlyList<string> tags = null, string package = null, object target = null, string group = null)
         {
             Name = name ?? throw new ArgumentNullException(nameof(name));
             Group = group;
@@ -95,6 +110,7 @@ namespace Unity.Pipeline.Commands
             Method = method ?? throw new ArgumentNullException(nameof(method));
             Parameters = parameters ?? throw new ArgumentNullException(nameof(parameters));
             MainThreadRequired = mainThreadRequired;
+            Immediate = immediate;
             Tags = tags ?? Array.Empty<string>();
             Package = package;
             Target = target;

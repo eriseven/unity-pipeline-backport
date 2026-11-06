@@ -38,8 +38,8 @@ Find GameObjects in loaded scenes by name, tag, component type, and/or hierarchy
 | `name` | no | `–` | Exact name to match. |
 | `tag` | no | `–` | Tag to match (e.g. 'Player'). |
 | `type` | no | `–` | Component type name to match (e.g. 'Rigidbody', 'UnityEngine.Camera'). |
-| `hierarchy_path` | no | `–` | Exact hierarchy path to match (e.g. '/Root/Child'). |
-| `include_inactive` | no | `true` | Include inactive GameObjects. Default true. |
+| `hierarchy-path` | no | `–` | Exact hierarchy path to match (e.g. '/Root/Child'). |
+| `include-inactive` | no | `true` | Include inactive GameObjects. Default true. |
 
 **Returns:** `FindGameObjectsResult`
 
@@ -63,7 +63,7 @@ Reparent a GameObject under a new parent, or detach it to scene root when no par
 |-----------|----------|---------|-------------|
 | `target` | yes | – | Handle of the GameObject to reparent. |
 | `parent` | no | `–` | Handle of the new parent. Omit (or empty) to move the object to the scene root. |
-| `world_position_stays` | no | `true` | Keep the object's world position when reparenting. Default true. |
+| `world-position-stays` | no | `true` | Keep the object's world position when reparenting. Default true. |
 
 **Returns:** `AuthoringResult`
 **Notes:** Undo-able; blocked during Play mode.

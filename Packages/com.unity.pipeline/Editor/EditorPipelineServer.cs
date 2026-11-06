@@ -42,6 +42,9 @@ namespace Unity.Pipeline.Editor
         /// <inheritdoc/>
         protected override IReadOnlyDictionary<string, string> ObsoleteCommandNames => m_ObsoleteCommandNames;
 
+        /// <summary>The obsolete command names, for the Pipeline protocol transport beside this server.</summary>
+        internal IReadOnlyDictionary<string, string> ObsoleteCommandNamesForTransport => m_ObsoleteCommandNames;
+
         /// <summary>
         /// Whether this instance incremented <see cref="s_PlayerLoopSamplerRefs"/> in
         /// <see cref="ServerStarted"/>, so <see cref="ServerStopped"/> decrements at most once per
@@ -281,6 +284,8 @@ namespace Unity.Pipeline.Editor
                 Status = "blocked_by_dialog",
                 Compiling = snapshot.Compiling,
                 DomainReloadInProgress = snapshot.DomainReloadInProgress,
+                CodeLoadCount = snapshot.CodeLoadCount,
+                AutoRefresh = snapshot.AutoRefresh,
                 PlayMode = snapshot.PlayMode,
                 FrameCount = playerLoop.Playing ? playerLoop.FrameCount : (int?)null,
                 PlayerLoopTicking = playerLoop.Playing ? playerLoop.Ticking : (bool?)null,

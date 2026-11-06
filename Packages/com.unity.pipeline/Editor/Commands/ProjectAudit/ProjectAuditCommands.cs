@@ -9,6 +9,7 @@ using System.Threading;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Unity.Pipeline.Commands;
+using Unity.Pipeline.Editor.Authoring;
 using UnityEditor;
 using UnityEngine;
 #if UNITY_6000_5_OR_NEWER
@@ -75,7 +76,7 @@ namespace Unity.Pipeline.Editor.Commands.ProjectAudit
         [CliGroupCommand(Group, "Run a Project Auditor static-analysis scan. Returns immediately; poll " + CommandNames.DiagnosticsAuditStatus + " until status is 'completed', then read the CSV.", MainThreadRequired = false, Tags = new[] { "observability/audit" })]
         public static object RunAudit(
             [CliArg("categories", "Comma-separated issue categories to scan (e.g. Code,ProjectSetting,Texture). Default: all categories.")] string categories = "",
-            [CliArg("output", "CSV output path (absolute or relative to the project root). Defaults to Temp/pipeline-audit/<scanId>.csv.")] string output = "")
+            [CliArg("output-path", "CSV output path (absolute or relative to the project root). Defaults to Temp/pipeline-audit/<scanId>.csv.")] string output = "")
         {
             if (!TryResolve(out var pa, out var error))
                 return new { status = "unavailable", message = error };
@@ -388,7 +389,7 @@ namespace Unity.Pipeline.Editor.Commands.ProjectAudit
         {
             var projectRoot = Path.GetDirectoryName(Application.dataPath);
             if (!string.IsNullOrWhiteSpace(output))
-                return Path.IsPathRooted(output) ? output : Path.GetFullPath(Path.Combine(projectRoot, output));
+                return ProjectPaths.ResolveFile(output, projectRoot);
             return Path.Combine(projectRoot, CsvDirectory, scanId + ".csv");
         }
 

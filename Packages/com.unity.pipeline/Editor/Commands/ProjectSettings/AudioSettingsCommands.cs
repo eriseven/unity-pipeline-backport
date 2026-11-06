@@ -24,11 +24,11 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
         [CliGroupCommand(Group, "Read project Audio settings (volume, rolloff scale, doppler factor).", MainThreadRequired = true, Tags = new[] { "settings/audio" })]
         public static ProjectSettingsResponse Get() => ProjectSettingsCommand.Get(Domain, Read);
 
-        [CliGroupCommand(Group, "Change project Audio settings. Requires confirm=true; use dry_run to preview. Not undoable via Ctrl+Z.", MainThreadRequired = true, Tags = new[] { "settings/audio" })]
+        [CliGroupCommand(Group, "Change project Audio settings. Requires confirm=true; use dry-run to preview. Not undoable via Ctrl+Z.", MainThreadRequired = true, Tags = new[] { "settings/audio" })]
         public static ProjectSettingsResponse Set(
             [CliArg("settings", "Fields to change; omitted fields are left unchanged.")] AudioSettingsInput settings = null,
             [CliArg("confirm", "Apply the change. Without it the call is refused.")] bool confirm = false,
-            [CliArg("dry_run", "Preview the change without applying it.")] bool dryRun = false)
+            [CliArg("dry-run", "Preview the change without applying it.")] bool dryRun = false)
         {
             if (settings == null)
                 return ProjectSettingsResponse.Fail(Domain, "No 'settings' object provided.");
@@ -36,8 +36,8 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
             var so = ProjectSettingsAsset.Load(AssetPath);
             var changes = new List<string>();
             AddFloatChange(so, VolumeProp, "volume", settings.Volume, changes);
-            AddFloatChange(so, RolloffProp, "rolloffScale", settings.RolloffScale, changes);
-            AddFloatChange(so, DopplerProp, "dopplerFactor", settings.DopplerFactor, changes);
+            AddFloatChange(so, RolloffProp, "rolloff-scale", settings.RolloffScale, changes);
+            AddFloatChange(so, DopplerProp, "doppler-factor", settings.DopplerFactor, changes);
 
             if (changes.Count == 0)
                 return NoChanges();
@@ -69,8 +69,8 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
             var so = ProjectSettingsAsset.Load(AssetPath);
             var values = new Dictionary<string, object>();
             AddFloat(so, VolumeProp, "volume", values);
-            AddFloat(so, RolloffProp, "rolloffScale", values);
-            AddFloat(so, DopplerProp, "dopplerFactor", values);
+            AddFloat(so, RolloffProp, "rolloff-scale", values);
+            AddFloat(so, DopplerProp, "doppler-factor", values);
             return values;
         }
 
@@ -108,10 +108,10 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
         [CliArg("volume", "Global audio volume (0..1).")]
         public float? Volume { get; set; }
 
-        [CliArg("rolloffScale", "Global rolloff scale.")]
+        [CliArg("rolloff-scale", "Global rolloff scale.")]
         public float? RolloffScale { get; set; }
 
-        [CliArg("dopplerFactor", "Global doppler factor.")]
+        [CliArg("doppler-factor", "Global doppler factor.")]
         public float? DopplerFactor { get; set; }
     }
 }

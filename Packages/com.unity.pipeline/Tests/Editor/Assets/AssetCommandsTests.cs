@@ -233,7 +233,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
 
             using (var server = new PipelineTestServer())
             {
-                var response = server.Execute("asset find", new { type = nameof(CLI191SampleAsset), search_in = Root });
+                var response = server.Execute("asset find", new Newtonsoft.Json.Linq.JObject { ["type"] = nameof(CLI191SampleAsset), ["search-in"] = Root });
 
                 Assert.IsTrue(response.IsSuccess, $"find_assets should succeed: {response.Error}");
                 Assert.IsTrue(response.HasValidJson, "Response should have valid JSON");

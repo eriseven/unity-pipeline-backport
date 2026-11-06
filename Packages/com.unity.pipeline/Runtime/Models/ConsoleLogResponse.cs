@@ -29,7 +29,7 @@ namespace Unity.Pipeline.Models
 
         /// <summary>
         /// Identifies the capture session <see cref="Cursor"/> belongs to. A "--follow" client
-        /// passes this back as <c>since_session</c> alongside <c>since</c>; a cursor from a
+        /// passes this back as <c>since-session</c> alongside <c>since</c>; a cursor from a
         /// different session is refused rather than silently misapplied.
         /// </summary>
         [JsonProperty("session")]

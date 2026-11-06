@@ -36,9 +36,9 @@ namespace Unity.Pipeline.Tests.Editor
             Assert.IsTrue(response.Success);
             Assert.AreEqual("runtime_pipeline", response.Group);
             Assert.AreEqual(0, response.Values["port"]);
-            Assert.AreEqual(true, response.Values["enableAuditLogging"]);
-            Assert.AreEqual(true, response.Values["autoStart"]);
-            Assert.AreEqual(10, response.Values["maxWorkItemsPerFrame"]);
+            Assert.AreEqual(true, response.Values["enable-audit-logging"]);
+            Assert.AreEqual(true, response.Values["auto-start"]);
+            Assert.AreEqual(10, response.Values["max-work-items-per-frame"]);
             Assert.IsNull(RuntimePipelineConfig.Load(),
                 "Reading must not author the settings file — its existence is the 'configured' marker migration keys off");
         }
@@ -122,9 +122,9 @@ namespace Unity.Pipeline.Tests.Editor
 
             Assert.IsTrue(response.Success);
             Assert.IsTrue(response.Applied);
-            Assert.AreEqual(false, response.Values["autoStart"]);
+            Assert.AreEqual(false, response.Values["auto-start"]);
             Assert.AreEqual(7950, response.Values["port"]);
-            Assert.AreEqual(20, response.Values["maxWorkItemsPerFrame"]);
+            Assert.AreEqual(20, response.Values["max-work-items-per-frame"]);
 
             var persisted = RuntimePipelineConfig.Load();
             Assert.IsNotNull(persisted);
@@ -140,7 +140,7 @@ namespace Unity.Pipeline.Tests.Editor
 
             var response = RuntimePipelineSettingsCommands.Set(new RuntimePipelineSettingsInput { Port = 7910 }, confirm: true);
 
-            Assert.AreEqual(45, response.Values["maxWorkItemsPerFrame"], "A field omitted from this call must keep its prior value");
+            Assert.AreEqual(45, response.Values["max-work-items-per-frame"], "A field omitted from this call must keep its prior value");
             Assert.AreEqual(7910, response.Values["port"]);
         }
 
@@ -187,7 +187,7 @@ namespace Unity.Pipeline.Tests.Editor
 
             var response = RuntimePipelineSettingsCommands.Get();
 
-            CollectionAssert.AreEquivalent(configFieldNames, response.Values.Keys,
+            CollectionAssert.AreEquivalent(configFieldNames.Select(name => System.Text.RegularExpressions.Regex.Replace(name, "([a-z])([A-Z])", "$1-$2").ToLowerInvariant()), response.Values.Keys,
                 "get_runtime_pipeline_settings must report exactly one value per " +
                 "RuntimePipelineConfig field, or Read() in RuntimePipelineSettingsCommands.cs has " +
                 "fallen out of sync with the config schema.");

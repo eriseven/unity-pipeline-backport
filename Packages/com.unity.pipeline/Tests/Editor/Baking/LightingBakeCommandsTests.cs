@@ -36,7 +36,7 @@ namespace Unity.Pipeline.Tests.Editor.Baking
 
             var bake = commands.FirstOrDefault(c => c.FullName == "lighting bake");
             Assert.IsNotNull(bake, "Should discover bake_lighting");
-            CollectionAssert.AreEquivalent(new[] { "confirm", "dry_run" },
+            CollectionAssert.AreEquivalent(new[] { "confirm", "dry-run" },
                 bake.Parameters.Select(p => p.Name).ToList());
 
             var status = commands.FirstOrDefault(c => c.FullName == "lighting bake_status");

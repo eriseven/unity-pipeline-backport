@@ -29,8 +29,7 @@ namespace Unity.Pipeline.Editor.Testing
         internal const string TestRequestFile = "Temp/pipeline_test_request.json";
         internal const string TestStatusFile = "Temp/pipeline_test_status.json";
 
-        private static TestRunnerApi m_ActiveApi;
-        private static TestResultCollector m_ActiveCollector;
+        internal static TestResultCollector m_ActiveCollector;
 
         /// <summary>
         /// Execute tests with the given parameters
@@ -86,7 +85,7 @@ namespace Unity.Pipeline.Editor.Testing
                     return CreateErrorResponse(
                         "PlayMode tests cannot run synchronously over HTTP: entering play mode triggers a " +
                         $"domain reload that drops the request. Re-run asynchronously ({CommandNames.TestRun} --mode " +
-                        $"playmode --async_tests) and poll the {CommandNames.TestStatus} command for results.");
+                        $"playmode --async-tests) and poll the {CommandNames.TestStatus} command for results.");
                 }
                 else
                 {
@@ -180,7 +179,6 @@ namespace Unity.Pipeline.Editor.Testing
             var api = ScriptableObject.CreateInstance<TestRunnerApi>();
             var collector = new TestResultCollector();
 
-            m_ActiveApi = api;
             m_ActiveCollector = collector;
 
             // Set up timeout cancellation
@@ -255,7 +253,7 @@ namespace Unity.Pipeline.Editor.Testing
                 }
                 finally
                 {
-                    UnregisterCollector(api, collector);
+                    UnregisterCollector(collector);
                 }
             }
         }
@@ -407,7 +405,6 @@ namespace Unity.Pipeline.Editor.Testing
                 api = ScriptableObject.CreateInstance<TestRunnerApi>();
                 collector = new TestResultCollector();
 
-                m_ActiveApi = api;
                 m_ActiveCollector = collector;
 
                 // Async completion: write results for pollers. Set once, never overwritten.
@@ -416,7 +413,7 @@ namespace Unity.Pipeline.Editor.Testing
                     WriteCompletedResults(collector);
                     RestoreLiveServerIfDisrupted(); // B2: self-heal if a test broke the live server.
                     CleanupRequestFile();
-                    UnregisterCollector(api, collector);
+                    UnregisterCollector(collector);
                 };
 
                 api.RetrieveTestList(testMode, (ITestAdaptor rootTest) =>
@@ -435,7 +432,7 @@ namespace Unity.Pipeline.Editor.Testing
                                 results = new object[0]
                             });
                             CleanupRequestFile();
-                            UnregisterCollector(api, collector);
+                            UnregisterCollector(collector);
                             return;
                         }
 
@@ -451,7 +448,7 @@ namespace Unity.Pipeline.Editor.Testing
                         Debug.LogError($"[PipelineTestRunner] Async run setup error: {ex.Message}");
                         WriteStatusFile(new { status = "error", message = ex.Message });
                         CleanupRequestFile();
-                        UnregisterCollector(api, collector);
+                        UnregisterCollector(collector);
                     }
                 });
             }
@@ -460,7 +457,7 @@ namespace Unity.Pipeline.Editor.Testing
                 Debug.LogError($"[PipelineTestRunner] Async execution error: {ex.Message}");
                 WriteStatusFile(new { status = "error", message = ex.Message });
                 CleanupRequestFile();
-                UnregisterCollector(api, collector);
+                UnregisterCollector(collector);
             }
         }
 
@@ -481,9 +478,8 @@ namespace Unity.Pipeline.Editor.Testing
             try
             {
                 api = ScriptableObject.CreateInstance<TestRunnerApi>();
-                collector = new TestResultCollector();
+                collector = new TestResultCollector(attachedMidRun: true);
 
-                m_ActiveApi = api;
                 m_ActiveCollector = collector;
 
                 collector.OnRunFinished = () =>
@@ -491,7 +487,7 @@ namespace Unity.Pipeline.Editor.Testing
                     WriteCompletedResults(collector);
                     RestoreLiveServerIfDisrupted();
                     CleanupRequestFile();
-                    UnregisterCollector(api, collector);
+                    UnregisterCollector(collector);
                 };
 
                 api.RegisterCallbacks(collector);
@@ -501,7 +497,7 @@ namespace Unity.Pipeline.Editor.Testing
                 Debug.LogError($"[PipelineTestRunner] Failed to reattach result collector: {ex.Message}");
                 WriteStatusFile(new { status = "error", message = ex.Message });
                 CleanupRequestFile();
-                UnregisterCollector(api, collector);
+                UnregisterCollector(collector);
             }
         }
 
@@ -511,6 +507,8 @@ namespace Unity.Pipeline.Editor.Testing
         {
             if (!File.Exists(TestRequestFile)) return;
             if (File.Exists(TestStatusFile)) return; // Already completed
+            // The run's collector survived, so no reload interrupted it: this is a stale delayCall.
+            if (m_ActiveCollector != null) return;
 
             try
             {
@@ -662,20 +660,21 @@ namespace Unity.Pipeline.Editor.Testing
             if (m_ActiveCollector != null)
             {
                 m_ActiveCollector.Cancel();
-                UnregisterCollector(m_ActiveApi, m_ActiveCollector);
+                UnregisterCollector(m_ActiveCollector);
                 Debug.Log("[PipelineTestRunner] Invalidated previous test run");
             }
         }
 
         /// <summary>
         /// Unregisters a collector from Unity's TestRunnerApi callback registry (process-wide, not
-        /// per-instance) and clears the active-run fields if they still point at it.
+        /// per-instance) and clears the active-run field if it still points at it. Unregisters
+        /// without the TestRunnerApi it was registered through, which a run's asset unload can destroy.
         /// </summary>
-        private static void UnregisterCollector(TestRunnerApi api, TestResultCollector collector)
+        internal static void UnregisterCollector(TestResultCollector collector)
         {
-            if (api != null && collector != null)
+            if (collector != null)
             {
-                try { api.UnregisterCallbacks(collector); }
+                try { TestRunnerApi.UnregisterTestCallback(collector); }
                 catch (Exception ex)
                 {
                     Debug.LogWarning($"[PipelineTestRunner] Could not unregister collector: {ex.Message}");
@@ -684,7 +683,6 @@ namespace Unity.Pipeline.Editor.Testing
 
             if (ReferenceEquals(m_ActiveCollector, collector))
             {
-                m_ActiveApi = null;
                 m_ActiveCollector = null;
             }
         }

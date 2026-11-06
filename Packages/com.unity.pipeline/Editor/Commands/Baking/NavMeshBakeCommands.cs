@@ -69,7 +69,7 @@ namespace Unity.Pipeline.Editor.Commands.Baking
         [CliGroupCommand(Group, "Trigger an async legacy NavMesh bake of the open scene(s) via UnityEditor.AI.NavMeshBuilder. Returns immediately; poll " + CommandNames.NavmeshBakeStatus + " until completed.", Tags = new[] { "baking/navmesh" })]
         public static object Bake(
             [CliArg("confirm", "Accepted for parity (a bake overwrites the existing NavMesh); not required.")] bool confirm = false,
-            [CliArg("dry_run", "If true, validate there is an open scene and return current NavMesh settings without baking.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate there is an open scene and return current NavMesh settings without baking.")] bool dryRun = false)
         {
             if (!BakeSceneGuard.HasBakeableScene())
                 return BakeSceneGuard.NoSceneResult();
@@ -136,7 +136,7 @@ namespace Unity.Pipeline.Editor.Commands.Baking
         [CliGroupCommand(Group, "Clear the baked NavMesh for the open scene(s). Destructive: requires confirm=true.", Tags = new[] { "baking/navmesh" })]
         public static object ClearBake(
             [CliArg("confirm", "Must be true to actually clear (destructive, not undoable via Unity's Undo).")] bool confirm = false,
-            [CliArg("dry_run", "If true, report what would be cleared without clearing.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, report what would be cleared without clearing.")] bool dryRun = false)
         {
             if (!confirm)
                 throw new ArgumentException("Refusing to clear the NavMesh. Pass confirm=true (destructive, not undoable via Unity's Undo).");
@@ -161,7 +161,7 @@ namespace Unity.Pipeline.Editor.Commands.Baking
         [CliGroupCommand(Group, "Apply a subset of legacy NavMesh bake settings to the default agent. Returns { applied[], unknown[] }.", Tags = new[] { "baking/navmesh" })]
         public static object SetSettings(
             [CliArg("settings", "JSON object with a subset of NavMesh fields to set (same names as " + CommandNames.NavmeshGetSettings + ").", Required = true)] JObject settings,
-            [CliArg("dry_run", "If true, validate the keys and report applied/unknown without changing anything.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate the keys and report applied/unknown without changing anything.")] bool dryRun = false)
         {
             if (settings == null)
                 throw new ArgumentException("settings is required (a JSON object of NavMesh fields to set).");

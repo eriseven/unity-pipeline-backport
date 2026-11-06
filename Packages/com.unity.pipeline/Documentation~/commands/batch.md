@@ -10,10 +10,10 @@ Run multiple registered commands in one transactional request.
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `operations` | yes | – | Ordered list of operations, each `{ id?, command, params }`. Max 200. |
-| `transactional` | no | `true` | Group every op into one Editor Undo step and revert all applied ops if any op fails. Forced `false` when `on_error=continue`. Rejects commands whose mutations Undo cannot revert (see [Transactional restrictions](#transactional-restrictions)). |
-| `on_error` | no | `abort` | `abort`: stop at the first failing op. `continue`: run every op, collecting per-op errors (forces `transactional=false`). |
-| `dry_run` | no | `false` | Validate command names, parameters, reference topology, and excluded/non-batchable commands without mutating anything. |
-| `result_fields` | no | – | Optional per-op result projection: a map of op id-or-index → array of result field paths to keep (context economy). |
+| `transactional` | no | `true` | Group every op into one Editor Undo step and revert all applied ops if any op fails. Forced `false` when `on-error=continue`. Rejects commands whose mutations Undo cannot revert (see [Transactional restrictions](#transactional-restrictions)). |
+| `on-error` | no | `abort` | `abort`: stop at the first failing op. `continue`: run every op, collecting per-op errors (forces `transactional=false`). |
+| `dry-run` | no | `false` | Validate command names, parameters, reference topology, and excluded/non-batchable commands without mutating anything. |
+| `result-fields` | no | – | Optional per-op result projection: a map of op id-or-index → array of result field paths to keep (context economy). |
 | `timeout` | no | `60` | Timeout for the whole batch, in seconds. Checked before each op after the first; when it is about to run out, the remaining ops are skipped and a transactional batch rolls back. |
 
 **Returns:** `BatchResult` — `{ results: [{ id?, command, success, result? | error?, skipped?, resultTruncated?, revertible? }], applied, reverted, transactional, onError, error?, undoGroup?, dryRun?, valid? }`. The batch-level `error` is set only for aborts not attributable to a single op ("batch time budget exceeded", "batch canceled").
@@ -44,10 +44,10 @@ Any **string** value in a later op's `params` may reference an earlier op's resu
 - `<jsonPath>` is a Newtonsoft SelectToken path into that op's result, e.g. `instanceId`, `components[0].instanceId`.
 - `"$$"` escapes a literal `$` (so `"$$5"` is the literal string `"$5"`).
 - References are **backward-only** and resolved as **whole values** (the entire string must be the reference). The substituted JSON token keeps its type, so a numeric `instanceId` deserializes into an `ObjectRef` parameter exactly as a literal would. References may appear anywhere in the parameter tree (including inside nested objects/arrays).
-- Referencing an op that **failed** or was **skipped** errors explicitly (this can happen under `on_error=continue`); referencing a succeeded op that **returned no result** errors with "returned no result". A reference never silently resolves to `null`.
-- References always resolve against the **full** result of the earlier op, even when the reported copy was truncated or projected via `result_fields`.
-- **Result size bounds** (both measured in serialized UTF-8 bytes, i.e. wire size): a single op's reported result above **16 KiB** is replaced by a truncation marker (`resultTruncated: true` + a preview), and the **aggregate** of all reported results in one batch is bounded to **256 KiB** — past that, later results are elided the same way (the ops still execute; only the echoed copy is dropped). Use `result_fields` to project results down when a batch reads large objects.
-- A malformed `result_fields` path never fails its op (the op has already executed); the bad path is reported inside the projection as `invalidResultFields`.
+- Referencing an op that **failed** or was **skipped** errors explicitly (this can happen under `on-error=continue`); referencing a succeeded op that **returned no result** errors with "returned no result". A reference never silently resolves to `null`.
+- References always resolve against the **full** result of the earlier op, even when the reported copy was truncated or projected via `result-fields`.
+- **Result size bounds** (both measured in serialized UTF-8 bytes, i.e. wire size): a single op's reported result above **16 KiB** is replaced by a truncation marker (`resultTruncated: true` + a preview), and the **aggregate** of all reported results in one batch is bounded to **256 KiB** — past that, later results are elided the same way (the ops still execute; only the echoed copy is dropped). Use `result-fields` to project results down when a batch reads large objects.
+- A malformed `result-fields` path never fails its op (the op has already executed); the bad path is reported inside the projection as `invalidResultFields`.
 
 Example — create a GameObject, add a Rigidbody to it, then set the Rigidbody's mass:
 
@@ -63,7 +63,7 @@ Example — create a GameObject, add a Rigidbody to it, then set the Rigidbody's
 
 #### Atomicity
 
-The whole batch runs inside one `AuthoringUndoScope`, so every op (each of which registers its own Undo operations) collapses into a **single** Editor Undo step. When `transactional` (the default) and the batch aborts — an op fails under `on_error=abort`, the time budget runs out, or the job is canceled — every applied op is reverted with `Undo.RevertAllDownToGroup` (including partial mutations registered by the failing op itself), the scene returns to its pre-batch state, and nothing is left on the Undo stack. `reverted: true` and the failing op's `error` are reported.
+The whole batch runs inside one `AuthoringUndoScope`, so every op (each of which registers its own Undo operations) collapses into a **single** Editor Undo step. When `transactional` (the default) and the batch aborts — an op fails under `on-error=abort`, the time budget runs out, or the job is canceled — every applied op is reverted with `Undo.RevertAllDownToGroup` (including partial mutations registered by the failing op itself), the scene returns to its pre-batch state, and nothing is left on the Undo stack. `reverted: true` and the failing op's `error` are reported.
 
 #### Transactional restrictions
 
@@ -74,7 +74,7 @@ The non-revertible set (v1 — a curated list, pending per-command `Revertible` 
 - **Assets & files:** `asset create`, `asset import`, `asset move`, `asset copy`, `asset rename`, `asset delete`, `asset create_folder`, `asset set_import_settings`, `asset write_text`, `script create`
 - **Prefab assets:** `prefab create`, `prefab create_variant`, `prefab apply_overrides`, `prefab save_contents` (scene-side prefab ops — `prefab instantiate`, `prefab unpack`, `prefab revert_overrides` — are Undo-tracked and stay fully batchable)
 - **Scene persistence & build list:** `scene save`, `editor save_all`, `scene add_to_build`, `scene remove_from_build`, `build set_settings`
-- **Settings:** `settings.audio set`, `settings.graphics set`, `settings.input set`, `lighting set_settings`, `navmesh set_settings`, `settings.physics set`, `settings.player set`, `settings.quality set`, `settings.tags_layers set`, `settings.time set`, `authoring set_root`, `editor.playmode set_run_in_background`
+- **Settings:** `settings.audio set`, `settings.graphics set`, `settings.input set`, `lighting set_settings`, `navmesh set_settings`, `settings.physics set`, `settings.player set`, `settings.quality set`, `settings.tags_layers set`, `settings.time set`, `settings.multiplayer_roles set` (6000.6+), `authoring set_root`, `editor.playmode set_run_in_background`
 - **Animation / Timeline assets:** `animation.clip create`, `animation.clip set_curve`, `animation.clip remove_curve`, `animation.animator create_controller`, `animation.animator add_layer`, `animation.animator add_parameter`, `animation.animator add_state`, `animation.animator add_transition`, `animation.timeline create`, `animation.timeline add_track`, `animation.timeline add_clip`
 - **Materials:** `material set_properties` (persists the `.mat` asset to disk)
 - **Baking:** `lighting bake`, `lighting clear_bake`, `navmesh bake`, `navmesh bake_surfaces`, `navmesh clear_bake`, `occlusion bake`, `occlusion clear_bake`
@@ -87,7 +87,7 @@ The batch executes in a **single main-thread turn** — the Editor UI is frozen 
 
 #### Dry run
 
-`dry_run: true` validates without executing anything: it catches unknown commands, excluded/non-batchable (`not_batchable`) commands, transactional rejections (`not_batchable_transactional`), unknown/missing parameters, and unresolvable reference topology (unknown or forward references). It mutates nothing and reports `valid` plus a per-op `success`/`error`.
+`dry-run: true` validates without executing anything: it catches unknown commands, excluded/non-batchable (`not_batchable`) commands, transactional rejections (`not_batchable_transactional`), unknown/missing parameters, and unresolvable reference topology (unknown or forward references). It mutates nothing and reports `valid` plus a per-op `success`/`error`.
 
 #### Excluded commands
 

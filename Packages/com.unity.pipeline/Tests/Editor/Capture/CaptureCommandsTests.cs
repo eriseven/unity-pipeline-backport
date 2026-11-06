@@ -227,7 +227,7 @@ namespace Unity.Pipeline.Tests.Editor.Capture
             using (var server = new PipelineTestServer())
             {
                 var response = server.Execute("capture game_view",
-                    new { width = 64, height = 64, camera = CameraName, save_path = $"{SaveFolder}/via_client.png" });
+                    new JObject { ["width"] = 64, ["height"] = 64, ["camera"] = CameraName, ["output-path"] = $"{SaveFolder}/via_client.png" });
 
                 Assert.IsTrue(response.IsSuccess, $"capture_game_view should succeed: {response.Error}");
                 var result = (JObject)response.JsonResponse["result"];

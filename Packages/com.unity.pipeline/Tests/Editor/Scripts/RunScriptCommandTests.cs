@@ -683,7 +683,7 @@ public static class Builder
 
             Assert.IsFalse(r.Success);
             Assert.AreEqual("Bad Request", r.Error);
-            StringAssert.Contains("dry_run", r.ErrorDetails);
+            StringAssert.Contains("dry-run", r.ErrorDetails);
             StringAssert.Contains("hotpatch", r.ErrorDetails);
             Assert.AreEqual(0, r.CompileMs, "nothing should have compiled");
             Assert.AreEqual(0, r.ExecuteMs, "nothing should have been applied");
@@ -727,7 +727,7 @@ public static class Builder
 }");
             using (var server = new PipelineTestServer())
             {
-                var response = server.Execute("script run", new { file, timeout_ms = 15000 });
+                var response = server.Execute("script run", new { file, timeout = 15 });
                 Assert.IsTrue(response.IsSuccess, response.Error);
 
                 var r = response.GetTypedResponse<RunScriptResponse>();

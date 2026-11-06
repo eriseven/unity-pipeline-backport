@@ -162,7 +162,7 @@ namespace Unity.Pipeline.Tests.Editor
             var properties = (JObject)schema["properties"];
 
             Assert.AreEqual("string", properties["scope"]?["type"]?.ToString());
-            Assert.AreEqual("boolean", properties["include_indirect"]?["type"]?.ToString());
+            Assert.AreEqual("boolean", properties["include-indirect"]?["type"]?.ToString());
         }
 
         [Test]
@@ -183,13 +183,13 @@ namespace Unity.Pipeline.Tests.Editor
             var schema = JObject.Parse(JsonSchemaGenerator.GenerateCommandSchema(command));
             var properties = (JObject)schema["properties"];
 
-            Assert.AreEqual("string", properties["identifier"]?["type"]?.ToString());
+            Assert.AreEqual("string", properties["name"]?["type"]?.ToString());
             Assert.AreEqual("boolean", properties["confirm"]?["type"]?.ToString());
-            Assert.AreEqual("boolean", properties["dry_run"]?["type"]?.ToString());
+            Assert.AreEqual("boolean", properties["dry-run"]?["type"]?.ToString());
             Assert.AreEqual("boolean", properties["wait"]?["type"]?.ToString(), "add should expose the dual-mode wait flag");
 
             var required = schema["required"]?.ToObject<string[]>();
-            CollectionAssert.Contains(required, "identifier");
+            CollectionAssert.Contains(required, "name");
         }
 
         // ---- Gate behaviour (no live UPM op) ---------------------------------------------------

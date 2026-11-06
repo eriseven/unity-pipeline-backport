@@ -4,6 +4,69 @@ All notable changes to this package will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0-exp.1] - 2026-11-02
+
+### Added
+
+- [AUTHAPI-104] The Pipeline Runtime settings page warns that the runtime workflow is experimental and currently targets desktop Player builds only.
+- [EAD-2430] An importer that produces PNG previews of assets on demand, up to 512×512.
+- The Editor advertises the Pipeline protocol transport in its capabilities.
+- [MTT-16535] Add a top-level networking tag with a netcode subtag, and guidance on shipping commands from another package.
+- Command-reference.md.
+- [AUTHAPI-55] `editor status` reports the domain reload count and the Auto Refresh setting.
+- [UUM-159061] Window > Pipeline menu items to open the Pipeline Editor and Runtime settings pages.
+- [UUM-159061] A main toolbar toggle to start and stop the Pipeline Server, on Unity 6.3 and later.
+- Commands to record Profiler captures and take memory snapshots from the Editor or a connected Player.
+- [UUM-153627] `capture game_view` opens a Game view window when none is showing.
+- [UUM-153627] Camera captures include Screen Space - Overlay UI on URP and HDRP, controlled by a new `overlay` argument.
+- `capture editor_window` captures any open Editor window as drawn, found by title or type name.
+- `capture scene_view` takes a `source`: `camera` (default) renders the Scene view camera, `screen` captures the Scene window as drawn.
+- [AUTHAPI-112] A command's output can be formatted by the package and streamed to the `unity` CLI while the command runs, picked with `--format human|tsv|json`.
+- [AUTHAPI-101] new analytics to get more data about eval usage.
+- [AUTHAPI-101] diagnostics recent_analytics lists the last analytics events the Editor sent.
+- [MTT-15607] `multiplayer.role` commands to read and set multiplayer roles for the Editor, objects, build profiles and component types on Unity 6000.6+.
+
+### Changed
+
+- The Pipeline protocol's server exit codes now start at 100, leaving 0–99 to commands.
+- [AUTHAPI-74] Improve Async Eval.
+- [UUM-159061] Moved the Window > Pipeline menu into the main tools section of the Window menu.
+- [AUTHAPI-76] The Pipeline protocol transport returns the unity CLI's exit codes.
+- [UUM-157059] A relative capture `save_path` resolves from the project root instead of `Assets/`, an absolute path is accepted, and `savedPath` is absolute.
+- [AUTHAPI-112] `pipeline list_commands` and a bare group name list commands as the `unity` CLI lays them out, when the client asks for formatted output.
+- [AUTHAPI-112] `component get_fields` takes `detail=value` in place of `format=value`.
+- [AUTHAPI-112] `script run` lists a script's compile errors in its failure message.
+- [AUTHAPI-112] A command can no longer name a parameter format, json, fields, verbose or omit-nulls; the executor takes those options from a command line.
+- [DOCATT-11460] updating the samples page to make sure it matches the content model.
+- [AUTHAPI-119] The editor server's settings are now stored per user in UserSettings/, no longer in version-controlled ProjectSettings/; an existing settings file is moved there.
+- [AUTHAPI-119] An override from editor.playmode set_run_in_background now ends when the Editor quits, as documented.
+
+### Deprecated
+
+- `capture screenshot`; use `capture game_view` or `capture scene_view` with `save_path`.
+
+### Removed
+
+- [DOCATT-11505] removing the command index section from the index page.
+
+### Fixed
+
+- [UUM-157583] Fix editor closing in automated.
+- [UUM-153626] Fix editor closing in batchmode.
+- [UUM-157051] Fix editor closing in batchmode.
+- [UUM-156858] The Editor server no longer leaves a stale listener behind after a script reload, and keeps the same port.
+- [MTT-16498]`recompile` no longer reports success while a compile is still running.
+- [MTT-16496] Clones added with `editor.playmode add_player` now launch on Unity 6000.5 and newer, and a fourth clone is refused with an error.
+- [MTT-16497] `editor.playmode list_players` and `editor.playmode get_scenario_status` now list a scenario's players on Unity 6000.5 and newer.
+- [UUM-151576] The Pipeline Server now starts in Multiplayer Play Mode virtual players when a fixed port is set.
+- [UUM-159191] Fix warning when using Pipeline in a project with unity 6.7 or 7.0.
+- [UUM-150763] Test result callbacks no longer accumulate across test runs when domain reload is disabled.
+- [UUM-150763] Async test results now include tests that finished before a domain reload.
+- [UUM-150763] An async test run no longer gets a duplicate result collector on the first run after a recompile.
+- [UUM-153627] `capture game_view` works in batchmode: it opens a Game view on demand, and falls back to a camera capture, saying so in the result's message, when that view has no frame yet.
+- [AUTHAPI-119] Overriding Run In Background no longer writes the override into ProjectSettings.asset when the project is saved or the Editor quits.
+- [AUTHAPI-116] A quoted command name such as "test run" now runs the command instead of failing as not found.
+
 ## [0.9.1-exp.1] - 2026-10-22
 
 ### Changed
@@ -31,6 +94,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - [AUTHAPI-75] The instance descriptor lists every way to connect to the instance.
 - [AUTHAPI-77] Every command accepts `--verbose` and `--omit-nulls` on the command line, shaping its result as the `verbose` and `omitNulls` request flags do.
 - [AUTHAPI-48] `[CliCommand(group, name, description)]` and `[CliGroupCommand(group, description)]` declare a command in a group.
+- The Editor accepts commands over the Pipeline protocol, on a loopback port it lists in its instance descriptor, as well as over HTTP.
+- `pipeline progress` and `pipeline list_commands` commands, which report the running command's progress and list the registered commands.
+- Project Settings > Pipeline > Editor > HTTP Service settings to turn off the Editor's HTTP server or pin its port.
 
 ### Changed
 
@@ -48,6 +114,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - [AUTHAPI-77] The limit of 100 waiting or running commands now counts synchronous `/api/exec` requests as well as jobs, and a request over it returns 429.
 - [AUTHAPI-77] A detached job with a missing or invalid argument is refused when it is submitted, instead of failing after it starts.
 - [AUTHAPI-48] A bare command name runs the `global` command of that name, including one named like a group.
+- `editor status` and `test status` answer at once while another command is running.
 
 ### Deprecated
 

@@ -50,7 +50,7 @@ namespace Unity.Pipeline.Tests.Editor
             Assert.IsTrue(cmd.MainThreadRequired, "screenshot renders Unity APIs and must run on the main thread");
 
             var paramNames = cmd.Parameters.Select(p => p.Name).ToList();
-            CollectionAssert.AreEquivalent(new[] { "view", "output", "width", "height" }, paramNames);
+            CollectionAssert.AreEquivalent(new[] { "view", "output-path", "width", "height" }, paramNames);
 
             // All parameters are optional (they have defaults).
             Assert.IsTrue(cmd.Parameters.All(p => !p.Required), "All screenshot parameters should be optional");
@@ -141,7 +141,7 @@ namespace Unity.Pipeline.Tests.Editor
                 using (var server = new PipelineTestServer())
                 {
                     var response = server.Execute("capture screenshot",
-                        new { view = "game", output = outputPath, width = 256, height = 256 });
+                        new Newtonsoft.Json.Linq.JObject { ["view"] = "game", ["output-path"] = outputPath, ["width"] = 256, ["height"] = 256 });
                     Assert.IsTrue(response.IsSuccess, response.Error);
 
                     var result = response.GetTypedResponse<ScreenshotResponse>();

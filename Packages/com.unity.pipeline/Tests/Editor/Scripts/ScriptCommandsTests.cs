@@ -270,7 +270,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
                 {
                     target = new { instanceId = PipelineUtils.GetObjectId(comp) },
                     field = "m_Target",
-                    format = "value"
+                    detail = "value"
                 });
 
                 Assert.IsTrue(response.IsSuccess, $"get should succeed: {response.Error} / {response.RawResponse}");
@@ -525,7 +525,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
                 Newtonsoft.Json.Linq.JToken.FromObject(9));
 
             // format=value returns the scalar directly rather than a { type, fields:[{...}] } descriptor.
-            var read = SerializedFieldCommands.GetFields(ById(comp), "m_Speed", format: "value");
+            var read = SerializedFieldCommands.GetFields(ById(comp), "m_Speed", detail: "value");
 
             Assert.IsFalse(read is System.Collections.Generic.Dictionary<string, object>,
                 "A single-field value read should return the raw value, not a map");
@@ -539,7 +539,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
             SerializedFieldCommands.SetField(ById(comp), "m_Speed",
                 Newtonsoft.Json.Linq.JToken.FromObject(3));
 
-            var read = SerializedFieldCommands.GetFields(ById(comp), format: "value");
+            var read = SerializedFieldCommands.GetFields(ById(comp), detail: "value");
 
             var map = read as System.Collections.Generic.Dictionary<string, object>;
             Assert.IsNotNull(map, "value mode over all fields should return a name->value map");

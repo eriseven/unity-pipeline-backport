@@ -28,7 +28,7 @@ GameObjects, components) and hand the agent back an object identity.
 project settings (`Editor/Commands/ProjectSettings/`), builds (`Build/`), and packages
 (`PackageManager/`). They are a **different category** and deliberately do
 **not** follow the full authoring contract. They share only the cross-cutting safety conventions
-(the `confirm`/`dry_run` gate and, where relevant, `ObjectResolver`/`ProjectPaths`) — see
+(the `confirm`/`dry-run` gate and, where relevant, `ObjectResolver`/`ProjectPaths`) — see
 [Safety & mutations](safety-and-mutations.md).
 
 | Concern | Authoring command | Management command |
@@ -36,7 +36,7 @@ project settings (`Editor/Commands/ProjectSettings/`), builds (`Build/`), and pa
 | Object input | `ObjectRef` → `ObjectResolver.TryResolve` | same, when it references an object (e.g. a scene in the build list) |
 | Path input | `ProjectPaths.Resolve` (confined to the authoring root) | as needed; may be unconfined by design (e.g. a build output path) |
 | Undo | scene/object mutations wrapped in `AuthoringUndoScope` + registered `Undo` APIs | **none** — settings / AssetDatabase / UPM writes don't participate in Undo, so no scope; note `Not undoable via Ctrl+Z.` in the description instead |
-| Destructive gate | `confirm`/`dry_run` where destructive | `confirm`/`dry_run` where destructive (same convention) |
+| Destructive gate | `confirm`/`dry-run` where destructive | `confirm`/`dry-run` where destructive (same convention) |
 | Return value | `AuthoringResult` via `ObjectResolver.Describe` | a domain model (e.g. `ProjectSettingsResponse`, `PackageMutationResponse`) or a plain result object |
 | Failure | **throw** (`ArgumentException` / `InvalidOperationException`) | throw, **or** return a structured `{ success = false, code, error }` object — consistent within the area |
 

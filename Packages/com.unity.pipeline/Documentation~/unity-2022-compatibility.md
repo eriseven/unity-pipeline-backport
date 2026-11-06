@@ -1,7 +1,65 @@
 # Unity 2022.3.62f3 compatibility notes
 
-This embedded port is synchronized with official Unity Pipeline **0.9.1-exp.1** and retains
+This embedded port is synchronized with official Unity Pipeline **0.10.0-exp.1** and retains
 Unity **2022.3** as its minimum version. The Unity Editor itself was not upgraded.
+
+## 0.10.0 upstream synchronization — 2026-11-06
+
+Source: [Unity package registry](https://packages.unity.com/com.unity.pipeline).
+The official 0.10.0-exp.1 tarball SHA-1 is `303cb578aa664fd6f4c220c3d85bb2ba6ca78d0b`;
+upstream revision is `8c52ede3f9f3514111961927c9688a70a6322309`. Changes were merged
+against the official 0.9.1-exp.1 tarball, preserving the existing Unity 2022 port.
+
+### API and workflow changes
+
+- Pipeline protocol transport, streamed command results, `--format human|tsv|json`, field
+  selection, structured-input binding, and current CLI exit codes are synchronized.
+- `script eval` uses Roslyn script compilation and supports top-level `await`, `--file`,
+  `--dry-run`, `--auto-import`, `--internals`, and the `Wait` helpers. Direct C# callers now
+  await `Task<EvalResponse>`. `script eval_file` remains available with a deprecation warning.
+- `component get_fields` uses `--detail value`; `--format` belongs to the output formatter.
+  Command argument names now consistently use hyphens (for example `--async-tests`).
+- Capture commands support Editor windows, Scene view screen capture, camera fallback,
+  and SRP overlay UI. Relative capture file paths resolve from the project root.
+- Profiler recording, memory snapshots, analytics diagnostics, and on-demand PNG asset
+  preview importers are included. Runtime profiling remains an experimental desktop workflow.
+- Editor settings migrate through the package's loader from
+  `ProjectSettings/Packages/com.unity.pipeline/EditorPipelineConfig.json` to the corresponding
+  `UserSettings/Packages/` path. Background-run command overrides end when the Editor exits;
+  the save guard keeps the override out of version-controlled Player Settings.
+- Recompile completion tracking, listener recovery after reload, and async test collector
+  persistence/cleanup include the upstream fixes.
+
+### Unity 2022 compatibility
+
+- Retain Unity 2022.3, Test Framework 1.4.6, AI Navigation 1.1.7, the validated Roslyn 3.11
+  DLLs/import settings/checksums, extension assembly references, analytics adapter, Console
+  reflection fallback, material compatibility, and the legacy runtime-manager shell.
+- New compiler sources use the retained unprefixed Roslyn namespaces. Upstream's compiler
+  namespace isolation is still not provided by this port.
+- Keep explicit legacy repush-setting JSON migration and the synchronous test-cancellation
+  repair while adopting upstream's new settings location and collector lifecycle.
+- Unity 6.3 toolbar and Play Mode Scenario features and Unity 6.6 Multiplayer Roles remain
+  version-gated. Build Profiles still return `feature_unavailable` on Unity 2022.
+- Existing script and plugin metadata remain intact; Unity generates metadata for new sources.
+- Existing Eval and field-read tests were migrated to the new API. `Unity2022Pipeline010Tests`
+  covers async continuation on the Unity thread, dry-run, auto-import, Wait helpers, output
+  streaming/options, capture fallback/paths, per-user settings, and command discovery.
+
+### Validation
+
+Unity 2022.3.62f3 compiled successfully. The final EditMode run passed **1150 tests**, with
+**0 failures** and **2 existing skips**; all **15 PlayMode tests passed**. All 10 new 0.10
+regression cases passed. The Editor Profiler recording smoke check saved all 5 requested frames.
+Detailed results and report hashes are in [validation-0.10.0.json](validation-0.10.0.json).
+
+Unity rebuilt a corrupted Library with user authorization. The final EditMode run temporarily
+disabled external-editor integration to avoid VS Code project-generation sharing violations;
+the original selection was restored afterwards. InputManager, PlayerSettings, and manifest
+match their pre-upgrade contents, including the user's existing edits. Existing package metadata
+is unchanged, the Editor is stopped, and test-created folders were cleaned via AssetDatabase.
+Unity-generated SceneTemplate and ShaderGraph default settings from the Library rebuild remain.
+No Player build, target switch, IL2CPP, or Unity 6-only feature validation was performed.
 
 ## 0.9.1 upstream synchronization — 2026-10-27
 

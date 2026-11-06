@@ -52,7 +52,7 @@ namespace Unity.Pipeline.Editor.Commands.Scripts
             [CliArg("name", "Class/file name without extension, e.g. PlayerController. Must be a valid C# identifier.", Required = true)] string name,
             [CliArg("path", "Folder (relative to the authoring root; the Assets/ prefix is optional) to write the .cs into. Defaults to the authoring root.")] string path = null,
             [CliArg("namespace", "Optional namespace to wrap the class in. Omit for the global namespace.")] string @namespace = null,
-            [CliArg("base_class", "Base class to derive from. Defaults to MonoBehaviour.")] string baseClass = "MonoBehaviour",
+            [CliArg("base-class", "Base class to derive from. Defaults to MonoBehaviour.")] string baseClass = "MonoBehaviour",
             [CliArg("overwrite", "Overwrite the file if it already exists. Defaults to false (an existing file is an error).")] bool overwrite = false)
         {
             if (string.IsNullOrWhiteSpace(name))

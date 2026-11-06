@@ -20,7 +20,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
     ///
     /// Like the animation-clip commands, paths/handles are sandbox-confined via
     /// <see cref="ProjectPaths"/> / <see cref="ObjectResolver"/>, and every command supports
-    /// <c>dry_run</c>. Some AnimatorController API calls register Undo internally, but sub-object edits
+    /// <c>dry-run</c>. Some AnimatorController API calls register Undo internally, but sub-object edits
     /// are not reliably undoable, so changes are persisted with <see cref="EditorUtility.SetDirty"/> +
     /// <see cref="AssetDatabase.SaveAssets"/>.
     ///
@@ -38,7 +38,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
         public static AuthoringResult CreateController(
             [CliArg("path", "Asset path ending in .controller, relative to the authoring root. The Assets/ prefix is optional.", Required = true)] string path,
             [CliArg("confirm", "Required (true) only when overwriting an existing asset at the path.")] bool confirm = false,
-            [CliArg("dry_run", "If true, validate inputs and report what would be created without writing anything.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate inputs and report what would be created without writing anything.")] bool dryRun = false)
         {
             var normalized = ProjectPaths.Resolve(path, out var error);
             if (normalized == null)
@@ -78,8 +78,8 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             [CliArg("controller", "Reference to the AnimatorController to edit (path / guid / globalId).", Required = true)] ObjectRef controller,
             [CliArg("name", "Parameter name.", Required = true)] string name,
             [CliArg("type", "Parameter type: Float | Int | Bool | Trigger.", Required = true)] string type = null,
-            [CliArg("defaultValue", "Default value for Float/Int/Bool (ignored for Trigger).")] JToken defaultValue = null,
-            [CliArg("dry_run", "If true, validate inputs without writing the parameter.")] bool dryRun = false)
+            [CliArg("default-value", "Default value for Float/Int/Bool (ignored for Trigger).")] JToken defaultValue = null,
+            [CliArg("dry-run", "If true, validate inputs without writing the parameter.")] bool dryRun = false)
         {
             var (ctrl, ctrlPath) = ResolveController(controller);
             if (string.IsNullOrWhiteSpace(name))
@@ -90,7 +90,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             if (ctrl.parameters.Any(p => p.name == name))
                 return ErrorResult.PackageStyle("duplicate_parameter", $"A parameter named '{name}' already exists on '{ctrlPath}'.");
 
-            // Resolve (and validate) the default value up front so dry_run also fails on a bad value.
+            // Resolve (and validate) the default value up front so dry-run also fails on a bad value.
             float defFloat = 0f;
             int defInt = 0;
             bool defBool = false;
@@ -145,15 +145,15 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             [CliArg("controller", "Reference to the AnimatorController to edit (path / guid / globalId).", Required = true)] ObjectRef controller,
             [CliArg("name", "Layer name.", Required = true)] string name,
             [CliArg("weight", "Layer weight (default 1).")] float weight = 1f,
-            [CliArg("blendingMode", "Blending mode: Override | Additive (default Override).")] string blendingMode = "Override",
-            [CliArg("dry_run", "If true, validate inputs without writing the layer.")] bool dryRun = false)
+            [CliArg("blending-mode", "Blending mode: Override | Additive (default Override).")] string blendingMode = "Override",
+            [CliArg("dry-run", "If true, validate inputs without writing the layer.")] bool dryRun = false)
         {
             var (ctrl, ctrlPath) = ResolveController(controller);
             if (string.IsNullOrWhiteSpace(name))
                 throw new ArgumentException("name is required.");
 
             if (!Enum.TryParse<AnimatorLayerBlendingMode>(blendingMode, ignoreCase: true, out var mode))
-                throw new ArgumentException($"Unknown blendingMode '{blendingMode}'. Use Override | Additive.");
+                throw new ArgumentException($"Unknown blending-mode '{blendingMode}'. Use Override | Additive.");
 
             var index = ctrl.layers.Length;
             var result = new AddLayerResult
@@ -190,9 +190,9 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             [CliArg("layer", "Layer index (int) or name (string). Default 0 (Base Layer).")] JToken layer = null,
             [CliArg("name", "State name.", Required = true)] string name = null,
             [CliArg("motion", "Optional AnimationClip or BlendTree asset to assign as the state's motion.")] ObjectRef motion = null,
-            [CliArg("isDefault", "If true, set this state as the layer's default state.")] bool isDefault = false,
+            [CliArg("is-default", "If true, set this state as the layer's default state.")] bool isDefault = false,
             [CliArg("position", "Optional [x, y] node position in the graph (cosmetic).")] JArray position = null,
-            [CliArg("dry_run", "If true, validate inputs without writing the state.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate inputs without writing the state.")] bool dryRun = false)
         {
             var (ctrl, ctrlPath) = ResolveController(controller);
             if (string.IsNullOrWhiteSpace(name))
@@ -265,26 +265,26 @@ namespace Unity.Pipeline.Editor.Commands.Animation
         public static object AddTransition(
             [CliArg("controller", "Reference to the AnimatorController to edit (path / guid / globalId).", Required = true)] ObjectRef controller,
             [CliArg("layer", "Layer index (int) or name (string). Default 0 (Base Layer).")] JToken layer = null,
-            [CliArg("fromState", "Source state name, or the special \"AnyState\" / \"Entry\".", Required = true)] string fromState = null,
-            [CliArg("toState", "Destination state name, or the special \"Exit\".", Required = true)] string toState = null,
+            [CliArg("from-state", "Source state name, or the special \"AnyState\" / \"Entry\".", Required = true)] string fromState = null,
+            [CliArg("to-state", "Destination state name, or the special \"Exit\".", Required = true)] string toState = null,
             [CliArg("conditions", "Optional conditions: [{ parameter, mode: \"If\"|\"IfNot\"|\"Greater\"|\"Less\"|\"Equals\"|\"NotEqual\", threshold? }].")] JArray conditions = null,
-            [CliArg("hasExitTime", "If true, the transition uses exit time (default false).")] bool hasExitTime = false,
-            [CliArg("exitTime", "Normalized exit time (0..1) when hasExitTime is set.")] float exitTime = 0f,
+            [CliArg("has-exit-time", "If true, the transition uses exit time (default false).")] bool hasExitTime = false,
+            [CliArg("exit-time", "Normalized exit time (0..1) when has-exit-time is set.")] float exitTime = 0f,
             [CliArg("duration", "Transition duration in seconds (default 0.25).")] float duration = 0.25f,
-            [CliArg("hasFixedDuration", "If true, duration is in seconds; otherwise normalized (default true).")] bool hasFixedDuration = true,
-            [CliArg("dry_run", "If true, validate everything (states, parameters, mode/type) without writing the transition.")] bool dryRun = false)
+            [CliArg("has-fixed-duration", "If true, duration is in seconds; otherwise normalized (default true).")] bool hasFixedDuration = true,
+            [CliArg("dry-run", "If true, validate everything (states, parameters, mode/type) without writing the transition.")] bool dryRun = false)
         {
             var (ctrl, ctrlPath) = ResolveController(controller);
             if (string.IsNullOrWhiteSpace(fromState))
-                throw new ArgumentException("fromState is required.");
+                throw new ArgumentException("from-state is required.");
             if (string.IsNullOrWhiteSpace(toState))
-                throw new ArgumentException("toState is required.");
+                throw new ArgumentException("to-state is required.");
 
             // exitTime is normalized (0..1) and only meaningful with hasExitTime; duration must be
             // non-negative. Reject out-of-range values up front (writing nothing) rather than letting
             // Unity clamp them unpredictably.
             if (hasExitTime && (exitTime < 0f || exitTime > 1f))
-                throw new ArgumentException($"exitTime must be in [0, 1] when hasExitTime is set (got {exitTime}).");
+                throw new ArgumentException($"exit-time must be in [0, 1] when has-exit-time is set (got {exitTime}).");
             if (duration < 0f)
                 throw new ArgumentException($"duration must be >= 0 (got {duration}).");
 

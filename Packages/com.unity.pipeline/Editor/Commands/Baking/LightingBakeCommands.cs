@@ -57,7 +57,7 @@ namespace Unity.Pipeline.Editor.Commands.Baking
         [CliGroupCommand(Group, "Trigger an async lightmap bake of the open scene(s) via Lightmapping.BakeAsync(). Returns immediately; poll " + CommandNames.LightingBakeStatus + " until completed.", Tags = new[] { "baking/lighting" })]
         public static object Bake(
             [CliArg("confirm", "Recommended (true): a bake overwrites existing lightmap data. Accepted for parity; not required.")] bool confirm = false,
-            [CliArg("dry_run", "If true, validate there is an open bakeable scene and return the current lighting settings without baking.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate there is an open bakeable scene and return the current lighting settings without baking.")] bool dryRun = false)
         {
             if (!BakeSceneGuard.HasBakeableScene())
                 return BakeSceneGuard.NoSceneResult();
@@ -134,8 +134,8 @@ namespace Unity.Pipeline.Editor.Commands.Baking
         [CliGroupCommand(Group, "Clear baked lightmap data for the open scene(s). Destructive: requires confirm=true.", Tags = new[] { "baking/lighting" })]
         public static object ClearBake(
             [CliArg("confirm", "Must be true to actually clear (destructive, not undoable via Unity's Undo).")] bool confirm = false,
-            [CliArg("include_disk_cache", "If true, also clear the GI disk cache (Lightmapping.ClearDiskCache()).")] bool includeDiskCache = false,
-            [CliArg("dry_run", "If true, report what would be cleared without clearing.")] bool dryRun = false)
+            [CliArg("include-disk-cache", "If true, also clear the GI disk cache (Lightmapping.ClearDiskCache()).")] bool includeDiskCache = false,
+            [CliArg("dry-run", "If true, report what would be cleared without clearing.")] bool dryRun = false)
         {
             if (!confirm)
                 throw new ArgumentException("Refusing to clear baked lighting. Pass confirm=true (destructive, not undoable via Unity's Undo).");
@@ -163,12 +163,12 @@ namespace Unity.Pipeline.Editor.Commands.Baking
         [CliGroupCommand(Group, "Apply a subset of lighting settings to the active LightingSettings. Returns { applied[], unknown[] }.", Tags = new[] { "baking/lighting" })]
         public static object SetSettings(
             [CliArg("settings", "JSON object with a subset of lighting fields to set (same names/enums as " + CommandNames.LightingGetSettings + ").", Required = true)] JObject settings,
-            [CliArg("dry_run", "If true, validate the keys and report applied/unknown without changing anything.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate the keys and report applied/unknown without changing anything.")] bool dryRun = false)
         {
             if (settings == null)
                 throw new ArgumentException("settings is required (a JSON object of lighting fields to set).");
 
-            // In dry_run we must not create or assign a LightingSettings asset (no writes). When no
+            // In dry-run we must not create or assign a LightingSettings asset (no writes). When no
             // settings exist yet, validate the requested keys against a transient throwaway instance
             // that is never assigned, so applied/unknown is still reported without persisting anything.
             var ls = ActiveLightingSettings(allowCreate: !dryRun, out var source);
@@ -302,9 +302,9 @@ namespace Unity.Pipeline.Editor.Commands.Baking
         /// still exposes; we read/write that. <paramref name="source"/> records which we used.
         ///
         /// When none is available and <paramref name="allowCreate"/> is true, a new settings asset is
-        /// created and assigned so a real (non-dry_run) set has a target. When <paramref name="allowCreate"/>
-        /// is false (dry_run), this returns <c>null</c> rather than creating/assigning anything, so the
-        /// dry_run "no writes" contract holds.
+        /// created and assigned so a real (non-dry-run) set has a target. When <paramref name="allowCreate"/>
+        /// is false (dry-run), this returns <c>null</c> rather than creating/assigning anything, so the
+        /// dry-run "no writes" contract holds.
         /// </summary>
         static LightingSettings ActiveLightingSettings(bool allowCreate, out string source)
         {

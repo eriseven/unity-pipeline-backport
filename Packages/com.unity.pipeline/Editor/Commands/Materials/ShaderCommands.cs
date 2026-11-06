@@ -29,7 +29,7 @@ namespace Unity.Pipeline.Editor.Commands.Materials
             Tags = new[] { "materials/shaders" })]
         public static List<ShaderInfo> ListShaders(
             [CliArg("filter", "Case-insensitive substring matched against the shader name (e.g. \"URP\", \"Lit\").")] string filter = null,
-            [CliArg("includeBuiltin", "Include built-in/engine shaders (those with no project asset path). Default true.")] bool includeBuiltin = true,
+            [CliArg("include-builtin", "Include built-in/engine shaders (those with no project asset path). Default true.")] bool includeBuiltin = true,
             [CliArg("limit", "Maximum number of shaders to return (default 200).")] int limit = 200)
         {
             if (limit <= 0)

@@ -21,7 +21,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
     /// - an existing clip is addressed with an <see cref="ObjectRef"/> resolved by
     ///   <see cref="ObjectResolver"/> and re-confined to the authoring root,
     /// - destructive/overwriting operations require an explicit <c>confirm</c> argument and every
-    ///   command supports <c>dry_run</c>.
+    ///   command supports <c>dry-run</c>.
     ///
     /// NOTE: AnimationClip sub-object edits (curves, clip settings) are NOT covered by Unity's Undo,
     /// so changes are persisted with <see cref="EditorUtility.SetDirty"/> + <see cref="AssetDatabase.SaveAssets"/>
@@ -38,10 +38,10 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             Tags = new[] { "animation/clip" })]
         public static AuthoringResult Create(
             [CliArg("path", "Asset path ending in .anim, relative to the authoring root. The Assets/ prefix is optional.", Required = true)] string path,
-            [CliArg("frameRate", "Sampling frame rate of the clip (default 60).")] float frameRate = 60f,
+            [CliArg("frame-rate", "Sampling frame rate of the clip (default 60).")] float frameRate = 60f,
             [CliArg("loop", "If true, set the clip's loop-time flag in its AnimationClipSettings (default false).")] bool loop = false,
             [CliArg("confirm", "Required (true) only when overwriting an existing asset at the path.")] bool confirm = false,
-            [CliArg("dry_run", "If true, validate inputs and report what would be created without writing anything.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate inputs and report what would be created without writing anything.")] bool dryRun = false)
         {
             var normalized = ProjectPaths.Resolve(path, out var error);
             if (normalized == null)
@@ -51,7 +51,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
                 throw new ArgumentException($"Animation clip path '{normalized}' must end in .anim.");
 
             if (frameRate <= 0f)
-                throw new ArgumentException($"frameRate must be positive (got {frameRate}).");
+                throw new ArgumentException($"frame-rate must be positive (got {frameRate}).");
 
             var exists = AssetDatabase.LoadMainAssetAtPath(normalized) != null;
             if (exists && !confirm)
@@ -95,7 +95,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             [CliArg("type", "Component type the property lives on, e.g. \"Transform\", \"UnityEngine.Light\". Resolved via the component TypeResolver.", Required = true)] string type = null,
             [CliArg("property", "Curve property name, e.g. \"m_LocalPosition.x\", \"m_LocalScale.y\", \"localEulerAnglesRaw.z\".", Required = true)] string property = null,
             [CliArg("keys", "Keyframes: [{ time, value, inTangent?, outTangent?, weightedMode?: \"None\"|\"In\"|\"Out\"|\"Both\" }]. Omitted tangents default to 0 (flat); this is NOT Unity's Auto tangent mode.", Required = true)] JArray keys = null,
-            [CliArg("dry_run", "If true, validate type/property/keys without writing the curve.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate type/property/keys without writing the curve.")] bool dryRun = false)
         {
             var (clipAsset, clipPath) = ResolveClip(clip);
             var componentType = ResolveCurveType(type);
@@ -139,7 +139,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             Tags = new[] { "animation/clip" })]
         public static AnimationClipInfo Get(
             [CliArg("clip", "Reference to the AnimationClip to read (path / guid / globalId).", Required = true)] ObjectRef clip,
-            [CliArg("includeKeys", "If true, include each binding's keyframes (default false).")] bool includeKeys = false)
+            [CliArg("include-keys", "If true, include each binding's keyframes (default false).")] bool includeKeys = false)
         {
             var (clipAsset, clipPath) = ResolveClip(clip);
 
@@ -196,7 +196,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             [CliArg("type", "Component type of the binding to remove, e.g. \"Transform\". Resolved via the component TypeResolver.", Required = true)] string type = null,
             [CliArg("property", "Curve property name to remove, e.g. \"m_LocalPosition.x\".", Required = true)] string property = null,
             [CliArg("confirm", "Must be true to actually remove the binding (destructive guard).")] bool confirm = false,
-            [CliArg("dry_run", "If true, report the binding that would be removed without removing it.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, report the binding that would be removed without removing it.")] bool dryRun = false)
         {
             var (clipAsset, clipPath) = ResolveClip(clip);
             var componentType = ResolveCurveType(type);

@@ -27,7 +27,7 @@ namespace Unity.Pipeline.Tests.Editor.ProjectAudit
             Assert.IsNotNull(audit, "Should discover the audit command");
             Assert.IsFalse(audit.MainThreadRequired,
                 "audit must not require the main thread (it only enqueues; the scan runs on a later tick)");
-            CollectionAssert.AreEquivalent(new[] { "categories", "output" },
+            CollectionAssert.AreEquivalent(new[] { "categories", "output-path" },
                 audit.Parameters.Select(p => p.Name).ToList());
             Assert.IsTrue(audit.Parameters.All(p => !p.Required), "audit parameters should be optional");
 

@@ -80,7 +80,7 @@ namespace Unity.Pipeline
 
         // Names — requires the declared-parameter array.
 
-        /// <summary><c>--nope</c>, or <c>--group-by</c> when the command declares <c>group_by</c>.</summary>
+        /// <summary><c>--nope</c>, or <c>--group_by</c> when the command declares <c>group-by</c>.</summary>
         UnknownName,
 
         /// <summary>A bare <c>key=value</c> positional whose left side names a real parameter.</summary>

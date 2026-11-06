@@ -92,6 +92,19 @@ namespace Unity.Pipeline.Editor.Authoring
         internal static string ResolveReference(string path, out string error) => Normalize(path, AuthoringRoot, out error);
 
         /// <summary>
+        /// The absolute file for a caller-supplied path that is not an asset: a capture, a build, a report,
+        /// a script to run. A relative path resolves from <paramref name="projectRoot"/> (default
+        /// <see cref="ProjectRoot"/>, the folder that contains Assets/); an absolute one is used as-is.
+        /// Unlike <see cref="Resolve"/> it is not confined to the project: the caller decides where the
+        /// file lives.
+        /// </summary>
+        internal static string ResolveFile(string path, string projectRoot = null)
+        {
+            var trimmed = path.Trim();
+            return Path.GetFullPath(Path.IsPathRooted(trimmed) ? trimmed : Path.Combine(projectRoot ?? ProjectRoot, trimmed));
+        }
+
+        /// <summary>
         /// Whether a project-relative path (as returned by <see cref="Resolve"/> or the AssetDatabase) lies
         /// under <see cref="AuthoringRoot"/>. For commands that reach an asset by lookup rather than by a
         /// caller-supplied path, so their writes stay inside the sandbox too.

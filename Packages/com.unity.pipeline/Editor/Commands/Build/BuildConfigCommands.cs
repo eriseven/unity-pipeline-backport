@@ -100,51 +100,51 @@ namespace Unity.Pipeline.Editor.Commands.Build
 
         [CliGroupCommand(Group,
             "Set mutable EditorUserBuildSettings fields. Does NOT manage scenes (use " + CommandNames.SceneAddToBuild + " / " +
-            CommandNames.SceneRemoveFromBuild + ") or switch target (use " + CommandNames.BuildTargetSwitch + "). Use dry_run to preview.",
+            CommandNames.SceneRemoveFromBuild + ") or switch target (use " + CommandNames.BuildTargetSwitch + "). Use dry-run to preview.",
             MainThreadRequired = true,
             Tags = new[] { "build/settings" })]
         public static object SetSettings(
             [CliArg("settings", "Fields to change; omitted fields are left unchanged.")] SetBuildSettingsInput settings = null,
             [CliArg("confirm", "Apply the changes. Without it the call is refused.")] bool confirm = false,
-            [CliArg("dry_run", "Preview the change without applying it.")] bool dryRun = false)
+            [CliArg("dry-run", "Preview the change without applying it.")] bool dryRun = false)
         {
             if (settings == null)
                 return SetBuildSettingsResult.Fail("No 'settings' object provided.");
 
             if (!dryRun && !confirm)
                 return SetBuildSettingsResult.Fail(
-                    "Refused: this operation mutates the project. Re-run with confirm=true to apply, or dry_run=true to preview the change.");
+                    "Refused: this operation mutates the project. Re-run with confirm=true to apply, or dry-run=true to preview the change.");
             var result = new SetBuildSettingsResult { DryRun = dryRun, Success = true };
             var group = BuildPipeline.GetBuildTargetGroup(EditorUserBuildSettings.activeBuildTarget);
 
             // For each supplied field: change it (recording in Applied) only if it differs from the
             // current value; otherwise record it in Skipped as a no-op.
-            Plan(result, "developmentBuild", settings.DevelopmentBuild, EditorUserBuildSettings.development,
+            Plan(result, "development-build", settings.DevelopmentBuild, EditorUserBuildSettings.development,
                 v => EditorUserBuildSettings.development = v, dryRun);
-            Plan(result, "allowDebugging", settings.AllowDebugging, EditorUserBuildSettings.allowDebugging,
+            Plan(result, "allow-debugging", settings.AllowDebugging, EditorUserBuildSettings.allowDebugging,
                 v => EditorUserBuildSettings.allowDebugging = v, dryRun);
-            Plan(result, "connectWithProfiler", settings.ConnectWithProfiler, EditorUserBuildSettings.connectProfiler,
+            Plan(result, "connect-with-profiler", settings.ConnectWithProfiler, EditorUserBuildSettings.connectProfiler,
                 v => EditorUserBuildSettings.connectProfiler = v, dryRun);
-            Plan(result, "buildScriptsOnly", settings.BuildScriptsOnly, EditorUserBuildSettings.buildScriptsOnly,
+            Plan(result, "build-scripts-only", settings.BuildScriptsOnly, EditorUserBuildSettings.buildScriptsOnly,
                 v => EditorUserBuildSettings.buildScriptsOnly = v, dryRun);
-            Plan(result, "symlinkSources", settings.SymlinkSources, EditorUserBuildSettings.symlinkSources,
+            Plan(result, "symlink-sources", settings.SymlinkSources, EditorUserBuildSettings.symlinkSources,
                 v => EditorUserBuildSettings.symlinkSources = v, dryRun);
 
             if (!string.IsNullOrWhiteSpace(settings.Il2CppCodeGeneration))
             {
                 if (!TryParseIl2Cpp(settings.Il2CppCodeGeneration, out var requested))
-                    return SetBuildSettingsResult.Fail($"Invalid il2CppCodeGeneration '{settings.Il2CppCodeGeneration}'. Use OptimizeSpeed | OptimizeSize.");
+                    return SetBuildSettingsResult.Fail($"Invalid il2cpp-code-generation '{settings.Il2CppCodeGeneration}'. Use OptimizeSpeed | OptimizeSize.");
 
                 var current = ReadIl2CppCodeGeneration(group);
                 if (!string.Equals(current, requested.ToString(), StringComparison.Ordinal))
                 {
                     if (!dryRun)
                         PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.FromBuildTargetGroup(group), requested);
-                    result.Applied["il2CppCodeGeneration"] = requested.ToString();
+                    result.Applied["il2cpp-code-generation"] = requested.ToString();
                 }
                 else
                 {
-                    result.Skipped["il2CppCodeGeneration"] = current;
+                    result.Skipped["il2cpp-code-generation"] = current;
                 }
             }
 

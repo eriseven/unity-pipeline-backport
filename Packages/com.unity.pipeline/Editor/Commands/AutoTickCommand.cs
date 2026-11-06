@@ -47,11 +47,11 @@ namespace Unity.Pipeline.Editor.Commands
 
         [CliGroupCommand(Group, "Keep the editor ticking while unfocused by forcing EditorApplication.SignalTick at a throttled rate", MainThreadRequired = true, Tags = new[] { "editor" })]
         public static string SetAutoTick(
-            [CliArg("enable", "Enable (true) or disable (false) auto-tick mode")] bool enable = true,
-            [CliArg("interval_ms", "Minimum milliseconds between forced ticks. 0 = every update (max rate, pegs a CPU core). Default 16 (~60Hz).")] int intervalMs = DefaultIntervalMs,
-            [CliArg("persist", "Persist this choice to SessionState so it survives a domain reload. Set false for a one-off/expensive setting (e.g. interval_ms=0) that should revert to the last persisted choice (or the default) after the next recompile instead of sticking for the rest of the session.")] bool persist = true)
+            [CliArg("enabled", "Turn auto-tick mode on (true) or off (false)")] bool enabled = true,
+            [CliArg("interval-ms", "Minimum milliseconds between forced ticks. 0 = every update (max rate, pegs a CPU core). Default 16 (~60Hz).")] int intervalMs = DefaultIntervalMs,
+            [CliArg("persist", "Persist this choice to SessionState so it survives a domain reload. Set false for a one-off/expensive setting (e.g. interval-ms=0) that should revert to the last persisted choice (or the default) after the next recompile instead of sticking for the rest of the session.")] bool persist = true)
         {
-            var result = ApplyAutoTick(enable, intervalMs);
+            var result = ApplyAutoTick(enabled, intervalMs);
             if (!persist)
                 return result.StartsWith("Error:") ? result : result + " (session-only, won't survive a domain reload)";
 

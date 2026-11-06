@@ -20,7 +20,7 @@ namespace Unity.Pipeline.Runtime.Commands
         public static MethodReloadResponse Reload(
             [CliArg("filename", "Source file containing [MethodReload] methods (e.g. Assets/Scripts/Player.cs)", Required = true)] string filename,
             [CliArg("timeout", "Compilation timeout in seconds")] double timeoutInSeconds = 60,
-            [CliArg("assemblyDir", "Directory to save compiled assemblies to disk (optional, default is in-memory only)")] string assemblyDir = null,
+            [CliArg("assembly-dir", "Directory to save compiled assemblies to disk (optional, default is in-memory only)")] string assemblyDir = null,
             [CliArg("pdb", "Emit debug symbols (portable PDB) mapped to the original source so breakpoints bind in your editor. Compiles unoptimized.")] bool pdb = false)
         {
             return ReloadFileCore(CommandNames.ScriptMethodreloadReload, filename, PipelineTimeout.FromSeconds(timeoutInSeconds), assemblyDir, pdb, useInterpreter: false);
@@ -30,7 +30,7 @@ namespace Unity.Pipeline.Runtime.Commands
         public static MethodReloadResponse ReloadEditor(
             [CliArg("filename", "Source file containing [MethodReload] methods (e.g. Assets/Scripts/Player.cs)", Required = true)] string filename,
             [CliArg("timeout", "Compilation timeout in seconds")] double timeoutInSeconds = 60,
-            [CliArg("assemblyDir", "Directory to save compiled assemblies to disk (optional, default is in-memory only)")] string assemblyDir = null,
+            [CliArg("assembly-dir", "Directory to save compiled assemblies to disk (optional, default is in-memory only)")] string assemblyDir = null,
             [CliArg("pdb", "Emit debug symbols (portable PDB) mapped to the original source so breakpoints bind in your editor. Compiles unoptimized.")] bool pdb = false)
         {
             return ReloadFileCore(CommandNames.ScriptMethodreloadReloadEditor, filename, PipelineTimeout.FromSeconds(timeoutInSeconds), assemblyDir, pdb, useInterpreter: true);
@@ -96,7 +96,7 @@ namespace Unity.Pipeline.Runtime.Commands
                     }
                 }
 
-                Debug.Log($"MethodReload: Executing {commandName} command: {fullPath}, timeout: {PipelineTimeout.Describe(timeout)}, assemblyDir: {assemblyDir ?? "in-memory"}, pdb: {pdb}, interpreter: {useInterpreter}");
+                Debug.Log($"MethodReload: Executing {commandName} command: {fullPath}, timeout: {PipelineTimeout.Describe(timeout)}, assembly-dir: {assemblyDir ?? "in-memory"}, pdb: {pdb}, interpreter: {useInterpreter}");
 
                 var task = InPlaceReloadProcessor.ProcessSourceFileAsync(fullPath, assemblyDir, pdb, useInterpreter);
                 task.Wait();
@@ -181,8 +181,8 @@ namespace Unity.Pipeline.Runtime.Commands
         // reloads this cleans up after happen with no driver in the process at all.
         [CliGroupCommand(Group, "Remove old method reload DLL versions and clear registry", MainThreadRequired = true, Tags = new[] { "scripts/methodreload" })]
         public static MethodReloadResponse Cleanup(
-            [CliArg("assemblyDir", "Directory containing assemblies to cleanup", Required = true)] string assemblyDir,
-            [CliArg("force_domain_reload", "Force Unity domain reload after cleanup")] bool forceDomainReload = true)
+            [CliArg("assembly-dir", "Directory containing assemblies to cleanup", Required = true)] string assemblyDir,
+            [CliArg("force-domain-reload", "Force Unity domain reload after cleanup")] bool forceDomainReload = true)
         {
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 

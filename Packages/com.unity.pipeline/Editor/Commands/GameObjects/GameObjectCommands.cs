@@ -139,8 +139,8 @@ namespace Unity.Pipeline.Editor.Commands.GameObjects
             [CliArg("name", "Exact name to match.")] string name = null,
             [CliArg("tag", "Tag to match (e.g. 'Player').")] string tag = null,
             [CliArg("type", "Component type name to match (e.g. 'Rigidbody', 'UnityEngine.Camera').")] string type = null,
-            [CliArg("hierarchy_path", "Exact hierarchy path to match (e.g. '/Root/Child').")] string hierarchyPath = null,
-            [CliArg("include_inactive", "Include inactive GameObjects. Default true.")] bool includeInactive = true)
+            [CliArg("hierarchy-path", "Exact hierarchy path to match (e.g. '/Root/Child').")] string hierarchyPath = null,
+            [CliArg("include-inactive", "Include inactive GameObjects. Default true.")] bool includeInactive = true)
         {
             Type componentType = null;
             if (!string.IsNullOrEmpty(type))
@@ -225,7 +225,7 @@ namespace Unity.Pipeline.Editor.Commands.GameObjects
         public static AuthoringResult SetParent(
             [CliArg("target", "Handle of the GameObject to reparent.", Required = true)] ObjectRef target,
             [CliArg("parent", "Handle of the new parent. Omit (or empty) to move the object to the scene root.")] ObjectRef parent = null,
-            [CliArg("world_position_stays", "Keep the object's world position when reparenting. Default true.")] bool worldPositionStays = true)
+            [CliArg("world-position-stays", "Keep the object's world position when reparenting. Default true.")] bool worldPositionStays = true)
         {
             var go = ResolveGameObject(target, "target");
             Transform parentTransform = null;

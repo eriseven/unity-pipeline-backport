@@ -15,10 +15,10 @@ Override the project's Run In Background Player Setting so the Play-mode player 
 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
-| `enable` | no | `true` | Turn the override on (`true`), recording the project's own value so it can be restored later — or stop the override and restore the project's own value (`false`), unless the "Ensure editor runs in background in PlayMode" setting is still forcing it on right now. |
+| `enabled` | no | `true` | Turn the override on (`true`), recording the project's own value so it can be restored later — or stop the override and restore the project's own value (`false`), unless the "Ensure editor runs in background in PlayMode" setting is still forcing it on right now. |
 
 **Returns:** `string`
-**Notes:** The override persists until reverted. Its record lives in the same `ProjectSettings/Packages/com.unity.pipeline/EditorPipelineConfig.json` file as the rest of the editor server's settings. If you turn Run In Background off yourself while the override is active, your value wins and the override ends; run the command again to bring it back. An Editor restart reloads the project's own value, which reads the same way, so an override from the command does not survive a restart. It stacks with, and survives independently of, the "Ensure editor runs in background in PlayMode" project setting (Project Settings > Pipeline > Editor): either one alone is enough to force Run In Background on, and it comes back off only once neither still calls for it. In the Editor, Run In Background is the project's Player Settings value — a build always uses the project's own value regardless of either override, so neither can leak into a shipped build.
+**Notes:** The override lasts until reverted or until the Editor quits. Its record lives in the same `UserSettings/Packages/com.unity.pipeline/EditorPipelineConfig.json` file as the rest of the editor server's settings, which is per-user and not version-controlled. If you turn Run In Background off yourself while the override is active, your value wins and the override ends; run the command again to bring it back. An Editor restart reloads the project's own value, which reads the same way, so an override from the command does not survive a restart. It stacks with, and survives independently of, the "Ensure editor runs in background in PlayMode" project setting (Project Settings > Pipeline > Editor): either one alone is enough to force Run In Background on, and it comes back off only once neither still calls for it. In the Editor, Run In Background is the project's Player Settings value — a build always uses the project's own value regardless of either override, and saving the project or quitting the Editor writes the project's own value to `ProjectSettings/ProjectSettings.asset`, so neither override can leak into a shipped build or into version control.
 
 ### `editor.playmode stop`
 Exit Unity Editor play mode.
@@ -40,7 +40,12 @@ Get detailed Unity Editor status and state information.
 No parameters.
 
 **Returns:** `StatusResponse`
-**Notes:** In Play mode the response also carries `frameCount` (`Time.frameCount`) and `playerLoopTicking` (whether the frame count advanced in the last second, `false` while paused). Both keys are absent in Edit Mode. The response always carries `runInBackground` (`Application.runInBackground`, the setting; `playerLoopTicking` is whether frames actually advance). `/api/status` carries the same three keys in Play mode only; see [Play mode and the player loop](../connectivity.md#play-mode-and-the-player-loop).
+**Notes:** Immediate: it doesn't wait for the commands before it, only for the main thread. In Play mode the response also carries `frameCount` (`Time.frameCount`) and `playerLoopTicking` (whether the frame count advanced in the last second, `false` while paused). Both keys are absent in Edit Mode. The response always carries `runInBackground` (`Application.runInBackground`, the setting; `playerLoopTicking` is whether frames actually advance). `/api/status` carries the same three keys in Play mode only; see [Play mode and the player loop](../connectivity.md#play-mode-and-the-player-loop).
+
+`editor status` also always carries:
+
+- `codeLoadCount`: how many times scripts have loaded in this Editor session. It is 1 after the Editor starts and goes up by one each time scripts reload. If it changes between two reads, scripts reloaded in between. It resets when the Editor restarts.
+- `autoRefresh`: the Editor's Auto Refresh preference, `"enabled"`, `"disabled"`, or `"enabled_outside_play_mode"`. When it isn't `"enabled"`, Unity doesn't pick up new or changed scripts on its own, so they don't compile until the Asset Database refreshes; run `script recompile` to refresh it.
 
 ### `editor focus`
 Bring the Unity Editor window to the foreground.
@@ -58,15 +63,41 @@ Execute an Editor menu item by path, or list available items when no path is giv
 | `path` | no | `–` | Menu item path to execute, e.g. "Assets/Reimport All". Omit to list available menu items. |
 
 **Returns:** `MenuResponse`
-**Notes:** `MainThreadRequired = true`.
+**Notes:** `MainThreadRequired = true`. `File/Exit` is refused; use `editor quit`.
+
+### `editor quit`
+Quit the Editor without a save prompt. Fails if scenes or a prefab have unsaved changes, unless `--save` or `--discard` is passed.
+
+| Parameter | Required | Default | Description |
+|-----------|----------|---------|-------------|
+| `save` | no | `false` | Save every dirty open scene and the open prefab before quitting. Fails if a dirty scene has never been saved. |
+| `discard` | no | `false` | Quit without saving unsaved scenes or prefab changes. |
+| `exit-code` | no | `0` | Exit code for the Editor process |
+
+```bash
+unity command editor quit             # fails and lists the unsaved scenes, if any
+unity command editor quit --save      # saves them, then quits
+unity command editor quit --discard   # drops them, then quits
+```
+
+**Returns:** `EditorQuitResult` (`quitting`, `exitCode`, `saved`, `discarded`)
+**Notes:** `MainThreadRequired = true`. The Editor exits shortly after the reply is sent. In Play Mode, `--save` is refused; stop Play Mode first or pass `--discard`. Not batchable.
 
 ### `capture screenshot`
+Deprecated: use [`capture game_view`](capture.md#capture-game_view) or [`capture scene_view`](capture.md#capture-scene_view)
+with `output-path`. They write the file with the same path rules, and the game view capture also includes
+Screen Space - Overlay UI, which this command misses. Every result carries a deprecation warning in `warnings`.
+
+```bash
+unity command capture game_view --output-path Screenshots/x.png   # instead of: capture screenshot --view game --output Screenshots/x.png
+```
+
 Capture the Scene or Game view as a PNG and return its file path.
 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `view` | no | `game` | Which view to capture: 'game' (default) or 'scene' |
-| `output` | no | `–` | Output PNG path (absolute, or relative to the project root). Defaults to a timestamped file under <project>/Temp/pipeline-screenshots/. |
+| `output-path` | no | `–` | Output PNG path (absolute, or relative to the project root). Defaults to a timestamped file under <project>/Temp/pipeline-screenshots/. |
 | `width` | no | `0` | Output width in pixels. 0 (default) uses the view camera's current width. |
 | `height` | no | `0` | Output height in pixels. 0 (default) uses the view camera's current height. |
 
@@ -78,14 +109,14 @@ Keep the editor ticking while unfocused by forcing EditorApplication.SignalTick 
 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
-| `enable` | no | `true` | Enable (true) or disable (false) auto-tick mode |
-| `interval_ms` | no | `16` | Minimum milliseconds between forced ticks. 0 = every update (max rate, pegs a CPU core). Default 16 (~60Hz). |
-| `persist` | no | `true` | Persist this choice to SessionState so it survives a domain reload. Set `false` for a one-off/expensive setting (e.g. `interval_ms=0`) that should revert to the last persisted choice (or the default) after the next recompile instead of sticking for the rest of the session. |
+| `enabled` | no | `true` | Turn auto-tick mode on (true) or off (false) |
+| `interval-ms` | no | `16` | Minimum milliseconds between forced ticks. 0 = every update (max rate, pegs a CPU core). Default 16 (~60Hz). |
+| `persist` | no | `true` | Persist this choice to SessionState so it survives a domain reload. Set `false` for a one-off/expensive setting (e.g. `interval-ms=0`) that should revert to the last persisted choice (or the default) after the next recompile instead of sticking for the rest of the session. |
 
 **Returns:** `string`
 **Notes:** `MainThreadRequired = true`. Persisted in SessionState by default: your enabled/interval choice survives a domain reload (dies with the editor process/session).
 
-Use `persist=false` for a change you only want in effect until the next unrelated recompile — e.g. a short profiling run at `interval_ms=0` (pegs a CPU core) or a one-off test/CI script — so it can't outlive its purpose and silently burn CPU for the rest of the session. Leave `persist` at its default `true` for a setting you want to remain in effect across recompiles, such as the normal always-on 16ms tick.
+Use `persist=false` for a change you only want in effect until the next unrelated recompile — e.g. a short profiling run at `interval-ms=0` (pegs a CPU core) or a one-off test/CI script — so it can't outlive its purpose and silently burn CPU for the rest of the session. Leave `persist` at its default `true` for a setting you want to remain in effect across recompiles, such as the normal always-on 16ms tick.
 
 ### `diagnostics get_performance`
 Read render, memory, and frame-timing stats (structured, read-only).
@@ -100,7 +131,7 @@ Run a Project Auditor static-analysis scan. Returns immediately; poll `diagnosti
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `categories` | no | `–` | Comma-separated issue categories to scan (e.g. `Code,ProjectSetting,Texture`). Default: all categories. An unknown name is rejected with an error listing the valid values. |
-| `output` | no | `–` | CSV output path (absolute, or relative to the project root). Defaults to `<project>/Temp/pipeline-audit/<scanId>.csv`. |
+| `output-path` | no | `–` | CSV output path (absolute, or relative to the project root). Defaults to `<project>/Temp/pipeline-audit/<scanId>.csv`. |
 
 **Returns:** `object` — `{ status, scanId, csvPath }` on start, or `{ status: "unavailable" | "error" | "busy", message }`.
 **Notes:** Requires Project Auditor in the Editor. Only one scan runs at a time (a second call returns `busy`). Not cancellable: stop polling to abandon a scan.
@@ -163,7 +194,7 @@ Every `script eval` or `script eval_file` invocation appends one JSON object (on
 
 ### Settings
 
-Configured in **Project Settings > Pipeline > Editor**. Edits apply live, and the stored values are re-applied on every server start:
+Configured in **Project Settings > Pipeline > Editor**, which **Window > Pipeline > Editor Settings...** opens directly. Edits apply live, and the stored values are re-applied on every server start:
 
 - **Eval Telemetry Enabled** (default on) — master switch. When off, nothing is recorded (and, as always, nothing is transmitted).
 - **Store Eval Source** (default off) — the explicit opt-in to also persist the raw eval `source` in each record, for local debugging only.

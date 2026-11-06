@@ -33,14 +33,25 @@ namespace Unity.Pipeline.Commands
         /// <param name="dispatcher">The dispatcher that runs work on the main thread.</param>
         /// <param name="execution">The execution, or null outside the queue.</param>
         /// <param name="dispatchOnMainThread">Runs another command on the main thread inside the given context.</param>
+        /// <param name="result">Where the execution writes its result; null outside the queue.</param>
+        /// <param name="std">The execution's standard streams; null outside the queue.</param>
         internal CommandContext(CliProgressState progress, Dispatcher dispatcher, CommandExecution execution,
-            Func<CommandContext, CommandInfo, JObject, TimeSpan, object> dispatchOnMainThread)
+            Func<CommandContext, CommandInfo, JObject, TimeSpan, object> dispatchOnMainThread, CommandResult result = null,
+            StdStreams std = null)
         {
             Progress = progress ?? throw new ArgumentNullException(nameof(progress));
             Dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
             m_Execution = execution;
             m_DispatchOnMainThread = dispatchOnMainThread ?? throw new ArgumentNullException(nameof(dispatchOnMainThread));
+            Result = result;
+            Std = std;
         }
+
+        /// <summary>Where the execution writes its result; null outside the queue.</summary>
+        internal CommandResult Result { get; }
+
+        /// <summary>The execution's standard streams; null outside the queue.</summary>
+        internal StdStreams Std { get; }
 
         /// <summary>The execution running on this thread, or null outside a command.</summary>
         internal static CommandContext Current => s_Current;
@@ -51,8 +62,20 @@ namespace Unity.Pipeline.Commands
         /// <summary>Whether a client asked the execution to stop.</summary>
         internal bool IsCancellationRequested => m_Execution != null && m_Execution.CancellationRequested;
 
+        /// <summary>Cancelled once a client asks the execution to stop; none outside the queue.</summary>
+        internal System.Threading.CancellationToken CancellationToken =>
+            m_Execution?.CancellationToken ?? System.Threading.CancellationToken.None;
+
         /// <summary>The dispatcher that runs work on the main thread.</summary>
         internal Dispatcher Dispatcher { get; }
+
+        /// <summary>
+        /// Where an eval records what it reports for analytics; null outside the queue and while
+        /// nothing is collected.
+        /// </summary>
+        internal Telemetry.EvalAnalyticsDetails EvalDetails =>
+            m_Execution == null ? null
+            : m_Execution.EvalDetails ??= Telemetry.EvalAnalyticsDetails.IsCollecting() ? new Telemetry.EvalAnalyticsDetails() : null;
 
         /// <summary>
         /// Runs another command on the main thread, inside this execution, the way the queue runs
@@ -67,6 +90,15 @@ namespace Unity.Pipeline.Commands
         internal object DispatchOnMainThread(CommandInfo command, JObject parameters, TimeSpan timeout)
         {
             return m_DispatchOnMainThread(this, command, parameters, timeout);
+        }
+
+        /// <summary>
+        /// This execution as a command it runs sees it: without <see cref="Result"/> or
+        /// <see cref="Std"/>, so that command returns its result instead of writing it.
+        /// </summary>
+        internal CommandContext Nested()
+        {
+            return new CommandContext(Progress, Dispatcher, m_Execution, m_DispatchOnMainThread);
         }
 
         /// <summary>Makes <paramref name="context"/> current until the returned scope is disposed.</summary>

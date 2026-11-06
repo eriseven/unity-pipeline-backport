@@ -36,7 +36,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
     ///
     /// <para>Atomicity: the whole batch runs inside one <see cref="AuthoringUndoScope"/>, so all ops
     /// (each of which registers its own Undo operations) collapse into a single Editor Undo step. When
-    /// <c>transactional</c> (the default) and an op fails under <c>on_error=abort</c>, every applied op
+    /// <c>transactional</c> (the default) and an op fails under <c>on-error=abort</c>, every applied op
     /// is reverted with <see cref="Undo.RevertAllDownToGroup(int)"/> — the scene returns to its
     /// pre-batch state and there is nothing left on the Undo stack. Rollback is only real for
     /// Undo-tracked mutations, which is why commands that mutate state OUTSIDE the Undo system
@@ -94,14 +94,14 @@ namespace Unity.Pipeline.Editor.Commands.Batch
         {
             CommandNames.BuildRun, CommandNames.BuildTargetSwitch,
             CommandNames.EditorPlaymodeStart, CommandNames.EditorPlaymodeStop, CommandNames.EditorPlaymodePause,
-            CommandNames.ScriptRecompile, CommandNames.ScriptEval, CommandNames.ScriptEvalFile, CommandNames.ScriptRun, CommandNames.EditorInvokeMenu, CommandNames.JobBatch,
+            CommandNames.ScriptRecompile, CommandNames.ScriptEval, CommandNames.ScriptEvalFile, CommandNames.ScriptRun, CommandNames.EditorInvokeMenu, CommandNames.EditorQuit, CommandNames.JobBatch,
             // A synchronous wait inside a batch cannot make progress: the batch holds the main
             // thread for its whole turn, so the editor state the condition watches cannot change —
             // the wait just burns its full timeout inside the batch. Use an async wait_for before
             // or after the batch instead. (wait_status/wait_cancel are quick reads and stay
             // batchable.)
             CommandNames.JobWait,
-            // Requests a script reload by default (force_domain_reload), on the same grounds as
+            // Requests a script reload by default (force-domain-reload), on the same grounds as
             // recompile: the domain reload tears down the batch mid-run. Listed explicitly because
             // it carries no Player-surface tag, so the runtime-tag guard does not cover it.
             CommandNames.ScriptMethodreloadCleanup,
@@ -154,6 +154,9 @@ namespace Unity.Pipeline.Editor.Commands.Batch
             CommandNames.SettingsAudioSet, CommandNames.SettingsGraphicsSet, CommandNames.SettingsInputSet, CommandNames.LightingSetSettings,
             CommandNames.NavmeshSetSettings, CommandNames.SettingsPhysicsSet, CommandNames.SettingsPlayerSet, CommandNames.SettingsQualitySet,
             CommandNames.SettingsTagsLayersSet, CommandNames.SettingsTimeSet, CommandNames.AuthoringSetRoot,
+#if UNITY_6000_6_OR_NEWER
+            CommandNames.SettingsMultiplayerRolesSet,
+#endif
             // Writes the Run In Background Player Setting and the Pipeline settings file (CLI-1432).
             CommandNames.EditorPlaymodeSetRunInBackground,
             // Animation / Animator / Timeline commands persist their asset with AssetDatabase.SaveAssets.
@@ -178,7 +181,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
             "results with \"$<id-or-index>.<jsonPath>\" (e.g. \"$0.instanceId\"; \"$$\" escapes a literal '$'). " +
             "transactional=true (default) groups every op into one Undo step and reverts all applied ops if any " +
             "op fails; commands that mutate outside the Undo system (asset/file/settings writes) are rejected " +
-            "unless transactional=false. on_error=abort|continue (continue forces transactional=false); dry_run " +
+            "unless transactional=false. on-error=abort|continue (continue forces transactional=false); dry-run " +
             "validates without mutating; timeout (seconds, default 60) bounds execution — when it is about to run out the " +
             "remaining ops are skipped and a transactional batch rolls back (submit long batches with " +
             "\"job\": true). Excludes " + CommandNames.BuildRun + ", " + CommandNames.BuildTargetSwitch + ", the package commands, " +
@@ -191,10 +194,10 @@ namespace Unity.Pipeline.Editor.Commands.Batch
             Tags = new[] { "batch" })]
         public static BatchResult Batch(
             [CliArg("operations", "Ordered operations to run; each is { id?, command, params }, with command written as \"<group> <name>\" (e.g. \"gameobject create\"). Max 200.", Required = true)] List<BatchOperationInput> operations = null,
-            [CliArg("transactional", "Group all ops into one Undo step and revert every applied op if any op fails. Default true. Forced false when on_error=continue. Rejects commands whose mutations Undo cannot revert (asset/file/settings writes).")] bool transactional = true,
-            [CliArg("on_error", "abort (default): stop at the first failing op. continue: run every op, collecting per-op errors (forces transactional=false).")] string onError = "abort",
-            [CliArg("dry_run", "Validate command names, parameters, reference topology and excluded commands without mutating anything.")] bool dryRun = false,
-            [CliArg("result_fields", "Optional per-op result projection: map of op id-or-index -> array of result field paths to keep (context economy).")] JObject resultFields = null,
+            [CliArg("transactional", "Group all ops into one Undo step and revert every applied op if any op fails. Default true. Forced false when on-error=continue. Rejects commands whose mutations Undo cannot revert (asset/file/settings writes).")] bool transactional = true,
+            [CliArg("on-error", "abort (default): stop at the first failing op. continue: run every op, collecting per-op errors (forces transactional=false).")] string onError = "abort",
+            [CliArg("dry-run", "Validate command names, parameters, reference topology and excluded commands without mutating anything.")] bool dryRun = false,
+            [CliArg("result-fields", "Optional per-op result projection: map of op id-or-index -> array of result field paths to keep (context economy).")] JObject resultFields = null,
             [CliArg("timeout", "Timeout for the whole batch in seconds (default 60). Checked before each op after the first; when it is about to run out the remaining ops are skipped and a transactional batch rolls back. Use \"job\": true for long batches.")] double timeoutInSeconds = 60)
         {
             if (operations == null || operations.Count == 0)
@@ -205,7 +208,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
 
             onError = string.IsNullOrWhiteSpace(onError) ? "abort" : onError.Trim().ToLowerInvariant();
             if (onError != "abort" && onError != "continue")
-                throw new ArgumentException($"{CommandNames.JobBatch} 'on_error' must be 'abort' or 'continue', got '{onError}'.");
+                throw new ArgumentException($"{CommandNames.JobBatch} 'on-error' must be 'abort' or 'continue', got '{onError}'.");
 
             // "continue" collects per-op errors and applies the independent ops, so it cannot also
             // promise an all-or-nothing rollback — it forces transactional off (per the ticket).
@@ -263,7 +266,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
 
             var result = new BatchResult { Transactional = transactional, OnError = onError };
             var resultsByIndex = new JToken[operations.Count];
-            var stoppedAt = -1;     // index of the op that failed under on_error=abort
+            var stoppedAt = -1;     // index of the op that failed under on-error=abort
             var skippedFrom = -1;   // first op never attempted because of a batch-level abort (timeout/cancel)
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
@@ -349,7 +352,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
                             stoppedAt = i;
                             break;
                         }
-                        // on_error=continue: keep going with the remaining independent ops.
+                        // on-error=continue: keep going with the remaining independent ops.
                     }
                 }
 
@@ -369,7 +372,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
             }
 
             // Record the operations that were never attempted because the batch aborted (op failure
-            // under on_error=abort, cancellation, or a timeout about to run out), so the caller can see
+            // under on-error=abort, cancellation, or a timeout about to run out), so the caller can see
             // exactly where it stopped.
             var firstSkipped = skippedFrom >= 0 ? skippedFrom
                 : stoppedAt >= 0 ? stoppedAt + 1
@@ -544,19 +547,15 @@ namespace Unity.Pipeline.Editor.Commands.Batch
 
         private static bool IsExcluded(string fullName) => m_ExcludedCommands.Contains(fullName);
 
-        /// <summary>Reject parameter keys that are not parameters of the command (dry-run check).</summary>
+        /// <summary>
+        /// Reject parameter keys that are not parameters of the command (dry-run check), with the
+        /// same rule and wording as a structured request's own <c>parameters</c>.
+        /// </summary>
         private static void ValidateKnownParameters(CommandInfo command, JObject parameters)
         {
-            if (parameters == null)
-                return;
-            var known = new HashSet<string>(command.Parameters.Select(p => p.Name), StringComparer.Ordinal);
-            foreach (var prop in parameters.Properties())
-            {
-                if (!known.Contains(prop.Name))
-                    throw new ArgumentException(
-                        $"Command '{command.FullName}' has no parameter '{prop.Name}' (unknown parameter). " +
-                        $"Known parameters: [{string.Join(", ", known)}].");
-            }
+            var unknown = CommandLineBinder.FindUnknownParameters(command, parameters);
+            if (unknown.Count > 0)
+                throw new ArgumentException(BasePipelineServer.DescribeArgProblems(command, unknown, structured: true));
         }
 
         /// <summary>
@@ -577,7 +576,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
         }
 
         /// <summary>
-        /// Shape an op's result: apply the optional <c>result_fields</c> projection, then replace an
+        /// Shape an op's result: apply the optional <c>result-fields</c> projection, then replace an
         /// oversized result with a truncation marker. With neither in play the raw result object is
         /// returned unchanged, so it serializes byte-identically to the standalone command.
         /// </summary>
@@ -605,8 +604,8 @@ namespace Unity.Pipeline.Editor.Commands.Batch
                         // A malformed JSONPath must NEVER throw here: by this point the op has
                         // already run and mutated state, and the outer catch would flip its
                         // Success to false — triggering a rollback of a succeeded op under
-                        // on_error=abort, and poisoning later $refs into a perfectly valid
-                        // captured result under on_error=continue. Report the bad path in the
+                        // on-error=abort, and poisoning later $refs into a perfectly valid
+                        // captured result under on-error=continue. Report the bad path in the
                         // projection instead.
                         (invalidPaths ?? (invalidPaths = new List<string>())).Add(path);
                         continue;
@@ -664,7 +663,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
                     ["length"] = bytes,
                     ["error"] = $"batch aggregate result budget ({MaxBatchResultBytes} bytes) exhausted; " +
                         "the operation ran and later references to it still resolve, only this echoed result was elided. " +
-                        "Use result_fields to project results down, or split the batch.",
+                        "Use result-fields to project results down, or split the batch.",
                     ["preview"] = json.Substring(0, Math.Min(json.Length, 512))
                 };
             }
@@ -674,7 +673,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
         }
 
         /// <summary>
-        /// Look up the projection field list for an op in <c>result_fields</c> (keyed by op id, then
+        /// Look up the projection field list for an op in <c>result-fields</c> (keyed by op id, then
         /// by index). Returns null when no projection is configured for the op.
         /// </summary>
         private static string[] LookupResultFields(JObject resultFields, BatchOperationInput op, int index)

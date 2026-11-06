@@ -30,9 +30,10 @@ namespace Unity.Pipeline.Editor.Commands
         /// <summary>
         /// Override the project's Run In Background Player Setting so the Play-mode player loop
         /// keeps running while the Editor is unfocused (CLI-1432). Unlike <c>editor.playmode start</c>, which
-        /// used to do this implicitly and silently for every Play session, this records an explicit,
-        /// persisted override: <c>enable: true</c> remembers the project's own value (unless an
-        /// override is already active) and turns Run In Background on; <c>enable: false</c> stops
+        /// used to do this implicitly and silently for every Play session, this records an explicit
+        /// override that lasts until reverted or until the Editor quits: <c>enabled: true</c>
+        /// remembers the project's own value (unless an override is already active) and turns Run
+        /// In Background on; <c>enabled: false</c> stops
         /// the override and restores the project's own value, unless the "Ensure editor runs in
         /// background in PlayMode" project setting is still forcing it on right now. A build always
         /// uses the project's own value regardless of either — see
@@ -42,7 +43,7 @@ namespace Unity.Pipeline.Editor.Commands
             "Override the project's Run In Background Player Setting, recording enough state to restore it later and to keep it out of builds",
             Tags = new[] { "editor/playmode" })]
         public static string SetRunInBackground(
-            [CliArg("enable", "Turn the override on (true, default) or stop it (false) and restore the project's own value, unless the \"Ensure editor runs in background in PlayMode\" setting is still forcing it on right now")] bool enable = true)
+            [CliArg("enabled", "Turn the override on (true, default) or stop it (false) and restore the project's own value, unless the \"Ensure editor runs in background in PlayMode\" setting is still forcing it on right now")] bool enabled = true)
         {
             var cfg = EditorPipelineConfig.Load() ?? ScriptableObject.CreateInstance<EditorPipelineConfig>();
             try
@@ -51,7 +52,7 @@ namespace Unity.Pipeline.Editor.Commands
                 // ends), so this explicit request is applied on top of it instead of being swallowed
                 // by it: asking again is how the override comes back.
                 PipelineServerStartup.ReconcileRunInBackground(cfg, EditorApplication.isPlaying, out _);
-                cfg.SetRunInBackgroundCommandOverride(enable);
+                cfg.SetRunInBackgroundCommandOverride(enabled);
                 PipelineServerStartup.ReconcileRunInBackground(cfg, EditorApplication.isPlaying, out var message);
                 // Always persisted, regardless of whether the override's net effect changed: the
                 // command's own record field (RunInBackgroundCommandOverride) always needs saving,

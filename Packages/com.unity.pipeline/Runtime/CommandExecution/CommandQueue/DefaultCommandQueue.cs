@@ -16,9 +16,9 @@ namespace Unity.Pipeline.Commands
     /// execution through <see cref="CommandContext"/>.
     /// </summary>
     /// <remarks>
-    /// A command still returns its result: the queue writes it to the request's Out as the
-    /// command's output, as JSON shaped by the executor's options among the request's arguments,
-    /// and writes why a command failed to its Error.
+    /// A command still returns its result: the queue writes it to the request's Out through
+    /// <see cref="CommandResult"/>, in the format the request picked, and writes why a command
+    /// failed to its Error.
     /// </remarks>
     class DefaultCommandQueue : ICommandQueue
     {
@@ -34,8 +34,8 @@ namespace Unity.Pipeline.Commands
 
         /// <summary>
         /// Serializes every execution: whichever client or transport asked, they queue behind each
-        /// other in arrival order, while read-only endpoints (/api/status, /api/progress, …) answer
-        /// immediately (EXEC-001).
+        /// other in arrival order, while read-only endpoints (/api/status, /api/progress, …) and
+        /// immediate commands answer at once (EXEC-001).
         /// </summary>
         readonly SemaphoreSlim m_Gate = new SemaphoreSlim(1, 1);
 
@@ -73,11 +73,15 @@ namespace Unity.Pipeline.Commands
             var queueTimeout = ResolveQueueTimeout(command, arguments, request.Timeout);
 
             // Taken last, so nothing can throw between taking a place and the run that gives it back.
-            lock (m_CountGate)
+            // An immediate command takes none: it waits for nothing, so it can't build a backlog.
+            if (!command.Immediate)
             {
-                if (m_Count >= MaxCommands)
-                    throw new TooManyCommandsException(command.FullName, MaxCommands, TooManyCommandsMessage);
-                m_Count++;
+                lock (m_CountGate)
+                {
+                    if (m_Count >= MaxCommands)
+                        throw new TooManyCommandsException(command.FullName, MaxCommands, TooManyCommandsMessage);
+                    m_Count++;
+                }
             }
 
             var execution = new CommandExecution(CommandExecutionId.New(), command.FullName, parameters, Progress);
@@ -122,7 +126,8 @@ namespace Unity.Pipeline.Commands
                 throw new ArgumentException(validationError);
 
             PipelineTimeout.Apply(command, parameters, timeout);
-            var raw = InvokeDirect(context, command, parameters);
+            // Nested: the sub-command returns its result to the composite rather than writing it.
+            var raw = InvokeDirect(context.Nested(), command, parameters);
             // Unwrap a Task result inline. WARNING: this GetResult() blocks the main thread, so it is
             // only safe for results that are already complete (synchronous commands, or async methods
             // that happened to complete synchronously). An async command driven to completion by
@@ -237,7 +242,8 @@ namespace Unity.Pipeline.Commands
         /// the request's Out, or why it failed to its Error, reports it once it ran, and then lets
         /// its awaiters go on. A cancellation requested while it waits ends it at once, unstarted;
         /// a running command is only cooperatively cancellable (see PipelineCancellation). Never
-        /// throws.
+        /// throws. An immediate command runs at once, outside the gate, and leaves the progress to
+        /// the command that holds it.
         /// </summary>
         /// <param name="arrivalTimestamp">When the request arrived; time spent waiting counts against its timeout.</param>
         /// <param name="queueTimeout">How long it may wait for the gate, counted from its arrival.</param>
@@ -245,33 +251,41 @@ namespace Unity.Pipeline.Commands
             CommandRequest request, long arrivalTimestamp, TimeSpan queueTimeout)
         {
             // Stays Cancelled for an execution cancelled before it started, which runs nothing.
-            var result = CommandResult.Cancelled;
+            var result = ExitCode.Cancelled;
             var ran = false;
             var timer = new System.Diagnostics.Stopwatch();
             try
             {
                 try
                 {
-                    var gateWait = PipelineTimeout.Remaining(queueTimeout, arrivalTimestamp);
-                    var acquired = await RunGated(execution.Id.ToString(), async () =>
+                    async Task Run()
                     {
                         execution.MarkRunning();
                         ran = true;
                         timer.Start();
+                        // Made inside the try, so options it can't read end the run as InvalidUsage.
+                        CommandResult output = null;
                         try
                         {
-                            var returned = await Invoke(command, arguments, request.Timeout, arrivalTimestamp, execution);
+                            output = new CommandResult(request);
+                            var returned = await Invoke(command, arguments, request.Timeout, arrivalTimestamp, execution, output, new StdStreams(request));
                             if (execution.CancellationRequested)
                             {
                                 // The code honored (or raced) a cancellation request; report
                                 // cancelled rather than a half-relevant result.
-                                result = CommandResult.Cancelled;
+                                result = ExitCode.Cancelled;
                             }
                             else
                             {
-                                CommandRequest.ReadOptions(request.Arguments, out var verbose, out var omitNulls);
-                                request.Out.Write(ExecResponseSerializer.SerializeResult(returned, verbose, omitNulls));
-                                result = IsSuccessfulResult(returned) ? CommandResult.Success : CommandResult.Failed;
+                                result = IsSuccessfulResult(returned) ? ExitCode.Success : ExitCode.Failed;
+                                // Outside JSON, a failure response is reported on Error.
+                                if (result == ExitCode.Failed && request.FormatOutput && output.Format != OutputFormat.Json
+                                    && returned is BaseResponse failed)
+                                    WriteError(execution, request, DescribeFailure(failed));
+                                else
+                                    output.WriteReturned(returned);
+                                if (returned is CommandExecutionResponse { Success: false, FailureStatusCode: not null } failure)
+                                    execution.ReturnedFailure = failure;
                             }
                         }
                         catch (Exception ex)
@@ -280,22 +294,34 @@ namespace Unity.Pipeline.Commands
                             // OperationCanceledException from PipelineCancellation surfaces as a
                             // wrapped execution failure) — after a cancellation request, any failure
                             // is the cancellation taking effect.
-                            result = execution.CancellationRequested ? CommandResult.Cancelled : Classify(ex);
-                            if (result != CommandResult.Cancelled)
+                            result = execution.CancellationRequested ? ExitCode.Cancelled : Classify(ex);
+                            if (result != ExitCode.Cancelled)
                                 WriteError(execution, request, ex.Message);
                         }
                         finally
                         {
+                            output?.Complete();
                             timer.Stop();
                         }
-                    },
-                    preStartCheck: () => !execution.CancellationRequested,
-                    gateWait: gateWait,
-                    cancellation: execution.CancellationToken);
+                    }
+
+                    var acquired = true;
+                    if (command.Immediate)
+                    {
+                        if (!execution.CancellationRequested)
+                            await Run();
+                    }
+                    else
+                    {
+                        acquired = await RunGated(execution.Id.ToString(), Run,
+                            preStartCheck: () => !execution.CancellationRequested,
+                            gateWait: PipelineTimeout.Remaining(queueTimeout, arrivalTimestamp),
+                            cancellation: execution.CancellationToken);
+                    }
 
                     if (!acquired)
                     {
-                        result = CommandResult.TimedOut;
+                        result = ExitCode.TimedOut;
                         WriteError(execution, request, new PipelineTimeoutException(command.FullName, queueTimeout, started: false).Message);
                     }
                 }
@@ -304,21 +330,25 @@ namespace Unity.Pipeline.Commands
                     // A failure of the queue itself must be recorded, never thrown: the run is detached,
                     // and its awaiters wait for its result.
                     Debug.LogError($"Running {command.FullName} ({execution.Id}) failed: {ex.Message}");
-                    result = CommandResult.Failed;
+                    result = ExitCode.Failed;
                     WriteError(execution, request, ex.Message);
                 }
                 finally
                 {
                     execution.MarkEnded(result);
-                    lock (m_CountGate)
-                        m_Count--;
+                    if (!command.Immediate)
+                    {
+                        lock (m_CountGate)
+                            m_Count--;
+                    }
                 }
 
                 // Only once the command's real result is known; an execution that never started
                 // reports nothing.
                 if (ran)
-                    m_OnEnded(CommandExecutionInfo.ForExecution(request, command, execution.Parameters, result == CommandResult.Success,
-                        timer.ElapsedMilliseconds));
+                    m_OnEnded(CommandExecutionInfo.ForExecution(request, command, execution.Parameters, result == ExitCode.Success,
+                        timer.ElapsedMilliseconds, CommandExecutionInfo.FailureKindOf(result, execution.ReturnedFailure?.ErrorCode),
+                        execution.EvalDetails));
             }
             finally
             {
@@ -345,21 +375,28 @@ namespace Unity.Pipeline.Commands
             }
         }
 
+        /// <summary>The error a failure response carries.</summary>
+        static string DescribeFailure(BaseResponse failed)
+        {
+            var message = string.IsNullOrEmpty(failed.Error) ? "Unknown error" : failed.Error;
+            return string.IsNullOrEmpty(failed.ErrorDetails) ? message : $"{message}. {failed.ErrorDetails}";
+        }
+
         /// <summary>How a command that threw ended.</summary>
-        static CommandResult Classify(Exception ex)
+        static ExitCode Classify(Exception ex)
         {
             switch (ex)
             {
                 case PipelineTimeoutException _:
-                    return CommandResult.TimedOut;
+                    return ExitCode.TimedOut;
                 case OperationCanceledException _:
-                    return CommandResult.Cancelled;
+                    return ExitCode.Cancelled;
                 // A command that finds its own arguments wrong, which the executor's conversion
                 // couldn't tell.
                 case ArgumentException _:
-                    return CommandResult.InvalidArguments;
+                    return ExitCode.InvalidUsage;
                 default:
-                    return CommandResult.Failed;
+                    return ExitCode.Failed;
             }
         }
 
@@ -373,10 +410,12 @@ namespace Unity.Pipeline.Commands
         /// <param name="arrivalTimestamp">When the request arrived (a Stopwatch timestamp); time spent
         /// waiting since then counts against the timeout. Defaults to now.</param>
         /// <param name="execution">The execution the command runs as.</param>
+        /// <param name="output">Where the command writes its result.</param>
+        /// <param name="std">The command's standard streams.</param>
         async Task<object> Invoke(CommandInfo command, IReadOnlyList<object> arguments, TimeSpan? timeout,
-            long? arrivalTimestamp, CommandExecution execution)
+            long? arrivalTimestamp, CommandExecution execution, CommandResult output, StdStreams std)
         {
-            var context = new CommandContext(Progress, m_Dispatcher, execution, DispatchOnMainThread);
+            var context = new CommandContext(Progress, m_Dispatcher, execution, DispatchOnMainThread, output, std);
 
             // A copy, since the command's timeout parameter is written into it.
             var parameters = arguments?.ToArray() ?? Array.Empty<object>();
@@ -403,6 +442,13 @@ namespace Unity.Pipeline.Commands
                     if (m_Dispatcher.IsMainThread())
                     {
                         raw = InvokeDirect(context, command, parameters);
+                    }
+                    else if (command.Immediate)
+                    {
+                        // Clients poll these, many at a time while a command holds the main
+                        // thread, so none holds a thread while it waits.
+                        raw = await m_Dispatcher.InvokeWithoutBlockingAsync(() => InvokeDirect(context, command, parameters),
+                            PipelineTimeout.Remaining(effectiveTimeout, start));
                     }
                     else
                     {

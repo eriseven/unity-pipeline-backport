@@ -210,7 +210,7 @@ namespace Unity.Pipeline.Tests.Editor
                 Param("type", typeof(string)),
                 Param("name", typeof(string)),
                 Param("label", typeof(string)),
-                Param("search_in", typeof(string)),
+                Param("search-in", typeof(string)),
                 Param("limit", typeof(int), defaultValue: 200));
 
             var one = Bind(findAssets, "Texture2D");

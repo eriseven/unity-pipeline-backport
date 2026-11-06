@@ -2,6 +2,8 @@
 
 How to run the Pipeline server inside a built Player so a client can drive it the same way it drives the Editor.
 
+> **Experimental.** The Runtime Pipeline workflow may change in future versions. It currently targets desktop (Windows, macOS, Linux) Player builds; other platforms are not officially supported yet.
+
 Two toggles in **Project Settings → Pipeline → Runtime** decide which builds contain the Pipeline:
 
 | Toggle | Build it applies to |
@@ -17,7 +19,7 @@ Enable release builds deliberately. Such a build carries a local HTTP server tha
 
 ## Configuring the runtime server
 
-The runtime server is configured entirely through **Project Settings → Pipeline → Runtime**. No GameObject or component needs to be added to any scene — `RuntimePipelineBootstrap` creates the runtime driver automatically at boot (Player start, or entering Play Mode in the Editor) whenever the Pipeline is in that build.
+The runtime server is configured entirely through **Project Settings → Pipeline → Runtime**, which **Window → Pipeline → Runtime Settings...** opens directly. No GameObject or component needs to be added to any scene — `RuntimePipelineBootstrap` creates the runtime driver automatically at boot (Player start, or entering Play Mode in the Editor) whenever the Pipeline is in that build.
 
 Entering Play Mode follows the **Enable in Development & Profiled Builds** toggle, since Play Mode stands in for a development build.
 

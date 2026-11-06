@@ -92,17 +92,17 @@ namespace Unity.Pipeline.Editor.Commands.Build
         [CliGroupCommand(Group,
             "Trigger an async Player build and report the full BuildReport. Returns immediately (queued); " +
             "poll " + CommandNames.BuildStatus + " until status is 'completed'. DetailedBuildReport is included by default unless " +
-            "'options' is supplied. Use dry_run to validate without building.",
+            "'options' is supplied. Use dry-run to validate without building.",
             MainThreadRequired = false,
             Tags = new[] { "build" })]
         public static object Run(
             [CliArg("target", "BuildTarget name (e.g. StandaloneWindows64). Defaults to the active target. Must be installed.")] string target = "",
-            [CliArg("outputPath", "Output path (absolute, or relative to the project root). Defaults to the last/auto path.")] string outputPath = "",
-            [CliArg("profileName", "Build Profile name to activate before building (Unity 6 only; ignored otherwise).")] string profileName = "",
+            [CliArg("output-path", "Output path (absolute, or relative to the project root). Defaults to the last/auto path.")] string outputPath = "",
+            [CliArg("profile-name", "Build Profile name to activate before building (Unity 6 only; ignored otherwise).")] string profileName = "",
             [CliArg("options", "BuildOptions names. Omit to get just DetailedBuildReport; supplying any disables that default.")] string[] options = null,
             [CliArg("scenes", "Scene asset paths to build (e.g. Assets/Scenes/Main.unity). Defaults to EditorBuildSettings.")] string[] scenes = null,
-            [CliArg("confirm", "Acknowledge and run the build; without it the call is refused. Use dry_run to validate only.")] bool confirm = false,
-            [CliArg("dry_run", "Validate target/outputPath/scenes without building.")] bool dryRun = false,
+            [CliArg("confirm", "Acknowledge and run the build; without it the call is refused. Use dry-run to validate only.")] bool confirm = false,
+            [CliArg("dry-run", "Validate target/output-path/scenes without building.")] bool dryRun = false,
             [CliArg("timeout", "Seconds to wait for the build to be validated and queued (the build itself is polled via " + CommandNames.BuildStatus + ").")] double timeoutInSeconds = 60)
         {
             // Validation + queueing both touch Unity APIs, so run them on the main thread. When invoked
@@ -175,11 +175,11 @@ namespace Unity.Pipeline.Editor.Commands.Build
             {
                 outputPath = ResolveOutput(outputArg, target);
                 if (!HasExistingAncestor(outputPath))
-                    errors.Add(Invalid("outputPath", $"No existing parent directory for '{outputPath}'."));
+                    errors.Add(Invalid("output-path", $"No existing parent directory for '{outputPath}'."));
             }
             catch (Exception ex)
             {
-                errors.Add(Invalid("outputPath", $"Output path is invalid: {ex.Message}"));
+                errors.Add(Invalid("output-path", $"Output path is invalid: {ex.Message}"));
             }
 
             if (dryRun)
@@ -203,7 +203,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
                 {
                     status = "error",
                     success = false,
-                    message = "Refused: this triggers a player build. Pass confirm=true to build, or dry_run=true to validate without building."
+                    message = "Refused: this triggers a player build. Pass confirm=true to build, or dry-run=true to validate without building."
                 };
 
             var buildId = NewBuildId();
@@ -501,7 +501,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
             var projectRoot = ProjectPaths.ProjectRoot;
 
             if (!string.IsNullOrWhiteSpace(output))
-                return Path.IsPathRooted(output) ? output : Path.GetFullPath(Path.Combine(projectRoot, output));
+                return ProjectPaths.ResolveFile(output);
 
             var product = string.IsNullOrEmpty(PlayerSettings.productName) ? "Player" : PlayerSettings.productName;
             return Path.Combine(projectRoot, "Builds", target.ToString(), product + ExtensionFor(target));

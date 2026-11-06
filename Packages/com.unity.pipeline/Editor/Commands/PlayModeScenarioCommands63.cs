@@ -135,6 +135,7 @@ namespace Unity.Pipeline.Editor.Commands
                     reachable = instance != null,
                     vpId = instance?.VpId,
                     port = instance?.Port,
+                    endpoints = instance?.Endpoints,
                     projectPath = instance?.ProjectPath
                 };
             }).ToList();
@@ -212,7 +213,7 @@ namespace Unity.Pipeline.Editor.Commands
         }
 
         [CliGroupCommand(Group,
-            "Create a new Play Mode Scenario asset (auto-adds the Main Editor player). On 6.3 the asset is written under Assets/Settings/PlayMode/<name>.asset.",
+            "Create a new Play Mode Scenario asset (auto-adds the Main Editor player). On 6.3 the asset is written under Assets/Settings/PlayMode/<name>.asset." + ScenarioCreateNotes.DescriptionSuffix,
             Tags = new[] { "editor/playmode" })]
         public static object CreateScenario(
             [CliArg("name", "Scenario name (also the asset file name).", Required = true)] string name,
@@ -241,7 +242,16 @@ namespace Unity.Pipeline.Editor.Commands
             if (created == null)
                 throw new InvalidOperationException(error);
 
-            return new { created = true, name = created.name, path = AssetDatabase.GetAssetPath(created) };
+            var createdPath = AssetDatabase.GetAssetPath(created);
+            var active = Mppm63.GetActiveScenarioAsset() == created;
+            return new
+            {
+                created = true,
+                name = created.name,
+                path = createdPath,
+                active,
+                note = active ? null : ScenarioCreateNotes.NotActive(createdPath)
+            };
         }
 
         [CliGroupCommand(Group,
@@ -269,13 +279,13 @@ namespace Unity.Pipeline.Editor.Commands
         }
 
         [CliGroupCommand(Group,
-            "Remove a scenario player by its id (on 6.3 the id is the player Name). Destructive: requires confirm=true (use dry_run to preview).",
+            "Remove a scenario player by its id (on 6.3 the id is the player Name). Destructive: requires confirm=true (use dry-run to preview).",
             Tags = new[] { "editor/playmode" })]
         public static object RemovePlayer(
             [CliArg("id", "Player id to remove (the player Name on 6.3).", Required = true)] string id,
             [CliArg("path", "Scenario asset path (defaults to the active scenario).")] string path = null,
             [CliArg("confirm", "Must be true to actually remove the player. Without it the command refuses (destructive guard).")] bool confirm = false,
-            [CliArg("dry_run", "If true, report the player that would be removed without changing the scenario.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, report the player that would be removed without changing the scenario.")] bool dryRun = false)
         {
             var runState = Mppm63.CurrentPlayModeState();
             if (runState != "NotRunning")
@@ -300,7 +310,7 @@ namespace Unity.Pipeline.Editor.Commands
             }
 
             if (!confirm)
-                throw new ArgumentException($"Refusing to remove player '{id}' from '{scenarioPath}'. Pass confirm=true to remove it (rewrites the scenario asset, not undoable via Unity's Undo), or dry_run=true to preview.");
+                throw new ArgumentException($"Refusing to remove player '{id}' from '{scenarioPath}'. Pass confirm=true to remove it (rewrites the scenario asset, not undoable via Unity's Undo), or dry-run=true to preview.");
 
             if (!Mppm63.RemoveInstance(scenario, id, out var error))
                 throw new InvalidOperationException(error);

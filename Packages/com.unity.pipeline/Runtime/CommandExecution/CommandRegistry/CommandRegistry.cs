@@ -532,6 +532,7 @@ namespace Unity.Pipeline.Commands
                 name,
                 grouped?.Description ?? cliCommand.Description,
                 grouped?.MainThreadRequired ?? cliCommand.MainThreadRequired,
+                grouped != null && method.IsDefined(typeof(ImmediateCommandAttribute), false),
                 method,
                 parameters,
                 grouped != null ? grouped.Tags : cliCommand.Tags,

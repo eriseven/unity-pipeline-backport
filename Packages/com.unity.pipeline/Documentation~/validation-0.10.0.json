@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-06",
+  "unity": "2022.3.62f3",
+  "pipeline": "0.10.0-exp.1",
+  "upstreamTarballSha1": "303cb578aa664fd6f4c220c3d85bb2ba6ca78d0b",
+  "upstreamRevision": "8c52ede3f9f3514111961927c9688a70a6322309",
+  "mergeBase": "0.9.1-exp.1",
+  "compilationFailed": false,
+  "reports": {
+    "editmode": {
+      "total": 1152,
+      "passed": 1150,
+      "failed": 0,
+      "skipped": 2,
+      "nativeXmlSha256": "5e4c9a07ea27a75ebd459488bfd9909b25d061d6716486a9ff96484448594d5d",
+      "nonPassingCases": [
+        {
+          "name": "Unity.Pipeline.Tests.Editor.E2E.AgentAuthoringE2ETests.FullAuthoringLoop_CreatesAssetsSceneAndPrefab_AndSerializedReferenceReadsBack",
+          "result": "Skipped",
+          "message": "CLI-196 blocked on CLI-191..195: authoring commands not yet implemented"
+        },
+        {
+          "name": "Unity.Pipeline.Tests.Editor.ServerAuthTests.Request_WithOriginHeader_Returns403",
+          "result": "Skipped",
+          "message": "6.0 Issues"
+        }
+      ],
+      "port010RegressionCasesPassed": [
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline010Tests.Capture_DefaultFallsBackToCameraWhenNoScreenFrame",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline010Tests.Capture_FilePathsResolveFromProjectRoot",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline010Tests.CommandOutput_ExtractsGlobalOptionsAndPreservesArguments",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline010Tests.CommandOutput_StreamsJsonRecords",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline010Tests.EditorSettings_ArePerUserAndRetainLegacyRepushValue",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline010Tests.Eval_AutoImportsUnityNamespace",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline010Tests.Eval_AwaitResumesOnUnityThread_WithRetainedRoslyn",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline010Tests.Eval_DryRunDoesNotExecute",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline010Tests.Eval_WaitHelperIsAvailable",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline010Tests.NewCommands_AreDiscoveredOnUnity2022"
+      ]
+    },
+    "playmode": {
+      "total": 15,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "nativeXmlSha256": "def25ee47909e0db171b94b7aecd9561662b0650cabf31456cb8176e959acc58",
+      "nonPassingCases": [],
+      "port010RegressionCasesPassed": []
+    }
+  },
+  "metadata": {
+    "existingTrackedFiles": 481,
+    "changedExistingFiles": [],
+    "newMetadataGeneratedByUnity": true
+  },
+  "preservedUserFiles": {
+    "ProjectSettings/InputManager.asset": true,
+    "ProjectSettings/ProjectSettings.asset": true,
+    "Packages/manifest.json": true
+  },
+  "profilerSmoke": {
+    "target": "Editor",
+    "framesRequested": 5,
+    "framesRecorded": 5,
+    "framesSaved": 5,
+    "status": "completed",
+    "sizeBytes": 809768,
+    "sha256": "ede07cc354e0ea969ea02ddb0bbd15ece3aa6bd3e65d346c8da3a6e5b39ffacc"
+  },
+  "settingsMigration": {
+    "from": "ProjectSettings/Packages/com.unity.pipeline/EditorPipelineConfig.json",
+    "to": "UserSettings/Packages/com.unity.pipeline/EditorPipelineConfig.json",
+    "existingValuesPreserved": true
+  },
+  "validationNotes": [
+    "Unity rebuilt a corrupted Library with explicit user authorization.",
+    "Initial failures in retained tests were migrated to 0.10 parameter names, response keys, async Eval and Editor quit semantics.",
+    "VS Code project generation caused .csproj sharing violations. External editor integration was temporarily disabled for the final EditMode run, then restored.",
+    "No Player build, build-target switch, IL2CPP, remote Player capture, or Unity 6-only feature validation was performed.",
+    "The new per-user settings file is ignored by version control. The old tracked settings file was migrated by the upstream loader.",
+    "Unity generated default ProjectSettings/SceneTemplateSettings.json and ProjectSettings/ShaderGraphSettings.asset during the authorized Library rebuild; these are left as generated.",
+    "Editor is stopped and ready. Temporary test folders were deleted via AssetDatabase; original Enter Play Mode options and external editor selection were restored."
+  ]
+}

@@ -86,7 +86,7 @@ namespace Unity.Pipeline.Tests.Editor
 
             Assert.IsTrue(result.Success);
             Assert.IsTrue(result.DryRun);
-            Assert.IsTrue(result.Applied.ContainsKey("developmentBuild"),
+            Assert.IsTrue(result.Applied.ContainsKey("development-build"),
                 "the flipped field should appear in the dry-run 'applied' plan");
             Assert.AreEqual(before, EditorUserBuildSettings.development,
                 "a dry run must not change EditorUserBuildSettings");

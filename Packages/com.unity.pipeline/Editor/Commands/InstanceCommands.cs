@@ -30,6 +30,7 @@ namespace Unity.Pipeline.Editor.Commands
                         name = d.InstanceName,
                         role = d.Role,
                         port = d.Port,
+                        endpoints = d.Endpoints,
                         pid = d.Pid,
                         vpId = d.VpId,
                         projectPath = d.ProjectPath
@@ -51,9 +52,22 @@ namespace Unity.Pipeline.Editor.Commands
         private static List<EditorInstanceDescriptor> ReadLiveInstances(string mainProjectPath)
         {
             return EditorInstanceDescriptor.DiscoverAll(mainProjectPath)
-                .Where(d => d != null && d.Port > 0 && IsWriterAlive(d))
+                .Where(d => d != null && IsReachable(d) && IsWriterAlive(d))
                 .ToList();
         }
+
+        // An Editor with HTTP turned off publishes port 0 but still advertises its pipeline endpoint.
+        // The legacy port covers descriptors written before endpoints existed.
+        internal static bool IsReachable(EditorInstanceDescriptor descriptor)
+        {
+            if (descriptor.Port > 0)
+                return true;
+
+            return descriptor.Endpoints != null && descriptor.Endpoints.Any(e =>
+                e != null && e.TryGetValue("type", out var type) && s_SupportedEndpointTypes.Contains(type));
+        }
+
+        static readonly string[] s_SupportedEndpointTypes = { "http", PipelineProtocolTransport.ConnectionType };
 
         internal static bool IsWriterAlive(EditorInstanceDescriptor descriptor)
         {

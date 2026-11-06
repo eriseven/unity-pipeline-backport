@@ -35,6 +35,22 @@ namespace Unity.Pipeline.Models
         [JsonIgnore]
         internal bool EchoCommand { get; set; }
 
+        /// <summary>
+        /// The HTTP status a failed response is answered with when the command returns it: the
+        /// envelope then fails too, with this response as its result. Null keeps the default, where
+        /// a returned failure is the result of a successful envelope.
+        /// </summary>
+        [JsonIgnore]
+        internal int? FailureStatusCode { get; set; }
+
+        /// <summary>
+        /// Whether <see cref="Result"/> is serialized although <see cref="Success"/> is false: set on
+        /// an envelope answering a <see cref="FailureStatusCode"/> failure, whose result is the
+        /// command's payload.
+        /// </summary>
+        [JsonIgnore]
+        internal bool KeepsResultOnFailure { get; set; }
+
 
         /// <summary>
         /// Result returned by the command (if any).

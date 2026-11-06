@@ -45,16 +45,16 @@ namespace Unity.Pipeline.Editor.Commands.Build
     [Serializable]
     class BuildSettingsResult
     {
-        [JsonProperty("activeBuildTarget")] public string ActiveBuildTarget { get; set; }
-        [JsonProperty("activeBuildTargetGroup")] public string ActiveBuildTargetGroup { get; set; }
-        [JsonProperty("developmentBuild")] public bool DevelopmentBuild { get; set; }
-        [JsonProperty("allowDebugging")] public bool AllowDebugging { get; set; }
-        [JsonProperty("connectWithProfiler")] public bool ConnectWithProfiler { get; set; }
-        [JsonProperty("buildScriptsOnly")] public bool BuildScriptsOnly { get; set; }
-        [JsonProperty("symlinkSources")] public bool SymlinkSources { get; set; }
+        [JsonProperty("active-build-target")] public string ActiveBuildTarget { get; set; }
+        [JsonProperty("active-build-target-group")] public string ActiveBuildTargetGroup { get; set; }
+        [JsonProperty("development-build")] public bool DevelopmentBuild { get; set; }
+        [JsonProperty("allow-debugging")] public bool AllowDebugging { get; set; }
+        [JsonProperty("connect-with-profiler")] public bool ConnectWithProfiler { get; set; }
+        [JsonProperty("build-scripts-only")] public bool BuildScriptsOnly { get; set; }
+        [JsonProperty("symlink-sources")] public bool SymlinkSources { get; set; }
 
         /// <summary>"OptimizeSpeed" | "OptimizeSize" for the active build target.</summary>
-        [JsonProperty("il2CppCodeGeneration")] public string Il2CppCodeGeneration { get; set; }
+        [JsonProperty("il2cpp-code-generation")] public string Il2CppCodeGeneration { get; set; }
 
         [JsonProperty("scenes")] public List<BuildSceneEntry> Scenes { get; set; }
     }
@@ -66,22 +66,22 @@ namespace Unity.Pipeline.Editor.Commands.Build
     /// </summary>
     class SetBuildSettingsInput : IStructuredCommandInput
     {
-        [CliArg("developmentBuild", "Build a Development Player (enables the debugger/profiler).")]
+        [CliArg("development-build", "Build a Development Player (enables the debugger/profiler).")]
         public bool? DevelopmentBuild { get; set; }
 
-        [CliArg("allowDebugging", "Allow script debugging (only effective with developmentBuild=true).")]
+        [CliArg("allow-debugging", "Allow script debugging (only effective with development-build=true).")]
         public bool? AllowDebugging { get; set; }
 
-        [CliArg("connectWithProfiler", "Auto-connect the Profiler (only effective with developmentBuild=true).")]
+        [CliArg("connect-with-profiler", "Auto-connect the Profiler (only effective with development-build=true).")]
         public bool? ConnectWithProfiler { get; set; }
 
-        [CliArg("buildScriptsOnly", "Build only the scripts (skip data) for faster iteration.")]
+        [CliArg("build-scripts-only", "Build only the scripts (skip data) for faster iteration.")]
         public bool? BuildScriptsOnly { get; set; }
 
-        [CliArg("symlinkSources", "Symlink runtime/plugin sources instead of copying (where supported).")]
+        [CliArg("symlink-sources", "Symlink runtime/plugin sources instead of copying (where supported).")]
         public bool? SymlinkSources { get; set; }
 
-        [CliArg("il2CppCodeGeneration", "IL2CPP code generation for the active target: OptimizeSpeed | OptimizeSize.")]
+        [CliArg("il2cpp-code-generation", "IL2CPP code generation for the active target: OptimizeSpeed | OptimizeSize.")]
         public string Il2CppCodeGeneration { get; set; }
     }
 
@@ -278,7 +278,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
     /// Full <c>build_status</c> result for a finished build (CLI-204) — a JSON-friendly projection of
     /// <c>UnityEditor.Build.Reporting.BuildReport</c>. Optional collections are omitted when null
     /// (<see cref="NullValueHandling"/>), so a failed build can carry errors/steps without empty
-    /// file/asset arrays. Transient states (queued/building/idle/dry_run) are reported as small,
+    /// file/asset arrays. Transient states (queued/building/idle/dry-run) are reported as small,
     /// purpose-built payloads, not this type.
     /// </summary>
     [Serializable]

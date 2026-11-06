@@ -46,6 +46,23 @@ Referencing `Unity.Pipeline` is still required for the rest of the command API �
 `IStructuredCommandInput`, and `CommandRegistry` — and that assembly only compiles for the
 editor and for the builds selected in Project Settings → Pipeline → Runtime.
 
+### Shipping commands from another package
+
+Your package can ship commands without depending on this one. Put them in an assembly definition that
+compiles only when this package is installed: a `versionDefines` entry on `com.unity.pipeline` sets a
+symbol that the assembly's `defineConstraints` require. Make it an editor assembly, or a runtime one if
+the commands should also run in a development Player.
+
+Set the expression to the earliest version the commands support, written exactly as published. A
+prerelease sorts below its release, so `0.9.0` excludes `0.9.0-exp.1`.
+
+Nothing limits the newest version, and this package's command API can still change, so a later release
+can break the assembly. Your package's own projects and CI usually don't install this package, so the
+assembly never compiles there. Keep the commands thin, put their logic in an assembly your tests
+compile, and add a CI job that installs this package. Declare the group explicitly, with
+`[CliGroupCommand]` or `[CliCommand(group, name, description)]`, rather than letting it come from
+your namespace. For the group to use, see [Groups in the package](#groups-in-the-package).
+
 ### Declaring a command with `[CliCommand]`
 
 `[CliCommand(group, name, description)]` declares a command with an explicit group and name, and takes the same `MainThreadRequired` and `Tags` as `[CliGroupCommand]`:
@@ -124,7 +141,7 @@ The registry checks the same rules for every command, whether it is shipped, thi
 - The name is not empty and has no whitespace and no `.`.
 - The group and name are unique together. When several methods declare the same group and name, none of them is registered and the error names each method. The one exception is a collision with a command of this package: when exactly one of the declarations is in one of the package's own assemblies, that one is kept and the others are refused, so a project cannot switch off a shipped command by declaring its group and name. The error names the kept method and each refused one.
 
-Nothing else is enforced. Lowercase snake_case names, the verb vocabulary and splitting a busy group into subgroups (`animation.animator`) are the package's own conventions.
+Nothing else is enforced at registration. Lowercase snake_case command names, kebab-case parameter names (see [Describing parameters](#describing-parameters)), the verb vocabulary and splitting a busy group into subgroups (`animation.animator`) are the package's own conventions.
 
 ### Groups in the package
 
@@ -148,6 +165,7 @@ The package's own commands use these groups. A user command may use any of them 
 | `navmesh` | NavMesh bakes and settings | — |
 | `occlusion` | Occlusion culling bakes | — |
 | `package` | UPM package management | — |
+| `pipeline` | The server's own state: command progress and the command list | — |
 | `prefab` | Prefab workflows | — |
 | `runtime` | Player-side application control and input simulation | — |
 | `scene` | Scene lifecycle, hierarchy and build list | — |
@@ -156,6 +174,8 @@ The package's own commands use these groups. A user command may use any of them 
 | `test` | Test runner | — |
 
 The package's own test fixtures use a `fixture` group. Commands declared by the test assemblies are hidden from `/api/commands` unless the request passes `include_tests=true`; they stay executable.
+
+This package declares commands only in the groups listed above, so other groups are free for other packages. A package that ships its own commands uses its own group, or a subgroup of a root it shares with related packages. Under the collision rule in [Groups and names](#groups-and-names), a clash with this package would drop the other package's command.
 
 ### Tag taxonomy
 
@@ -174,6 +194,7 @@ Groups say where a command lives; tags are for browsing across groups and do not
 | `gameobjects` | Scene GameObject manipulation | `components` |
 | `materials` | Materials | `shaders` |
 | `navigation` | Selection and search | — |
+| `networking` | Multiplayer and network state, from networking packages | `netcode` |
 | `observability` | Logs and diagnostics | `audit`, `console`, `eval_usage`, `performance` |
 | `packages` | UPM package management | — |
 | `prefabs` | Prefab workflows | — |
@@ -204,6 +225,18 @@ Tag each parameter with `[CliArg]`:
 
 `[CliArg]` is optional metadata. A parameter without it still works: its name defaults to the C# parameter name and `Required` defaults to "does this parameter lack a C# default value?".
 
+The package's own commands name parameters in kebab-case, the same as the `unity` CLI's flags: `--output-path`, `--dry-run`, and keys such as `output-path` inside a structured input. They also share one word per concept, with no aliases:
+
+| Concept | Name | Not |
+|---------|------|-----|
+| An on/off switch | `enabled` | `enable` |
+| A file the command writes | `output-path` | `output`, `out`, `output-file`, `save-path` |
+| A package's identity | `name` | `identifier`, `package`, `package-name` |
+| Validate without changing anything | `dry-run` | `dryrun` |
+| Acknowledge a destructive change | `confirm` | |
+
+`ParameterNamesTests` enforces both rules for every command in the package's assemblies, including the keys of structured inputs. The registry does not check it, so commands declared in your own assemblies may use any naming convention.
+
 #### Declaration order and `Required` are wire API
 
 Clients may send an unparsed command line (`argv`/`commandLine` on `/api/exec`), and the server
@@ -223,6 +256,13 @@ declaration order**. Three consequences for command authors:
 
 A token the declared type cannot accept is now a hard `400` on the raw path, rather than the
 parameter silently dropping out and the command running with a default.
+
+#### Reserved parameter names
+
+Don't name a parameter `format`, `json`, `fields`, `verbose` or `omit-nulls`. These are the
+executor's own options (see [Output formats](connectivity.md#output-formats)): on a command line
+the executor takes them out of the arguments, anywhere before `--`, before the command binds them,
+so such a parameter never gets its value from one.
 
 ## Worked example 1 — returning a string
 
@@ -300,30 +340,31 @@ public static class TextCommands
 When a command needs a structured argument with several fields, don't spread them across many `[CliArg]` parameters — declare a small DTO that implements `IStructuredCommandInput` and take it as a single parameter. The type is advertised to clients as a nested JSON **object** schema in `GET /api/commands` (instead of collapsing to `string`), and the value is deserialized automatically via Newtonsoft — no extra wiring.
 
 ```csharp
-[CliGroupCommand(Group, "Change Time settings. Requires confirm=true; use dry_run to preview.")]
+[CliGroupCommand(Group, "Change Time settings. Requires confirm=true; use dry-run to preview.")]
 public static CommandExecutionResponse Set(
     [CliArg("settings", "Fields to change; omitted fields are left unchanged.")] TimeSettingsArgs settings = null,
     [CliArg("confirm", "Apply the change. Without it the call is refused.")] bool confirm = false,
-    [CliArg("dry_run", "Preview the change without applying it.")] bool dryRun = false)
+    [CliArg("dry-run", "Preview the change without applying it.")] bool dryRun = false)
 { /* ... */ }
 
 public class TimeSettingsArgs : IStructuredCommandInput
 {
-    [CliArg("fixedDeltaTime", "Fixed timestep in seconds (e.g. 0.02).")]
+    [CliArg("fixed-delta-time", "Fixed timestep in seconds (e.g. 0.02).")]
     public float? FixedDeltaTime { get; set; }
 
-    [CliArg("timeScale", "Time scale (1 = real-time).")]
+    [CliArg("time-scale", "Time scale (1 = real-time).")]
     public float? TimeScale { get; set; }
 }
 ```
 
 `JsonSchemaGenerator` reflects over the type's public, writable fields and properties to emit `{ "type": "object", "properties": { ... } }`, recursing into nested `IStructuredCommandInput` members and arrays/lists of them. Member metadata mirrors command parameters:
 
-- `[CliArg(name, description, Required = ...)]` controls the property name, description, and whether it appears in the schema's `required` array.
+- `[CliArg(name, description, Required = ...)]` controls the property name (the key clients send, which the value binds from), description, and whether it appears in the schema's `required` array.
 - Without a `[CliArg]`, the member (or its Newtonsoft `[JsonProperty]`) name is used and it is optional. Use nullable types (`float?`) for "omitted = leave unchanged" semantics.
 - `[JsonIgnore]` members are omitted from the schema.
+- A key the client sends that names no member is refused, at any depth, with the closest member name as a suggestion.
 
-`[CliArg]` is valid on parameters, fields, and properties, so the same attribute annotates DTO members. Most commands that take an `IStructuredCommandInput` are mutations — pair the DTO with `confirm`/`dry_run` and follow the [safety conventions](safety-and-mutations.md) (inline gate + `AuthoringUndoScope`).
+`[CliArg]` is valid on parameters, fields, and properties, so the same attribute annotates DTO members. Most commands that take an `IStructuredCommandInput` are mutations — pair the DTO with `confirm`/`dry-run` and follow the [safety conventions](safety-and-mutations.md) (inline gate + `AuthoringUndoScope`).
 
 ## The `CommandExecutionResponse` envelope
 
@@ -353,7 +394,7 @@ The boundaries of the lean contract, worth knowing:
   still carries `"assetPath": null` — because an absent payload key would be indistinguishable
   from a nonexistent or misspelled one.
 - **A successful reply always carries `result`, even when its value is null — in every mode.** A
-  null result on success is the command's actual value (e.g. a `format="value"` read of an
+  null result on success is the command's actual value (e.g. a `detail="value"` read of an
   unassigned object-reference field), never a droppable envelope null. Only a *failure* omits the
   `result` key.
 - **The metadata gating applies to the whole graph.** A command whose result is itself a response

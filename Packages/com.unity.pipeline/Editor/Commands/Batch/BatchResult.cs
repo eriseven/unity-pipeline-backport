@@ -24,7 +24,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
 
         /// <summary>
         /// Whether the batch ran transactionally (all ops in one Undo group, revert-on-failure).
-        /// Forced false when <c>on_error=continue</c>.
+        /// Forced false when <c>on-error=continue</c>.
         /// </summary>
         [JsonProperty("transactional")]
         public bool Transactional { get; set; }
@@ -73,7 +73,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
 
         /// <summary>
         /// The command's result, shaped identically to running it standalone (optionally projected
-        /// via <c>result_fields</c>, or replaced by a truncation marker for oversized results).
+        /// via <c>result-fields</c>, or replaced by a truncation marker for oversized results).
         /// </summary>
         [JsonProperty("result", NullValueHandling = NullValueHandling.Ignore)]
         public object Result { get; set; }

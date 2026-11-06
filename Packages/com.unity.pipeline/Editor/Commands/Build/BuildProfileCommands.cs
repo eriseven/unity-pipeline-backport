@@ -14,7 +14,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
     /// <summary>
     /// Build Profile authoring for agents (AUTHAPI-82): discover the platforms a profile can target, create
     /// a profile for one, and edit an existing profile's platform-neutral settings. Listing profiles and
-    /// activating one for a build stay with <c>list_build_profiles</c> and <c>build --profileName</c>, and
+    /// activating one for a build stay with <c>list_build_profiles</c> and <c>build --profile-name</c>, and
     /// switching the build target stays with <c>switch_build_target</c>.
     /// <para>
     /// Everything here goes through the reflection shims <see cref="BuildProfiles"/> and
@@ -33,11 +33,11 @@ namespace Unity.Pipeline.Editor.Commands.Build
 
         [CliGroupCommand(Group,
             "List the platforms a Build Profile can target, with their platform id (Unity 6 only). Lists only " +
-            "platforms whose build support is installed; pass showAll=true for every known platform.",
+            "platforms whose build support is installed; pass show-all=true for every known platform.",
             MainThreadRequired = true,
             Tags = new[] { "build/settings" })]
         public static object ListPlatforms(
-            [CliArg("showAll", "Include platforms whose build support module is not installed.")] bool showAll = false)
+            [CliArg("show-all", "Include platforms whose build support module is not installed.")] bool showAll = false)
         {
             if (!BuildProfilePlatforms.IsSupported)
                 return new { error = BuildProfilePlatforms.UnavailableReason, code = "feature_unavailable" };
@@ -52,13 +52,13 @@ namespace Unity.Pipeline.Editor.Commands.Build
             MainThreadRequired = true,
             Tags = new[] { "build/settings" })]
         public static object CreateProfile(
-            [CliArg("name", "Profile name (e.g. \"Meta Quest\"). A Build Profile is named after its file, so this is also the file name and the name " + CommandNames.BuildRun + " --profileName matches.", Required = true)] string name = "",
+            [CliArg("name", "Profile name (e.g. \"Meta Quest\"). A Build Profile is named after its file, so this is also the file name and the name " + CommandNames.BuildRun + " --profile-name matches.", Required = true)] string name = "",
             [CliArg("platform", "Platform id, display name (\"Meta Quest\") or BuildTarget name (\"Android\"). See " + CommandNames.BuildListPlatforms + ".", Required = true)] string platform = "",
             [CliArg("subtarget", "Standalone only: Player | Server. Disambiguates desktop platforms; ignored elsewhere.")] string subtarget = "",
             [CliArg("folder", "Folder to create the profile in. Defaults to Assets/Settings/Build Profiles.")] string folder = "",
             [CliArg("activate", "Make the new profile the active Build Profile after creating it.")] bool activate = false,
             [CliArg("confirm", "Required (true) only when overwriting an existing profile of the same name in the folder.")] bool confirm = false,
-            [CliArg("dry_run", "Validate the name, platform and folder and report what would be created, without writing anything.")] bool dryRun = false)
+            [CliArg("dry-run", "Validate the name, platform and folder and report what would be created, without writing anything.")] bool dryRun = false)
         {
             if (!BuildProfiles.IsSupported || !BuildProfilePlatforms.IsSupported)
                 return new { error = BuildProfilePlatforms.UnavailableReason, code = "feature_unavailable" };
@@ -83,7 +83,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
                 throw new ArgumentException($"Something already exists at '{assetPath}'. Pass confirm=true to overwrite it.");
 
             // Overwriting copies onto the existing asset, which only works profile-to-profile. Checked here
-            // rather than at write time so that dry_run reports it too.
+            // rather than at write time so that dry-run reports it too.
             if (exists && AssetDatabase.LoadAssetAtPath(assetPath, BuildProfiles.ProfileType) == null)
             {
                 var mainType = AssetDatabase.GetMainAssetTypeAtPath(assetPath);
@@ -166,17 +166,17 @@ namespace Unity.Pipeline.Editor.Commands.Build
         public static object SetProfile(
             [CliArg("name", "Name of the profile to edit (see " + CommandNames.BuildListProfiles + ").", Required = true)] string name = "",
             [CliArg("folder", "Folder holding the profile. Only needed when several profiles share the name.")] string folder = "",
-            [CliArg("overrideGlobalScenes", "Build with the profile's own scene list instead of the global Build Settings list. Omit to leave unchanged.")] bool? overrideGlobalScenes = null,
+            [CliArg("override-global-scenes", "Build with the profile's own scene list instead of the global Build Settings list. Omit to leave unchanged.")] bool? overrideGlobalScenes = null,
             [CliArg("scenes", "Scene asset paths in build order, replacing the profile's scene list; all are enabled. An empty list clears it. Omit to leave unchanged.")] string[] scenes = null,
-            [CliArg("scriptingDefines", "Scripting define symbols replacing the profile's own. An empty list clears them. Omit to leave unchanged.")] string[] scriptingDefines = null,
+            [CliArg("scripting-defines", "Scripting define symbols replacing the profile's own. An empty list clears them. Omit to leave unchanged.")] string[] scriptingDefines = null,
             [CliArg("confirm", "Accepted for parity; not required, since the edit is undoable.")] bool confirm = false,
-            [CliArg("dry_run", "Validate the changes and report what would change, without writing anything.")] bool dryRun = false)
+            [CliArg("dry-run", "Validate the changes and report what would change, without writing anything.")] bool dryRun = false)
         {
             if (!BuildProfiles.IsSupported)
                 return new { error = "Build Profiles require Unity 6 (6000.0) or later", code = "feature_unavailable" };
 
             if (overrideGlobalScenes == null && scenes == null && scriptingDefines == null)
-                throw new ArgumentException("Nothing to change. Pass at least one of overrideGlobalScenes, scenes or scriptingDefines.");
+                throw new ArgumentException("Nothing to change. Pass at least one of override-global-scenes, scenes or scripting-defines.");
 
             var assetPath = ResolveExistingProfile(name, folder);
             var profile = AssetDatabase.LoadAssetAtPath(assetPath, BuildProfiles.ProfileType);
@@ -206,12 +206,12 @@ namespace Unity.Pipeline.Editor.Commands.Build
                 var current = (bool)overrideProperty.GetValue(profile);
                 if (current != overrideGlobalScenes.Value)
                 {
-                    result.Applied["overrideGlobalScenes"] = overrideGlobalScenes.Value;
+                    result.Applied["override-global-scenes"] = overrideGlobalScenes.Value;
                     writes.Add(() => overrideProperty.SetValue(profile, overrideGlobalScenes.Value));
                 }
                 else
                 {
-                    result.Skipped["overrideGlobalScenes"] = current;
+                    result.Skipped["override-global-scenes"] = current;
                 }
             }
 
@@ -234,12 +234,12 @@ namespace Unity.Pipeline.Editor.Commands.Build
                 var current = (string[])definesProperty.GetValue(profile) ?? Array.Empty<string>();
                 if (!current.SequenceEqual(requestedDefines, StringComparer.Ordinal))
                 {
-                    result.Applied["scriptingDefines"] = requestedDefines;
+                    result.Applied["scripting-defines"] = requestedDefines;
                     writes.Add(() => definesProperty.SetValue(profile, requestedDefines));
                 }
                 else
                 {
-                    result.Skipped["scriptingDefines"] = current;
+                    result.Skipped["scripting-defines"] = current;
                 }
             }
 
@@ -453,10 +453,10 @@ namespace Unity.Pipeline.Editor.Commands.Build
             var notes = string.Empty;
 
             if (scenesRequested && effectiveOverride == false)
-                notes += " The profile's scene list is only used for builds when overrideGlobalScenes is true, and it is false, " +
+                notes += " The profile's scene list is only used for builds when override-global-scenes is true, and it is false, " +
                          "so builds still use the global Build Settings list.";
 
-            if (result.Applied.ContainsKey("scriptingDefines") && result.Profile != null && result.Profile.IsActive)
+            if (result.Applied.ContainsKey("scripting-defines") && result.Profile != null && result.Profile.IsActive)
                 notes += " It is the active profile, so the new defines change script compilation; check " + CommandNames.ScriptRecompileStatus + " " +
                          "before relying on them.";
 
@@ -465,7 +465,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
 
         /// <summary>
         /// Refuse a profile whose name another profile elsewhere in the project already uses.
-        /// <c>build --profileName</c> resolves by name alone (case-insensitively, first match in
+        /// <c>build --profile-name</c> resolves by name alone (case-insensitively, first match in
         /// <c>AssetDatabase.FindAssets</c> order), so a second profile of the same name would make it pick
         /// one arbitrarily. The same path is not a duplicate — that is the confirm-gated overwrite.
         /// </summary>
@@ -482,7 +482,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
             if (clash != null)
                 throw new ArgumentException(
                     $"A Build Profile named '{clash.Name}' already exists at '{AssetDatabase.GUIDToAssetPath(clash.Guid)}'. " +
-                    CommandNames.BuildRun + " --profileName matches by name, so a second one would be ambiguous. Choose another name, or pass " +
+                    CommandNames.BuildRun + " --profile-name matches by name, so a second one would be ambiguous. Choose another name, or pass " +
                     "that profile's folder with confirm=true to overwrite it.");
         }
 
@@ -613,7 +613,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
 
         /// <summary>
         /// The trimmed profile name, refused rather than rewritten when this command could not use it: a Build
-        /// Profile is named after its file, and a silently altered name is one that <c>build --profileName</c>
+        /// Profile is named after its file, and a silently altered name is one that <c>build --profile-name</c>
         /// would then fail to find.
         /// <para>
         /// Deliberately limited to what breaks the command itself on this host — a separator that would change

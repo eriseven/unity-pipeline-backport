@@ -29,6 +29,22 @@ namespace Unity.Pipeline.Models
         public bool DomainReloadInProgress { get; set; }
 
         /// <summary>
+        /// How many times scripts have loaded in this Editor session: 1 for the first load, plus
+        /// one per script reload since; resets when the Editor restarts. A change between two
+        /// replies means scripts reloaded in between.
+        /// </summary>
+        [JsonProperty("codeLoadCount")]
+        public int CodeLoadCount { get; set; }
+
+        /// <summary>
+        /// The Editor's Auto Refresh preference: "enabled", "disabled", or
+        /// "enabled_outside_play_mode". When it is not "enabled", a new or changed script is not
+        /// imported or compiled until the Asset Database refreshes.
+        /// </summary>
+        [JsonProperty("autoRefresh")]
+        public string AutoRefresh { get; set; }
+
+        /// <summary>
         /// Current play mode state: "stopped", "playing", "paused"
         /// </summary>
         [JsonProperty("playMode")]

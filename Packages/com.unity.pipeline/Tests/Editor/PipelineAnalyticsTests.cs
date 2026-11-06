@@ -395,13 +395,10 @@ namespace Unity.Pipeline.Tests.Editor
         {
             using (var server = new PipelineTestServer())
             {
-                // eval reports a compile failure by RETURNING a failed EvalResponse rather than
-                // throwing, so nothing classifies it as an error and the outer envelope reports
-                // success. The reported info must not inherit that.
+                // Eval's returned failure propagates to both the HTTP envelope and analytics in 0.10.
                 var response = server.Execute("script eval", new { code = "return 2 +;", timeout = 5000 });
-                Assert.IsTrue(response.IsSuccess, "The exec envelope itself succeeds: nothing threw");
-                Assert.IsFalse(response.GetTypedResponse<EvalResponse>().Success,
-                    "...while the command's own result reports the compile failure");
+                Assert.IsFalse(response.IsSuccess, "0.10 propagates eval failure to the HTTP envelope");
+                Assert.AreEqual(400, response.StatusCode);
 
                 Assert.AreEqual(1, server.Reported.Count);
                 Assert.IsFalse(server.Reported[0].Success,

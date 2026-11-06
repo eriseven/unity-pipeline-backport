@@ -45,7 +45,7 @@ namespace Unity.Pipeline.Tests.Editor
         {
             // The canonical read: one scalar, value-projected.
             var result = SerializedFieldCommands.GetFields(
-                TransformRef(), field: "m_LocalPosition", format: "value");
+                TransformRef(), field: "m_LocalPosition", detail: "value");
 
             var json = ExecResponseSerializer.Serialize(
                 CommandExecutionResponse.CmdSuccess("component get_fields", result), verbose: false);
@@ -64,7 +64,7 @@ namespace Unity.Pipeline.Tests.Editor
         public void ReadTransformLocalPosition_VerboseEnvelope_IsLargerThanLean()
         {
             var result = SerializedFieldCommands.GetFields(
-                TransformRef(), field: "m_LocalPosition", format: "value");
+                TransformRef(), field: "m_LocalPosition", detail: "value");
             var response = CommandExecutionResponse.CmdSuccess("component get_fields", result);
 
             var leanBytes = Encoding.UTF8.GetByteCount(ExecResponseSerializer.Serialize(response, verbose: false));
@@ -193,7 +193,7 @@ namespace Unity.Pipeline.Tests.Editor
             // "result":null through the exact serializer the exec endpoint uses.
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
             var result = SerializedFieldCommands.GetFields(
-                new ObjectRef { InstanceId = PipelineUtils.GetObjectId(comp) }, field: "m_Target", format: "value");
+                new ObjectRef { InstanceId = PipelineUtils.GetObjectId(comp) }, field: "m_Target", detail: "value");
             Assert.IsNull(result, "Precondition: an unassigned object reference reads as a null value");
 
             var lean = ExecResponseSerializer.Serialize(

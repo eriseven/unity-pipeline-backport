@@ -99,7 +99,7 @@ Live state of the active / running Play Mode Scenario and of the Editor instance
 
 No parameters.
 
-**Returns:** `{ state, playMode, active: { name, path } | null, isDefaultScenario, players: [{ id, name, type, state, reachable, vpId, port, projectPath }], playerError, note }`
+**Returns:** `{ state, playMode, active: { name, path } | null, isDefaultScenario, players: [{ id, name, type, state, reachable, vpId, port, endpoints, projectPath }], playerError, note }`
 **Notes:** `MainThreadRequired = true`. `state` is the scenario manager's state (`Idle` / `Starting`
 / `Running` / `Stopping`); `playMode` is `playing` / `paused` / `stopped`. `active` is `null` and
 `isDefaultScenario` is `true` when no scenario asset is assigned.
@@ -153,9 +153,12 @@ Create a new orchestrated Play Mode Scenario asset.
 | `name` | yes | `–` | Scenario name (also the asset file name). |
 | `path` | no | `<authoring root>/Settings/PlayMode/<name>.asset` | Asset path for the new scenario. Must be inside the authoring root (`Assets/` unless changed in Project Settings) and end in `.asset`. On 6000.3/6000.4 the folder is always `Assets/Settings/PlayMode/`. |
 
-**Returns:** `{ created, name, path }`
-**Notes:** The Main Editor player is added automatically by the scenario itself; only add clones
-and local players. A `path` outside `Assets/` or with an extension other than `.asset` is rejected
+**Returns:** `{ created, name, path, active, note }` — `active` is `false` and `note` gives the exact
+`editor.playmode set_active_scenario --path <path>` command to run next.
+**Notes:** Creating a scenario does not make it active. `editor.playmode add_player` and
+`editor.playmode remove_player` without `path`, and `editor.playmode start_scenario`, act on the active
+scenario, so run `editor.playmode set_active_scenario` first. The Main Editor player is added
+automatically by the scenario itself; only add clones and local players. A `path` outside `Assets/` or with an extension other than `.asset` is rejected
 before anything is written, and the command re-loads the asset after creating it so a file Unity
 declined to import is reported as a failure instead of a success.
 
@@ -166,10 +169,17 @@ Add a player to a scenario asset.
 |-----------|----------|---------|-------------|
 | `path` | no | active scenario | Scenario asset path. |
 | `type` | yes | `–` | Player type: `clone` (virtual player) or `local` (built player). |
-| `name` | no | `–` | Name for the new player. |
+| `name` | no | `–` | Name for a local player. Ignored for a clone on 6000.5+ (see Notes). |
 
-**Returns:** `{ added, id, type, path }` — `path` is the scenario that was actually modified.
-**Notes:** The Main Editor is added automatically and cannot be added as a player.
+**Returns:** `{ added, id, type, name, path, note }` — `path` is the scenario that was actually modified,
+`name` is the player's name as Multiplayer Play Mode shows it, and `note` says when `--name` was not used.
+**Notes:** The Main Editor is added automatically and cannot be added as a player. On 6000.5+, a
+clone takes the next Multiplayer Play Mode player slot and the name that goes with it (`Player 2`,
+`Player 3`, `Player 4`), so it launches on the next `editor.playmode start_scenario` without a
+reimport. Multiplayer Play Mode has four player slots and slot 0 (`Player 1`) is always the Main
+Editor, so a scenario holds at most 3 clones; adding a fourth fails with an error. For more players,
+add built players with `--type local`. Adding or removing
+a player re-numbers the remaining clones the way Multiplayer Play Mode does when it loads the asset.
 
 ### `editor.playmode remove_player`
 Remove a scenario player by its id.
@@ -179,11 +189,11 @@ Remove a scenario player by its id.
 | `id` | yes | `–` | Player id to remove: a GUID on 6000.5+, the player's name on 6000.3/6000.4. Read it from `editor.playmode list_players`. |
 | `path` | no | active scenario | Scenario asset path. |
 | `confirm` | no | `false` | Must be `true` to remove the player; without it the command refuses. |
-| `dry_run` | no | `false` | Report the player that would be removed without changing the scenario. |
+| `dry-run` | no | `false` | Report the player that would be removed without changing the scenario. |
 
 **Returns:** `{ removed, id, path }`, or `{ status: "dry_run", wouldRemove: { id, name, type }, path }` on a dry run.
 **Notes:** Destructive: it rewrites the scenario asset and is not undoable via Unity's Undo, so it follows the
-`confirm`/`dry_run` convention in [Safety and mutations](../safety-and-mutations.md).
+`confirm`/`dry-run` convention in [Safety and mutations](../safety-and-mutations.md).
 
 ## Reachable instances
 
@@ -192,9 +202,10 @@ List running Editor instances reachable over Pipeline (this Editor + its MPPM vi
 
 No parameters.
 
-**Returns:** `{ count, instances: [{ name, role, port, pid, vpId, projectPath }] }`
+**Returns:** `{ count, instances: [{ name, role, port, endpoints, pid, vpId, projectPath }] }`
 **Notes:** `MainThreadRequired = false`. Only instances whose PID is still alive are listed; the
-main Editor sorts first. `projectPath` is what you pass to `unity command --project-path` to talk to
+main Editor sorts first. `endpoints` is the instance's advertised connection list, as in its descriptor; `port` is `0` when
+its HTTP service is turned off and it is reachable only over its `pipeline` endpoint. `projectPath` is what you pass to `unity command --project-path` to talk to
 that instance — see [Driving a clone](#driving-a-clone) below.
 
 ## Driving a clone

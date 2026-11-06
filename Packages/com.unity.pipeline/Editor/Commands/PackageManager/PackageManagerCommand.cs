@@ -45,7 +45,7 @@ namespace Unity.Pipeline.Editor.Commands.PackageManager
     ///    file on the next load.
     ///  - <c>package_resolve</c> records its status too, so <c>package_status</c> validates it.
     ///
-    /// Mutating commands (add / remove) follow the shared <c>confirm</c>/<c>dry_run</c> convention.
+    /// Mutating commands (add / remove) follow the shared <c>confirm</c>/<c>dry-run</c> convention.
     /// UPM operations are not part of Unity's Undo.
     /// </summary>
     [InitializeOnLoad]
@@ -84,7 +84,7 @@ namespace Unity.Pipeline.Editor.Commands.PackageManager
             Tags = new[] { "packages" })]
         public static object List(
             [CliArg("scope", "Which packages to list: installed (default) | available | all.")] string scope = "installed",
-            [CliArg("include_indirect", "Include indirect (transitive) installed dependencies (applies to scope=installed/all).")]
+            [CliArg("include-indirect", "Include indirect (transitive) installed dependencies (applies to scope=installed/all).")]
             bool includeIndirect = true,
             [CliArg("offline", "For available/all: query the local cache instead of the registry.")] bool offline = false,
             [CliArg("timeout", "Seconds to wait for the registry (available/all).")] double timeoutInSeconds = 60)
@@ -254,13 +254,13 @@ namespace Unity.Pipeline.Editor.Commands.PackageManager
         [CliGroupCommand(Group,
             "Add a UPM package by name@version, git URL, or 'file:' local path. Async by default (returns " +
             "in_progress; poll " + CommandNames.PackageStatus + "); pass wait=true to block until added. A recompile/domain reload " +
-            "follows — poll " + CommandNames.ScriptRecompileStatus + ". Requires confirm=true; use dry_run to preview.",
+            "follows — poll " + CommandNames.ScriptRecompileStatus + ". Requires confirm=true; use dry-run to preview.",
             MainThreadRequired = false,
             Tags = new[] { "packages" })]
         public static object Add(
-            [CliArg("identifier", "Package to add: 'com.unity.foo@1.2.3', a git URL, or 'file:../Path'.", Required = true)] string identifier = "",
+            [CliArg("name", "Package to add: 'com.unity.foo@1.2.3', a git URL, or 'file:../Path'.", Required = true)] string identifier = "",
             [CliArg("confirm", "Apply the change. Without it the call is refused.")] bool confirm = false,
-            [CliArg("dry_run", "Preview the change without applying it.")] bool dryRun = false,
+            [CliArg("dry-run", "Preview the change without applying it.")] bool dryRun = false,
             [CliArg("wait", "Block until the operation completes and return the result (synchronous). Default: return immediately and poll " + CommandNames.PackageStatus + ".")] bool wait = false,
             [CliArg("timeout", "Seconds to wait when wait=true.")] double timeoutInSeconds = 300)
         {
@@ -291,13 +291,13 @@ namespace Unity.Pipeline.Editor.Commands.PackageManager
         [CliGroupCommand(Group,
             "Remove a UPM package by name. Async by default (returns in_progress; poll " + CommandNames.PackageStatus + "); pass " +
             "wait=true to block until removed. A recompile/domain reload follows — poll " + CommandNames.ScriptRecompileStatus + ". " +
-            "Requires confirm=true; use dry_run to preview.",
+            "Requires confirm=true; use dry-run to preview.",
             MainThreadRequired = false,
             Tags = new[] { "packages" })]
         public static object Remove(
             [CliArg("name", "Package name to remove (e.g. com.unity.foo).", Required = true)] string name = "",
             [CliArg("confirm", "Apply the change. Without it the call is refused.")] bool confirm = false,
-            [CliArg("dry_run", "Preview the change without applying it.")] bool dryRun = false,
+            [CliArg("dry-run", "Preview the change without applying it.")] bool dryRun = false,
             [CliArg("wait", "Block until the operation completes and return the result (synchronous). Default: return immediately and poll " + CommandNames.PackageStatus + ".")] bool wait = false,
             [CliArg("timeout", "Seconds to wait when wait=true.")] double timeoutInSeconds = 300)
         {
@@ -403,7 +403,7 @@ namespace Unity.Pipeline.Editor.Commands.PackageManager
                 return PackageMutationResponse.DryRunPreview(operation, argument, planText, $"Dry run — {planText}");
             if (!confirm)
                 return PackageMutationResponse.Rejected(operation, argument,
-                    "Refused: this changes project packages. Re-run with confirm=true to apply, or dry_run=true to preview.");
+                    "Refused: this changes project packages. Re-run with confirm=true to apply, or dry-run=true to preview.");
 
             // UPM operations are not part of Unity's Undo system, so there is no undo scope here.
             var request = RunOnMain(() =>

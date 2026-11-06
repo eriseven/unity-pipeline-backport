@@ -11,21 +11,21 @@ No parameters.
 **Notes:** `MainThreadRequired = true`, tagged `runtime`.
 
 ### `runtime quit`
-Gracefully quit the Unity application.
+Gracefully quit the Unity application. In the Editor, behaves like editor quit.
 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
-| `exitCode` | no | `0` | Exit code for the application |
+| `exit-code` | no | `0` | Exit code for the application |
 
 **Returns:** `string`
-**Notes:** `MainThreadRequired = true`, tagged `runtime`.
+**Notes:** `MainThreadRequired = true`, tagged `runtime`. In the Editor it quits the Editor like [`editor quit`](editor-lifecycle-and-observability.md#editor-quit) with no flags, so unsaved changes make it fail.
 
 ### `runtime set_target_frame_rate`
 Set the target frame rate for the application.
 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
-| `frameRate` | yes | `–` | Target frame rate (-1 for platform default, 0 for unlimited) |
+| `frame-rate` | yes | `–` | Target frame rate (-1 for platform default, 0 for unlimited) |
 
 **Returns:** `string`
 **Notes:** `MainThreadRequired = true`, tagged `runtime`.
@@ -83,7 +83,7 @@ Get captured Unity console output (Editor or Player; supports tail, level filter
 | `tail` | no | `100` | Maximum number of most-recent entries to return |
 | `level` | no | `log` | Minimum severity to include: log | warn | error |
 | `since` | no | `-1` | Cursor: only return entries newer than this seq. Use the 'cursor' from a previous response to follow. |
-| `since_session` | no | `–` | Session the `since` cursor came from: pass the `session` from a previous response. A cursor from another session is refused and the tail returned with `reset=true`. |
+| `since-session` | no | `–` | Session the `since` cursor came from: pass the `session` from a previous response. A cursor from another session is refused and the tail returned with `reset=true`. |
 
 **Returns:** `ConsoleLogResponse`
 **Notes:** `MainThreadRequired = false`. Available in both the Editor and player builds.
@@ -91,7 +91,7 @@ Get captured Unity console output (Editor or Player; supports tail, level filter
 A cursor is only meaningful paired with the `session` that issued it. Sequence numbers restart from
 zero when the Editor restarts (the buffer is persisted under `Temp/`, which Unity deletes at every
 launch), so a cursor from an earlier session names different entries. Always echo `session` back as
-`since_session`; when the pair cannot be honored the response sets `reset=true`, returns the tail
+`since-session`; when the pair cannot be honored the response sets `reset=true`, returns the tail
 instead of nothing, and gives you a fresh `cursor`/`session` to adopt.
 
 Beyond the entries, the response carries:
@@ -128,36 +128,8 @@ Clearing keeps the cursor, so a client following `console get` sees `dropped=tru
 rather than silently skipping the window that was cleared.
 
 ### `script eval`
-Evaluate C# code dynamically using Roslyn compiler.
-
-| Parameter | Required | Default | Description |
-|-----------|----------|---------|-------------|
-| `code` | yes | `–` | C# code to evaluate |
-| `timeout` | no | `30` | Timeout in seconds |
-
-**Returns:** `EvalResponse`
-**Notes:** `MainThreadRequired = true`. Available on both editor and runtime.
-
-### `script eval_file`
-Evaluate C# code read from a `.cs` file on disk. A convenience alternative to `script eval` for code
-too long to pass inline — edit the file, then evaluate it. The resolved source is run through the
-same evaluation path as `script eval`.
-
-| Parameter | Required | Default | Description |
-|-----------|----------|---------|-------------|
-| `file` | yes | `–` | Path to a `.cs` file to evaluate |
-| `timeout` | no | `30` | Timeout in seconds |
-
-The `file` is read on the Unity side (relative paths resolve against the Unity process working
-directory) and must end in `.cs`. A missing file, a non-`.cs` extension, or an empty file returns
-a `Bad Request`.
-
-**Returns:** `EvalResponse`
-**Notes:** `MainThreadRequired = true`. Available on both editor and runtime.
-
-> For anything beyond an ad-hoc one-liner — bulk construction, builder scripts — prefer the
-> Editor-side [`script run`](scripts.md#script-run) command, which compiles a versioned project
-> `.cs` file in memory and runs a named entry point instead of carrying code through the protocol.
+Runs in a desktop development Player as well as the Editor. See [`script eval`](scripts.md#script-eval) and
+the deprecated [`script eval_file`](scripts.md#script-eval_file) in Script commands.
 
 ### `script.methodreload reload`
 Compile and apply [MethodReload] edits from a source file.
@@ -166,7 +138,7 @@ Compile and apply [MethodReload] edits from a source file.
 |-----------|----------|---------|-------------|
 | `filename` | yes | `–` | Source file containing [MethodReload] methods (e.g. Assets/Scripts/Player.cs) |
 | `timeout` | no | `60` | Compilation timeout in seconds |
-| `assemblyDir` | no | `–` | Directory to save compiled assemblies to disk (optional, default is in-memory only) |
+| `assembly-dir` | no | `–` | Directory to save compiled assemblies to disk (optional, default is in-memory only) |
 | `pdb` | no | `false` | Emit debug symbols (portable PDB) mapped to the original source so breakpoints bind in your editor. Compiles unoptimized. |
 
 **Returns:** `MethodReloadResponse`
@@ -179,7 +151,7 @@ Compile [MethodReload] edits and run them through the IlInterpreter VM in this p
 |-----------|----------|---------|-------------|
 | `filename` | yes | `–` | Source file containing [MethodReload] methods (e.g. Assets/Scripts/Player.cs) |
 | `timeout` | no | `60` | Compilation timeout in seconds |
-| `assemblyDir` | no | `–` | Directory to also save the compiled IL to disk (optional, default is in-memory only) |
+| `assembly-dir` | no | `–` | Directory to also save the compiled IL to disk (optional, default is in-memory only) |
 | `pdb` | no | `false` | Emit a portable PDB mapped to the original source. Runtime errors already report source lines on this backend, so this only matters if you also want the .pdb on disk. |
 
 **Returns:** `MethodReloadResponse`
@@ -219,8 +191,8 @@ Remove old method reload DLL versions and clear registry.
 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
-| `assemblyDir` | yes | `–` | Directory containing assemblies to cleanup |
-| `force_domain_reload` | no | `true` | Force Unity domain reload after cleanup |
+| `assembly-dir` | yes | `–` | Directory containing assemblies to cleanup |
+| `force-domain-reload` | no | `true` | Force Unity domain reload after cleanup |
 
 **Returns:** `MethodReloadResponse`
 **Notes:** `MainThreadRequired = true`, tagged `scripts/methodreload`. Reachable on an Editor server too, but excluded from `job batch`: it requests a domain reload, which would tear the batch down mid-run.

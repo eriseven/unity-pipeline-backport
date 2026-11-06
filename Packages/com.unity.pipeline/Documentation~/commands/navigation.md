@@ -14,7 +14,7 @@ Set the Editor selection to the given assets/scene objects.
 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
-| `instance_ids` | no | `–` | Scene/loaded object instance IDs to select. |
+| `instance-ids` | no | `–` | Scene/loaded object instance IDs to select. |
 | `paths` | no | `–` | Asset paths to select (e.g. Assets/Foo.prefab). |
 
 **Returns:** `SelectionResult`

@@ -43,7 +43,7 @@ namespace Unity.Pipeline.Editor.Commands.Navigation
         /// </summary>
         [CliGroupCommand(Group, "Set the Editor selection to the given assets/scene objects.", Tags = new[] { "navigation" })]
         public static SelectionResult SetSelection(
-            [CliArg("instance_ids", "Scene/loaded object instance IDs to select.")] ObjectId[] instanceIds = null,
+            [CliArg("instance-ids", "Scene/loaded object instance IDs to select.")] ObjectId[] instanceIds = null,
             [CliArg("paths", "Asset paths to select (e.g. Assets/Foo.prefab).")] string[] paths = null)
         {
             var resolved = new List<Object>();

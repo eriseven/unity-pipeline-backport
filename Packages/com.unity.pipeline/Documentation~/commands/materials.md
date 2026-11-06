@@ -21,11 +21,11 @@ Set shader properties on a material (Float/Range/Int=number; Color=[r,g,b,a] or 
 | `material` | yes | `–` | Reference to the .mat asset (or a loaded material) to edit (path / guid / globalId / instanceId). |
 | `shader` | no | `–` | Reassign the material's shader by name (e.g. "Standard", "Universal Render Pipeline/Lit", or a Shader Graph shader name). Applied before properties so new property names resolve against the new shader. |
 | `properties` | no | `–` | JSON object of shader property name -> value. Names must include the leading underscore (e.g. _BaseColor). Float/Range/Int=number; Color=[r,g,b,a] or hex string; Vector=[x,y,z,w]; Texture=an object reference {guid/path} or null. |
-| `renderQueue` | no | `–` | Explicit render queue, or -1 to inherit from the shader. Omit to leave unchanged. |
-| `enableKeywords` | no | `–` | Shader keywords to enable (e.g. _NORMALMAP, _EMISSION). |
-| `disableKeywords` | no | `–` | Shader keywords to disable. |
+| `render-queue` | no | `–` | Explicit render queue, or -1 to inherit from the shader. Omit to leave unchanged. |
+| `enable-keywords` | no | `–` | Shader keywords to enable (e.g. _NORMALMAP, _EMISSION). |
+| `disable-keywords` | no | `–` | Shader keywords to disable. |
 | `confirm` | no | `false` | Reserved for parity; editing an existing material is non-destructive and undoable, so it is not required. |
-| `dry_run` | no | `false` | If true, validate the shader, resolve property names and texture refs, and report applied[]/unknown[] without writing anything. |
+| `dry-run` | no | `false` | If true, validate the shader, resolve property names and texture refs, and report applied[]/unknown[] without writing anything. |
 
 **Returns:** `SetMaterialPropertiesResult`
 
@@ -37,7 +37,7 @@ Discover available shaders so an agent can pick a valid name for `material set_p
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `filter` | no | `–` | Case-insensitive substring matched against the shader name (e.g. "URP", "Lit"). |
-| `includeBuiltin` | no | `true` | Include built-in/engine shaders (those with no project asset path). |
+| `include-builtin` | no | `true` | Include built-in/engine shaders (those with no project asset path). |
 | `limit` | no | `200` | Maximum number of shaders to return. |
 
 **Returns:** `object` (list of `ShaderInfo`)

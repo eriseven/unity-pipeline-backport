@@ -21,11 +21,11 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
         [CliGroupCommand(Group, "Read the project's tags and (named) layers.", MainThreadRequired = true, Tags = new[] { "settings/tags_layers" })]
         public static ProjectSettingsResponse Get() => ProjectSettingsCommand.Get(Domain, Read);
 
-        [CliGroupCommand(Group, "Add/remove tags and assign user layer names (index 8-31). Requires confirm=true; use dry_run to preview. Not undoable via Ctrl+Z.", MainThreadRequired = true, Tags = new[] { "settings/tags_layers" })]
+        [CliGroupCommand(Group, "Add/remove tags and assign user layer names (index 8-31). Requires confirm=true; use dry-run to preview. Not undoable via Ctrl+Z.", MainThreadRequired = true, Tags = new[] { "settings/tags_layers" })]
         public static ProjectSettingsResponse Set(
             [CliArg("settings", "Tag/layer changes to make.")] TagsLayersInput settings = null,
             [CliArg("confirm", "Apply the change. Without it the call is refused.")] bool confirm = false,
-            [CliArg("dry_run", "Preview the change without applying it.")] bool dryRun = false)
+            [CliArg("dry-run", "Preview the change without applying it.")] bool dryRun = false)
         {
             if (settings == null)
                 return ProjectSettingsResponse.Fail(Domain, "No 'settings' object provided.");
@@ -122,13 +122,13 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
     /// <summary>Tag/layer changes. All fields optional; omitted ones make no change.</summary>
     class TagsLayersInput : IStructuredCommandInput
     {
-        [CliArg("addTags", "Tag names to add.")]
+        [CliArg("add-tags", "Tag names to add.")]
         public string[] AddTags { get; set; }
 
-        [CliArg("removeTags", "Tag names to remove.")]
+        [CliArg("remove-tags", "Tag names to remove.")]
         public string[] RemoveTags { get; set; }
 
-        [CliArg("setLayers", "User layer assignments (index 8-31).")]
+        [CliArg("set-layers", "User layer assignments (index 8-31).")]
         public LayerAssignment[] SetLayers { get; set; }
     }
 

@@ -55,9 +55,9 @@ namespace Unity.Pipeline.Tests.Editor.Telemetry
         }
 
         [Test]
-        public void RunningEval_WritesTelemetryRecord_WithExpectedShape()
+        public async System.Threading.Tasks.Task RunningEval_WritesTelemetryRecord_WithExpectedShape()
         {
-            var r = CodeEvalCommand.Eval("return Application.unityVersion;");
+            var r = await CodeEvalCommand.Eval("return Application.unityVersion;");
             Assert.IsTrue(r.Success, r.Error);
             Assert.IsTrue(EvalUsageTelemetry.WaitForPendingRecords(), "Background telemetry record should flush promptly");
 
@@ -74,12 +74,12 @@ namespace Unity.Pipeline.Tests.Editor.Telemetry
         }
 
         [Test]
-        public void EvalFile_RecordsWithEvalFileCommandName()
+        public async System.Threading.Tasks.Task EvalFile_RecordsWithEvalFileCommandName()
         {
             var path = Path.Combine(m_Dir, "snippet.cs");
             File.WriteAllText(path, "return Application.platform.ToString();");
 
-            var r = CodeEvalCommand.EvalFile(path);
+            var r = await CodeEvalCommand.EvalFile(path);
             Assert.IsTrue(r.Success, r.Error);
             Assert.IsTrue(EvalUsageTelemetry.WaitForPendingRecords(), "Background telemetry record should flush promptly");
 
@@ -89,9 +89,9 @@ namespace Unity.Pipeline.Tests.Editor.Telemetry
         }
 
         [Test]
-        public void FailingEval_IsRecordedAsError()
+        public async System.Threading.Tasks.Task FailingEval_IsRecordedAsError()
         {
-            var r = CodeEvalCommand.Eval("return 2 +;");
+            var r = await CodeEvalCommand.Eval("return 2 +;");
             Assert.IsFalse(r.Success);
             Assert.IsTrue(EvalUsageTelemetry.WaitForPendingRecords(), "Background telemetry record should flush promptly");
 
@@ -101,11 +101,11 @@ namespace Unity.Pipeline.Tests.Editor.Telemetry
         }
 
         [Test]
-        public void ReportEvals_AggregatesRecordedEvals()
+        public async System.Threading.Tasks.Task ReportEvals_AggregatesRecordedEvals()
         {
-            CodeEvalCommand.Eval("return Application.unityVersion;"); // one-liner, success
-            CodeEvalCommand.Eval("Debug.Log(\"x\"); return 1;");      // statements, success
-            CodeEvalCommand.Eval("return 2 +;");                       // error
+            await CodeEvalCommand.Eval("return Application.unityVersion;"); // one-liner, success
+            await CodeEvalCommand.Eval("Debug.Log(\"x\"); return 1;");      // statements, success
+            await CodeEvalCommand.Eval("return 2 +;");                       // error
             Assert.IsTrue(EvalUsageTelemetry.WaitForPendingRecords(), "Background telemetry records should flush promptly");
 
             var report = EvalTelemetryCommand.ReportEvals();
@@ -120,10 +120,10 @@ namespace Unity.Pipeline.Tests.Editor.Telemetry
         }
 
         [Test]
-        public void ReportEvals_NegativeTop_ClampsToDefault()
+        public async System.Threading.Tasks.Task ReportEvals_NegativeTop_ClampsToDefault()
         {
-            CodeEvalCommand.Eval("return Application.unityVersion;");
-            CodeEvalCommand.Eval("AssetDatabase.Refresh();");
+            await CodeEvalCommand.Eval("return Application.unityVersion;");
+            await CodeEvalCommand.Eval("AssetDatabase.Refresh();");
             Assert.IsTrue(EvalUsageTelemetry.WaitForPendingRecords(), "Background telemetry records should flush promptly");
 
             var report = EvalTelemetryCommand.ReportEvals(top: -5);

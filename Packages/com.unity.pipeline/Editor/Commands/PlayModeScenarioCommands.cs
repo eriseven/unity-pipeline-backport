@@ -122,6 +122,7 @@ namespace Unity.Pipeline.Editor.Commands
                     reachable = instance != null,
                     vpId = instance?.VpId,
                     port = instance?.Port,
+                    endpoints = instance?.Endpoints,
                     projectPath = instance?.ProjectPath
                 };
             }).ToList();
@@ -199,7 +200,7 @@ namespace Unity.Pipeline.Editor.Commands
         }
 
         [CliGroupCommand(Group,
-            "Create a new orchestrated Play Mode Scenario asset (auto-adds the Main Editor player). The path must end in '.asset' — Unity does not import a scenario from any other extension.",
+            "Create a new orchestrated Play Mode Scenario asset (auto-adds the Main Editor player). The path must end in '.asset' — Unity does not import a scenario from any other extension." + ScenarioCreateNotes.DescriptionSuffix,
             Tags = new[] { "editor/playmode" })]
         public static object CreateScenario(
             [CliArg("name", "Scenario name (also the asset file name).", Required = true)] string name,
@@ -215,16 +216,25 @@ namespace Unity.Pipeline.Editor.Commands
             if (created == null)
                 throw new InvalidOperationException(error);
 
-            return new { created = true, name = created.name, path = AssetDatabase.GetAssetPath(created) };
+            var createdPath = AssetDatabase.GetAssetPath(created);
+            var active = PlayModeScenarioReflection.GetActiveScenarioAsset() == created;
+            return new
+            {
+                created = true,
+                name = created.name,
+                path = createdPath,
+                active,
+                note = active ? null : ScenarioCreateNotes.NotActive(createdPath)
+            };
         }
 
         [CliGroupCommand(Group,
-            "Add a player to a scenario asset. type: clone | local",
+            "Add a player to a scenario asset. type: clone | local. A clone takes the next Multiplayer Play Mode player slot and its name (Player 2, Player 3, Player 4); slot 0 (Player 1) is the Main Editor, so a scenario holds at most 3 clones.",
             Tags = new[] { "editor/playmode" })]
         public static object AddPlayer(
             [CliArg("path", "Scenario asset path (defaults to the active scenario).")] string path = null,
             [CliArg("type", "Player type: 'clone' (virtual player) or 'local' (built player).", Required = true)] string type = null,
-            [CliArg("name", "Name for the new player (optional).")] string name = null)
+            [CliArg("name", "Name for a local player (optional). Ignored for a clone, which Multiplayer Play Mode names by its player slot.")] string name = null)
         {
             var state = PlayModeScenarioManager.State;
             if (state != PlayModeScenarioState.Idle)
@@ -235,21 +245,32 @@ namespace Unity.Pipeline.Editor.Commands
                 throw new InvalidOperationException(resolveError);
 
             var resolvedPath = AssetDatabase.GetAssetPath(scenario);
-            var id = PlayModeScenarioReflection.AddInstance(scenario, type, name, out var error);
+            var id = PlayModeScenarioReflection.AddInstance(scenario, type, name, out var addedName, out var error);
             if (id == null)
                 throw new InvalidOperationException(error);
 
-            return new { added = true, id, type, path = resolvedPath };
+            var nameIgnored = !string.IsNullOrEmpty(name) && !string.Equals(name, addedName, StringComparison.Ordinal);
+            return new
+            {
+                added = true,
+                id,
+                type,
+                name = addedName,
+                path = resolvedPath,
+                note = nameIgnored
+                    ? $"Multiplayer Play Mode names clones by their player slot, so --name '{name}' was not used. This clone is '{addedName}'."
+                    : null
+            };
         }
 
         [CliGroupCommand(Group,
-            "Remove a scenario player by its id (GUID). Destructive: requires confirm=true (use dry_run to preview).",
+            "Remove a scenario player by its id (GUID). Destructive: requires confirm=true (use dry-run to preview).",
             Tags = new[] { "editor/playmode" })]
         public static object RemovePlayer(
             [CliArg("id", "Player id (GUID) to remove.", Required = true)] string id,
             [CliArg("path", "Scenario asset path (defaults to the active scenario).")] string path = null,
             [CliArg("confirm", "Must be true to actually remove the player. Without it the command refuses (destructive guard).")] bool confirm = false,
-            [CliArg("dry_run", "If true, report the player that would be removed without changing the scenario.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, report the player that would be removed without changing the scenario.")] bool dryRun = false)
         {
             var state = PlayModeScenarioManager.State;
             if (state != PlayModeScenarioState.Idle)
@@ -271,7 +292,7 @@ namespace Unity.Pipeline.Editor.Commands
             }
 
             if (!confirm)
-                throw new ArgumentException($"Refusing to remove player '{id}' from '{scenarioPath}'. Pass confirm=true to remove it (rewrites the scenario asset, not undoable via Unity's Undo), or dry_run=true to preview.");
+                throw new ArgumentException($"Refusing to remove player '{id}' from '{scenarioPath}'. Pass confirm=true to remove it (rewrites the scenario asset, not undoable via Unity's Undo), or dry-run=true to preview.");
 
             if (!PlayModeScenarioReflection.RemoveInstance(scenario, id, out var error))
                 throw new InvalidOperationException(error);
@@ -330,10 +351,10 @@ namespace Unity.Pipeline.Editor.Commands
             if (!TryGetSettings(scenario, out _, out var boxedSettings, out var settingsStructType, out error))
                 return null;
 
-            var getAll = settingsStructType.GetMethod("GetAllControllerItems", MemberFlags);
+            var getAll = FindPlayerItemsMethod(settingsStructType);
             if (getAll == null)
             {
-                error = "Scenario settings method 'GetAllControllerItems' not found.";
+                error = $"Scenario settings method '{string.Join("' or '", PlayerItemsMethodNames)}' not found.";
                 return null;
             }
 
@@ -361,6 +382,15 @@ namespace Unity.Pipeline.Editor.Commands
 
             return described;
         }
+
+        // The settings method that lists a scenario's players. Every 6000.5+ release names it
+        // GetAllInstanceItems; one 6000.7 alpha renamed it GetAllControllerItems before MPPM renamed it back.
+        internal static readonly string[] PlayerItemsMethodNames = { "GetAllInstanceItems", "GetAllControllerItems" };
+
+        internal static MethodInfo FindPlayerItemsMethod(Type settingsStructType) =>
+            PlayerItemsMethodNames
+                .Select(name => settingsStructType.GetMethod(name, MemberFlags, null, Type.EmptyTypes, null))
+                .FirstOrDefault(method => method != null);
 
         public static PlayModeScenario LoadScenarioAsset(string path, out string error)
         {
@@ -483,8 +513,18 @@ namespace Unity.Pipeline.Editor.Commands
             return false;
         }
 
-        public static string AddInstance(PlayModeScenario scenario, string typeKey, string name, out string error)
+        // MPPM launches clone n (1-3) as virtual player slot n and names it "Player n+1"; slot 0 is the
+        // Main Editor. It only re-sequences clones when it loads the scenario asset, so a clone written
+        // with the default slot 0 never launches until a reload. Mirrors OrchestratedScenario's
+        // k_MaxCloneEditorInstances, which is the same on every 6000.5+ release.
+        internal const int MaxCloneEditorInstances = 3;
+
+        public static string AddInstance(PlayModeScenario scenario, string typeKey, string name, out string error) =>
+            AddInstance(scenario, typeKey, name, out _, out error);
+
+        public static string AddInstance(PlayModeScenario scenario, string typeKey, string name, out string addedName, out string error)
         {
+            addedName = null;
             if (!TryResolveControllerType(typeKey, out var controllerType, out error))
                 return null;
 
@@ -499,6 +539,11 @@ namespace Unity.Pipeline.Editor.Commands
             }
 
             var defaults = Activator.CreateInstance(instanceSettingsType);
+
+            addedName = name ?? string.Empty;
+            if (controllerType.FullName == CloneControllerTypeName
+                && !TryAssignCloneSlot(scenario, instanceSettingsType, defaults, out addedName, out error))
+                return null;
 
             MethodInfo addInstance = null;
             foreach (var method in settingsStructType.GetMethods(BindingFlags.Public | BindingFlags.Instance))
@@ -526,7 +571,7 @@ namespace Unity.Pipeline.Editor.Commands
             {
                 id = addInstance
                     .MakeGenericMethod(controllerType, instanceSettingsType)
-                    .Invoke(boxedSettings, new[] { (object)(name ?? string.Empty), defaults });
+                    .Invoke(boxedSettings, new[] { (object)addedName, defaults });
             }
             catch (TargetInvocationException tie)
             {
@@ -535,10 +580,57 @@ namespace Unity.Pipeline.Editor.Commands
             }
 
             settingsField.SetValue(scenario, boxedSettings);
+            MakeSettingsConsistent(scenario);
             EditorUtility.SetDirty(scenario);
             AssetDatabase.SaveAssets();
 
-            return id?.ToString();
+            var idString = id?.ToString();
+            var added = DescribePlayers(scenario, out _)?.FirstOrDefault(p => p.Id == idString);
+            if (added?.Name != null)
+                addedName = added.Name;
+
+            return idString;
+        }
+
+        // Runs MPPM's own clean-up, which re-sequences clone slots and names in list order. MPPM only
+        // runs it when the asset loads, so without this a clone removed from the middle leaves the
+        // others on stale slots until the next reload. Present on every 6000.5+ release; if a future
+        // MPPM drops it, AddInstance's explicit slot still covers a scenario with no gaps.
+        private static void MakeSettingsConsistent(PlayModeScenario scenario) =>
+            scenario.GetType()
+                .GetMethod("MakeSettingsConsistent", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null)
+                ?.Invoke(scenario, null);
+
+        // Gives a new clone the next free slot and the name MPPM shows for it, or refuses a clone past
+        // MPPM's limit. Clones fill slots in list order, so the new one, appended last, takes the next.
+        private static bool TryAssignCloneSlot(
+            PlayModeScenario scenario, Type instanceSettingsType, object settings, out string cloneName, out string error)
+        {
+            cloneName = null;
+
+            var players = DescribePlayers(scenario, out error);
+            if (players == null)
+                return false;
+
+            var existingClones = players.Count(p => p.Type == MppmInstanceInfo.RoleClone);
+            if (existingClones >= MaxCloneEditorInstances)
+            {
+                error = $"The scenario already has {existingClones} clone players, the most Multiplayer Play Mode can launch. " +
+                        "Remove one with editor.playmode remove_player, or add a built player with --type local.";
+                return false;
+            }
+
+            var slotField = instanceSettingsType.GetField("PlayerInstanceIndex", BindingFlags.Public | BindingFlags.Instance);
+            if (slotField == null || slotField.FieldType != typeof(int))
+            {
+                error = $"'{instanceSettingsType.FullName}.PlayerInstanceIndex' not found, so the clone's player slot can't be set.";
+                return false;
+            }
+
+            var slot = existingClones + 1;
+            slotField.SetValue(settings, slot);
+            cloneName = $"Player {slot + 1}";
+            return true;
         }
 
         public static bool RemoveInstance(PlayModeScenario scenario, string idString, out string error)
@@ -595,6 +687,7 @@ namespace Unity.Pipeline.Editor.Commands
             }
 
             settingsField.SetValue(scenario, boxedSettings);
+            MakeSettingsConsistent(scenario);
             EditorUtility.SetDirty(scenario);
             AssetDatabase.SaveAssets();
             return true;

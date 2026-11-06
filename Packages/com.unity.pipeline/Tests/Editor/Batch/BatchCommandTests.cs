@@ -214,7 +214,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = operations,
-                    ["dry_run"] = true
+                    ["dry-run"] = true
                 });
                 Assert.IsTrue(response.IsSuccess, $"dry_run should return HTTP success: {response.RawResponse}");
 
@@ -227,7 +227,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 Assert.IsTrue(results[0]["success"]?.ToObject<bool>() ?? false, "op 0 is valid");
                 StringAssert.Contains("unknown command", results[1]["error"]?.ToString());
                 StringAssert.Contains("not_batchable", results[2]["error"]?.ToString());
-                StringAssert.Contains("unknown parameter", results[3]["error"]?.ToString());
+                StringAssert.Contains("has no parameter 'bogus_param'", results[3]["error"]?.ToString());
                 StringAssert.Contains("unknown operation", results[4]["error"]?.ToString());
 
                 // Zero mutation: the valid create op must NOT have run.
@@ -283,7 +283,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = operations,
-                    ["on_error"] = "continue"
+                    ["on-error"] = "continue"
                 });
                 Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
 
@@ -318,7 +318,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = operations,
-                    ["dry_run"] = true
+                    ["dry-run"] = true
                 });
 
                 Assert.IsFalse(response.IsSuccess, "a batch over the op cap must be rejected");
@@ -346,7 +346,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = operations,
-                    ["dry_run"] = true
+                    ["dry-run"] = true
                 });
                 Assert.IsTrue(response.IsSuccess, $"dry_run should return HTTP success: {response.RawResponse}");
                 var results = response.JsonResponse["result"]["results"] as JArray;
@@ -388,7 +388,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     var response = server.Execute("job batch", new JObject
                     {
                         ["operations"] = operations,
-                        ["dry_run"] = true
+                        ["dry-run"] = true
                     });
                     var dry = response.JsonResponse["result"];
                     Assert.IsFalse(dry["valid"]?.ToObject<bool>() ?? true);
@@ -438,7 +438,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = operations,
-                    ["dry_run"] = true
+                    ["dry-run"] = true
                 });
                 var dry = response.JsonResponse["result"];
                 StringAssert.Contains("not_batchable", dry["results"][0]["error"]?.ToString());
@@ -547,7 +547,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = operations,
-                    ["on_error"] = "continue"
+                    ["on-error"] = "continue"
                 });
                 Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
 
@@ -624,7 +624,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = new JArray { Op("runtime set_time_scale", new JObject { ["scale"] = 0.5f }) },
-                    ["dry_run"] = true
+                    ["dry-run"] = true
                 });
 
                 var dry = response.JsonResponse["result"];
@@ -644,7 +644,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = new JArray { Op("editor invoke_menu", new JObject { ["path"] = "File/Save" }) },
-                    ["dry_run"] = true
+                    ["dry-run"] = true
                 });
 
                 var dry = response.JsonResponse["result"];
@@ -669,7 +669,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = operations,
-                    ["dry_run"] = true
+                    ["dry-run"] = true
                 });
 
                 Assert.IsFalse(response.IsSuccess, "a numeric op id must be rejected outright");
@@ -737,7 +737,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = operations,
-                    ["result_fields"] = new JObject { ["0"] = new JArray("instanceId") }
+                    ["result-fields"] = new JObject { ["0"] = new JArray("instanceId") }
                 });
                 Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
 
@@ -805,7 +805,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = new JArray { Op("job batch", new JObject { ["operations"] = new JArray() }) },
-                    ["dry_run"] = true
+                    ["dry-run"] = true
                 });
 
                 var dry = response.JsonResponse["result"];
@@ -864,7 +864,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = operations,
-                    ["result_fields"] = new JObject { ["0"] = new JArray("foo[") }
+                    ["result-fields"] = new JObject { ["0"] = new JArray("foo[") }
                 });
                 Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
 

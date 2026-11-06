@@ -169,7 +169,7 @@ namespace Unity.Pipeline.Editor.Commands.GameObjects
         /// Resolve a component either directly (the handle points at a Component) or by GameObject
         /// handle + type name. Throws a descriptive error when neither resolves.
         /// </summary>
-        private static Component ResolveComponent(ObjectRef handle, string type)
+        internal static Component ResolveComponent(ObjectRef handle, string type)
         {
             if (!ObjectResolver.TryResolve(handle, out var obj, out var error))
                 throw new ArgumentException($"Could not resolve 'target': {error}");

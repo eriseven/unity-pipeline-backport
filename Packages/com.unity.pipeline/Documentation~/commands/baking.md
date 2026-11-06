@@ -10,7 +10,7 @@ Trigger an async lightmap bake of the open scene(s) via Lightmapping.BakeAsync()
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `confirm` | no | `false` | Recommended (true): a bake overwrites existing lightmap data. Accepted for parity; not required. |
-| `dry_run` | no | `false` | If true, validate there is an open bakeable scene and return the current lighting settings without baking. |
+| `dry-run` | no | `false` | If true, validate there is an open bakeable scene and return the current lighting settings without baking. |
 
 **Returns:** `object`
 
@@ -30,8 +30,8 @@ Clear baked lightmap data for the open scene(s). Destructive: requires confirm=t
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `confirm` | no | `false` | Must be true to actually clear (destructive, not undoable via Unity's Undo). |
-| `include_disk_cache` | no | `false` | If true, also clear the GI disk cache (Lightmapping.ClearDiskCache()). |
-| `dry_run` | no | `false` | If true, report what would be cleared without clearing. |
+| `include-disk-cache` | no | `false` | If true, also clear the GI disk cache (Lightmapping.ClearDiskCache()). |
+| `dry-run` | no | `false` | If true, report what would be cleared without clearing. |
 
 **Returns:** `object`
 
@@ -46,7 +46,7 @@ Apply a subset of lighting settings to the active LightingSettings. Returns `{ a
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `settings` | yes | `–` | JSON object with a subset of lighting fields to set (same names/enums as `lighting get_settings`). |
-| `dry_run` | no | `false` | If true, validate the keys and report applied/unknown without changing anything. |
+| `dry-run` | no | `false` | If true, validate the keys and report applied/unknown without changing anything. |
 
 **Returns:** `object`
 
@@ -58,7 +58,7 @@ Trigger an async legacy NavMesh bake of the open scene(s) via UnityEditor.AI.Nav
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `confirm` | no | `false` | Accepted for parity (a bake overwrites the existing NavMesh); not required. |
-| `dry_run` | no | `false` | If true, validate there is an open scene and return current NavMesh settings without baking. |
+| `dry-run` | no | `false` | If true, validate there is an open scene and return current NavMesh settings without baking. |
 
 **Returns:** `object`
 
@@ -78,7 +78,7 @@ Clear the baked NavMesh for the open scene(s). Destructive: requires confirm=tru
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `confirm` | no | `false` | Must be true to actually clear (destructive, not undoable via Unity's Undo). |
-| `dry_run` | no | `false` | If true, report what would be cleared without clearing. |
+| `dry-run` | no | `false` | If true, report what would be cleared without clearing. |
 
 **Returns:** `object`
 
@@ -93,7 +93,7 @@ Apply a subset of legacy NavMesh bake settings to the default agent. Returns `{ 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `settings` | yes | `–` | JSON object with a subset of NavMesh fields to set (same names as `navmesh get_settings`). |
-| `dry_run` | no | `false` | If true, validate the keys and report applied/unknown without changing anything. |
+| `dry-run` | no | `false` | If true, validate the keys and report applied/unknown without changing anything. |
 
 **Returns:** `object`
 
@@ -109,11 +109,11 @@ Trigger an async occlusion-culling bake of the open scene(s) via StaticOcclusion
 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
-| `smallest_occluder` | no | `–` | Smallest object that will occlude others (meters). Defaults to Unity's current value. |
-| `smallest_hole` | no | `–` | Smallest gap geometry can have that the view can see through (meters). Defaults to Unity's current value. |
-| `backface_threshold` | no | `–` | Backface threshold (1-100); lower trims more backfaces. Defaults to Unity's current value. |
+| `smallest-occluder` | no | `–` | Smallest object that will occlude others (meters). Defaults to Unity's current value. |
+| `smallest-hole` | no | `–` | Smallest gap geometry can have that the view can see through (meters). Defaults to Unity's current value. |
+| `backface-threshold` | no | `–` | Backface threshold (1-100); lower trims more backfaces. Defaults to Unity's current value. |
 | `confirm` | no | `false` | Accepted for parity (a bake overwrites existing occlusion data); not required. |
-| `dry_run` | no | `false` | If true, validate there is an open scene and report the parameters that would be used without baking. |
+| `dry-run` | no | `false` | If true, validate there is an open scene and report the parameters that would be used without baking. |
 
 **Returns:** `object`
 
@@ -133,7 +133,7 @@ Clear baked occlusion-culling data for the open scene(s). Destructive: requires 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `confirm` | no | `false` | Must be true to actually clear (destructive, not undoable via Unity's Undo). |
-| `dry_run` | no | `false` | If true, report what would be cleared without clearing. |
+| `dry-run` | no | `false` | If true, report what would be cleared without clearing. |
 
 **Returns:** `object`
 

@@ -26,9 +26,9 @@ namespace Unity.Pipeline.Editor.Commands
         public static async Task<TestExecutionResponse> Run(
             [CliArg("mode", "Test mode: all, editor, playmode (default: all)")] string mode = "all",
             [CliArg("filter", "Test name filter pattern (case-insensitive partial match)")] string filter = "",
-            [CliArg("filter_type", "Filter type: testName, assembly, category (default: testName)")] string filterType = "testName",
-            [CliArg("include_explicit", "Include tests marked with [Explicit] attribute")] bool includeExplicit = false,
-            [CliArg("async_tests", "Run asynchronously - return immediately, poll /test-status for results")] bool asyncTests = false,
+            [CliArg("filter-type", "Filter type: testName, assembly, category (default: testName)")] string filterType = "testName",
+            [CliArg("include-explicit", "Include tests marked with [Explicit] attribute")] bool includeExplicit = false,
+            [CliArg("async-tests", "Run asynchronously - return immediately, poll /test-status for results")] bool asyncTests = false,
             [CliArg("timeout", "Test execution timeout in seconds (default: 600)")] double timeoutInSeconds = 600)
         {
             // Return the full structured response (including failures and the Error field on a
@@ -100,6 +100,7 @@ namespace Unity.Pipeline.Editor.Commands
         /// Get current test status for async test execution
         /// </summary>
         [CliGroupCommand(Group, "Get status of running async test execution", MainThreadRequired = false, Tags = new[] { "tests" })]
+        [ImmediateCommand]
         public static JToken Status()
         {
             var status = PipelineTestRunner.GetTestStatus();

@@ -77,7 +77,7 @@ namespace Unity.Pipeline.Editor.Commands.Prefabs
         [CliGroupCommand(Group, "Instantiate a prefab asset into a loaded scene and return the created instance.", Tags = new[] { "prefabs" })]
         public static AuthoringResult Instantiate(
             [CliArg("prefab", "Reference to the prefab asset to instantiate (path/guid/globalId).", Required = true)] ObjectRef prefab,
-            [CliArg("scene_path", "Optional path of a loaded scene to instantiate into; defaults to the active scene.")] string scenePath = null,
+            [CliArg("scene-path", "Optional path of a loaded scene to instantiate into; defaults to the active scene.")] string scenePath = null,
             [CliArg("name", "Optional name for the created instance; defaults to the prefab name.")] string name = null)
         {
             var prefabAsset = ResolvePrefabAsset(prefab, "prefab");
@@ -253,10 +253,10 @@ namespace Unity.Pipeline.Editor.Commands.Prefabs
         [CliGroupCommand(Group, "Open a prefab asset in an isolated prefab stage, apply a declarative edit, and save it back (nested-prefab safe).", Tags = new[] { "prefabs" })]
         public static AuthoringResult SaveContents(
             [CliArg("prefab", "Reference to the prefab asset to edit (path/guid/globalId).", Required = true)] ObjectRef prefab,
-            [CliArg("rename_child", "Optional child name (relative path under the root, e.g. 'Body/Head') to rename.")] string renameChild = null,
-            [CliArg("new_name", "New name for the child identified by rename_child.")] string newName = null,
-            [CliArg("set_active_child", "Optional child name (relative path under the root) whose active state to set.")] string setActiveChild = null,
-            [CliArg("active", "Active state to apply when set_active_child is provided.", DefaultValue = true)] bool active = true)
+            [CliArg("rename-child", "Optional child name (relative path under the root, e.g. 'Body/Head') to rename.")] string renameChild = null,
+            [CliArg("new-name", "New name for the child identified by rename-child.")] string newName = null,
+            [CliArg("set-active-child", "Optional child name (relative path under the root) whose active state to set.")] string setActiveChild = null,
+            [CliArg("active", "Active state to apply when set-active-child is provided.", DefaultValue = true)] bool active = true)
         {
             var prefabAsset = ResolvePrefabAsset(prefab, "prefab");
             var assetPath = AssetDatabase.GetAssetPath(prefabAsset);
@@ -277,7 +277,7 @@ namespace Unity.Pipeline.Editor.Commands.Prefabs
                     if (child == null)
                         throw new ArgumentException($"No child '{renameChild}' under prefab root '{contentsRoot.name}'.");
                     if (string.IsNullOrEmpty(newName))
-                        throw new ArgumentException("new_name is required when rename_child is provided.");
+                        throw new ArgumentException("new-name is required when rename-child is provided.");
                     child.name = newName;
                 }
 

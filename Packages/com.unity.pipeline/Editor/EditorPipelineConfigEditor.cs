@@ -119,7 +119,7 @@ namespace Unity.Pipeline.Editor
             EditorGUILayout.HelpBox(
                 "This asset no longer configures anything.\n\n" +
                 "The Pipeline editor server now reads its settings from Project Settings > " +
-                "Pipeline > Editor, stored under ProjectSettings/ so they no longer ship inside " +
+                "Pipeline > Editor, stored under UserSettings/ so they no longer ship inside " +
                 "your build. Nothing reads this asset, and editing it would have no effect — it is " +
                 "safe to delete.",
                 MessageType.Warning);
@@ -144,7 +144,7 @@ namespace Unity.Pipeline.Editor
                         "Replace", "Cancel"))
                 {
                     config.Save();
-                    Debug.Log($"Pipeline: copied this asset's editor settings into ProjectSettings/. " +
+                    Debug.Log($"Pipeline: copied this asset's editor settings into UserSettings/. " +
                         $"'{AssetDatabase.GetAssetPath(config)}' can now be deleted.");
                     SettingsService.OpenProjectSettings(EditorPipelineSettingsProvider.SettingsPath);
                 }
@@ -179,12 +179,15 @@ namespace Unity.Pipeline.Editor
         {
             serializedObject.Update();
 
+            DrawHttpServiceSection();
+
             var property = serializedObject.GetIterator();
             bool enterChildren = true;
             while (property.NextVisible(enterChildren))
             {
                 enterChildren = false;
-                if (property.propertyPath == "m_Script" || property.propertyPath == "m_RunInBackgroundInPlayMode")
+                if (property.propertyPath == "m_Script" || property.propertyPath == "m_RunInBackgroundInPlayMode"
+                    || System.Array.IndexOf(HttpServiceFields, property.propertyPath) >= 0)
                     continue;
                 EditorGUILayout.PropertyField(property, true);
             }
@@ -205,6 +208,47 @@ namespace Unity.Pipeline.Editor
             // Unity files an undo record for a non-persistent object under the active scene.
             serializedObject.ApplyModifiedPropertiesWithoutUndo();
         }
+
+        /// <summary>
+        /// The "HTTP Service" foldout: whether the HTTP API is served, plus every setting that only
+        /// affects it. Fold state is per session, like Unity's own Project Settings foldouts.
+        /// </summary>
+        private void DrawHttpServiceSection()
+        {
+            bool expanded = EditorGUILayout.Foldout(SessionState.GetBool(HttpServiceFoldoutKey, true),
+                "HTTP Service", toggleOnLabelClick: true);
+            SessionState.SetBool(HttpServiceFoldoutKey, expanded);
+            if (!expanded)
+                return;
+
+            using (new EditorGUI.IndentLevelScope())
+            {
+                var enabled = serializedObject.FindProperty("m_HttpEnabled");
+                EditorGUILayout.PropertyField(enabled, new GUIContent("Enable", enabled.tooltip));
+                using (new EditorGUI.DisabledScope(!enabled.boolValue))
+                {
+                    // Skip m_HttpEnabled, drawn above with its own label.
+                    for (int i = 1; i < HttpServiceFields.Length; i++)
+                        EditorGUILayout.PropertyField(serializedObject.FindProperty(HttpServiceFields[i]));
+                }
+            }
+        }
+
+        private const string HttpServiceFoldoutKey = "Unity.Pipeline.EditorSettings.HttpServiceFoldout";
+
+        /// <summary>
+        /// The fields drawn in the "HTTP Service" foldout, in display order, and left out of the
+        /// generic field loop. m_HttpEnabled must stay first.
+        /// </summary>
+        private static readonly string[] HttpServiceFields =
+        {
+            "m_HttpEnabled",
+            "m_Port",
+            "m_AllowBrowserClients",
+            "m_WatchdogEnabled",
+            "m_WatchdogIntervalSeconds",
+            "m_LogRequestsResponses",
+        };
 
         /// <summary>
         /// Watch the project's Assets folder and re-apply affected [MethodReload] methods on every save,

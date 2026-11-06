@@ -116,7 +116,7 @@ namespace Unity.Pipeline.Editor.Commands.PackageManager
     /// Result of a mutating package command — <c>package_add</c> / <c>package_remove</c> /
     /// <c>package_resolve</c> (CLI-203). These are dual-mode: by default the call returns
     /// <c>in_progress</c> immediately (poll <c>package_status</c>); with <c>wait=true</c> it blocks and
-    /// this carries the final <c>completed</c>/<c>failed</c> outcome. It reports the <c>confirm</c>/<c>dry_run</c>
+    /// this carries the final <c>completed</c>/<c>failed</c> outcome. It reports the <c>confirm</c>/<c>dry-run</c>
     /// gate via <see cref="DryRun"/> / <see cref="Applied"/>. A successful add/remove
     /// leaves a recompile/domain reload in flight (<see cref="RequiresRecompile"/>) — poll
     /// <c>recompile_status</c> to wait for the editor to be ready.
@@ -132,7 +132,7 @@ namespace Unity.Pipeline.Editor.Commands.PackageManager
         /// <summary>The operation's subject (identifier/name), when applicable.</summary>
         [JsonProperty("argument")] public string Argument { get; set; }
 
-        /// <summary>in_progress | completed | dry_run | rejected | failed | busy.</summary>
+        /// <summary>in_progress | completed | dry-run | rejected | failed | busy.</summary>
         [JsonProperty("status")] public string Status { get; set; }
 
         /// <summary>True only when the operation actually mutated the project.</summary>

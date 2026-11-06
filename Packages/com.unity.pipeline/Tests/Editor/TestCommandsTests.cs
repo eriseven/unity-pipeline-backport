@@ -135,7 +135,7 @@ namespace Unity.Pipeline.Tests.Editor
             Assert.IsNotNull(run);
 
             var names = run.Parameters.Select(p => p.Name).ToList();
-            foreach (var n in new[] { "mode", "filter", "filter_type", "include_explicit", "async_tests", "timeout" })
+            foreach (var n in new[] { "mode", "filter", "filter-type", "include-explicit", "async-tests", "timeout" })
                 Assert.Contains(n, names, $"run_tests should have '{n}' parameter");
 
             Assert.AreEqual("all", run.Parameters.First(p => p.Name == "mode").DefaultValue);

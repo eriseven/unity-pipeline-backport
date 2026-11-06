@@ -28,7 +28,7 @@ namespace Unity.Pipeline.Editor.Commands.Assets
     /// NOTE: AssetDatabase create/move/copy/rename/delete are NOT part of Unity's Undo system, so
     /// <see cref="AuthoringUndoScope"/> would have no effect here — these operations are intentionally
     /// not wrapped in an undo scope, and destructive/overwriting operations instead require an explicit
-    /// <c>confirm</c> argument (and support <c>dry_run</c>) so an agent cannot silently lose data.
+    /// <c>confirm</c> argument (and support <c>dry-run</c>) so an agent cannot silently lose data.
     /// </summary>
     static class AssetCommands
     {
@@ -40,7 +40,7 @@ namespace Unity.Pipeline.Editor.Commands.Assets
             [CliArg("type", "Fully-qualified or short type name to instantiate (e.g. UnityEngine.Material, MyGame.GameConfig). Must derive from UnityEngine.Object and be creatable.", Required = true)] string type,
             [CliArg("shader", "Material-only (ignored otherwise): shader name to assign (e.g. Standard, \"Universal Render Pipeline/Lit\"). When omitted, defaults to \"Universal Render Pipeline/Lit\" if a Scriptable Render Pipeline is active, otherwise the built-in \"Standard\" shader (falling back to \"Standard\" if URP/Lit is unavailable).")] string shader = null,
             [CliArg("confirm", "Required (true) only when overwriting an existing asset at the path. Ignored when the path is empty.")] bool confirm = false,
-            [CliArg("dry_run", "If true, validate inputs and report what would be created without writing anything.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate inputs and report what would be created without writing anything.")] bool dryRun = false)
         {
             var normalized = ProjectPaths.Resolve(path, out var error);
             if (normalized == null)
@@ -69,8 +69,8 @@ namespace Unity.Pipeline.Editor.Commands.Assets
             if (exists && !confirm)
                 throw new ArgumentException($"An asset already exists at '{normalized}'. Pass confirm=true to overwrite it.");
 
-            // CLI-221: for a Material, resolve (and thereby validate) the shader up front so dry_run
-            // also fails fast on an unknown shader — dry_run is documented as "validate inputs".
+            // CLI-221: for a Material, resolve (and thereby validate) the shader up front so dry-run
+            // also fails fast on an unknown shader — dry-run is documented as "validate inputs".
             Shader materialShader = null;
             if (typeof(Material).IsAssignableFrom(resolvedType))
                 materialShader = ResolveShader(shader);
@@ -143,7 +143,7 @@ namespace Unity.Pipeline.Editor.Commands.Assets
             [CliArg("source", "Absolute filesystem path to the external file to import.", Required = true)] string source,
             [CliArg("path", "Destination asset path relative to the authoring root, including extension. The Assets/ prefix is optional.", Required = true)] string path,
             [CliArg("confirm", "Required (true) only when overwriting an existing asset at the destination path.")] bool confirm = false,
-            [CliArg("dry_run", "If true, validate inputs and report what would be imported without writing anything.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate inputs and report what would be imported without writing anything.")] bool dryRun = false)
         {
             if (string.IsNullOrWhiteSpace(source))
                 throw new ArgumentException("source is required.");
@@ -175,7 +175,7 @@ namespace Unity.Pipeline.Editor.Commands.Assets
         public static AuthoringResult Move(
             [CliArg("asset", "Reference to the asset to move (path / guid / globalId).", Required = true)] ObjectRef asset,
             [CliArg("destination", "Destination asset path relative to the authoring root, including extension. The Assets/ prefix is optional.", Required = true)] string destination,
-            [CliArg("dry_run", "If true, validate the move (via AssetDatabase.ValidateMoveAsset) without performing it.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate the move (via AssetDatabase.ValidateMoveAsset) without performing it.")] bool dryRun = false)
         {
             var sourcePath = ResolveAssetPath(asset);
 
@@ -212,7 +212,7 @@ namespace Unity.Pipeline.Editor.Commands.Assets
             [CliArg("asset", "Reference to the asset to copy (path / guid / globalId).", Required = true)] ObjectRef asset,
             [CliArg("destination", "Destination asset path relative to the authoring root, including extension. The Assets/ prefix is optional.", Required = true)] string destination,
             [CliArg("confirm", "Required (true) only when overwriting an existing asset at the destination path.")] bool confirm = false,
-            [CliArg("dry_run", "If true, validate inputs and report what would be copied without writing anything.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate inputs and report what would be copied without writing anything.")] bool dryRun = false)
         {
             var sourcePath = ResolveAssetPath(asset);
 
@@ -246,13 +246,13 @@ namespace Unity.Pipeline.Editor.Commands.Assets
         [CliGroupCommand(Group, "Rename an asset in place (keeps it in the same folder, keeps its GUID).", Tags = new[] { "assets" })]
         public static AuthoringResult Rename(
             [CliArg("asset", "Reference to the asset to rename (path / guid / globalId).", Required = true)] ObjectRef asset,
-            [CliArg("new_name", "New file name WITHOUT a folder path. The extension is preserved if omitted.", Required = true)] string newName,
-            [CliArg("dry_run", "If true, validate the rename without performing it.")] bool dryRun = false)
+            [CliArg("new-name", "New file name WITHOUT a folder path. The extension is preserved if omitted.", Required = true)] string newName,
+            [CliArg("dry-run", "If true, validate the rename without performing it.")] bool dryRun = false)
         {
             if (string.IsNullOrWhiteSpace(newName))
-                throw new ArgumentException("new_name is required.");
+                throw new ArgumentException("new-name is required.");
             if (newName.Contains("/") || newName.Contains("\\"))
-                throw new ArgumentException("new_name must be a file name only, not a path. Use " + CommandNames.AssetMove + " to relocate an asset.");
+                throw new ArgumentException("new-name must be a file name only, not a path. Use " + CommandNames.AssetMove + " to relocate an asset.");
 
             var sourcePath = ResolveAssetPath(asset);
 
@@ -282,7 +282,7 @@ namespace Unity.Pipeline.Editor.Commands.Assets
         public static AuthoringResult Delete(
             [CliArg("asset", "Reference to the asset to delete (path / guid / globalId).", Required = true)] ObjectRef asset,
             [CliArg("confirm", "Must be true to actually delete. Without it the command refuses (destructive guard).")] bool confirm = false,
-            [CliArg("dry_run", "If true, report the asset that would be deleted without deleting it.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, report the asset that would be deleted without deleting it.")] bool dryRun = false)
         {
             var sourcePath = ResolveAssetPath(asset);
 
@@ -308,7 +308,7 @@ namespace Unity.Pipeline.Editor.Commands.Assets
             [CliArg("type", "Type name to filter by (e.g. Material, GameObject, ScriptableObject, MyGame.GameConfig). Resolved to a System.Type and matched against each asset's actual main type.")] string type = null,
             [CliArg("name", "Name substring to filter by (AssetDatabase name filter).")] string name = null,
             [CliArg("label", "Asset label to filter by (AssetDatabase 'l:' filter).")] string label = null,
-            [CliArg("search_in", "Folder to scope the search to, relative to the authoring root (default: the authoring root).")] string searchIn = null,
+            [CliArg("search-in", "Folder to scope the search to, relative to the authoring root (default: the authoring root).")] string searchIn = null,
             [CliArg("limit", "Maximum number of results to return (default 200).")] int limit = 200)
         {
             if (string.IsNullOrWhiteSpace(type) && string.IsNullOrWhiteSpace(name) && string.IsNullOrWhiteSpace(label))

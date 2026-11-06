@@ -56,11 +56,11 @@ namespace Unity.Pipeline.Editor.Commands.Baking
 
         [CliGroupCommand(Group, "Trigger an async occlusion-culling bake of the open scene(s) via StaticOcclusionCulling.GenerateInBackground(). Returns immediately; poll " + CommandNames.OcclusionBakeStatus + " until completed.", Tags = new[] { "baking/occlusion" })]
         public static object Bake(
-            [CliArg("smallest_occluder", "Smallest object that will occlude others (meters). Defaults to Unity's current value.")] float smallestOccluder = Unset,
-            [CliArg("smallest_hole", "Smallest gap geometry can have that the view can see through (meters). Defaults to Unity's current value.")] float smallestHole = Unset,
-            [CliArg("backface_threshold", "Backface threshold (1-100); lower trims more backfaces. Defaults to Unity's current value.")] float backfaceThreshold = Unset,
+            [CliArg("smallest-occluder", "Smallest object that will occlude others (meters). Defaults to Unity's current value.")] float smallestOccluder = Unset,
+            [CliArg("smallest-hole", "Smallest gap geometry can have that the view can see through (meters). Defaults to Unity's current value.")] float smallestHole = Unset,
+            [CliArg("backface-threshold", "Backface threshold (1-100); lower trims more backfaces. Defaults to Unity's current value.")] float backfaceThreshold = Unset,
             [CliArg("confirm", "Accepted for parity (a bake overwrites existing occlusion data); not required.")] bool confirm = false,
-            [CliArg("dry_run", "If true, validate there is an open scene and report the parameters that would be used without baking.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, validate there is an open scene and report the parameters that would be used without baking.")] bool dryRun = false)
         {
             if (!BakeSceneGuard.HasBakeableScene())
                 return BakeSceneGuard.NoSceneResult();
@@ -72,14 +72,14 @@ namespace Unity.Pipeline.Editor.Commands.Baking
 
             // Validate explicitly provided values before resolving. An omitted arg is the Unset
             // sentinel (float.MinValue); NaN is never <= Unset, so a NaN arg is treated as provided
-            // and rejected here. smallest_occluder / smallest_hole must be positive; backface_threshold
+            // and rejected here. smallest-occluder / smallest-hole must be positive; backface-threshold
             // is documented as 1-100.
             if (!IsOmitted(smallestOccluder) && !(smallestOccluder > 0f))
-                throw new ArgumentException($"smallest_occluder must be greater than 0 (got {smallestOccluder}).");
+                throw new ArgumentException($"smallest-occluder must be greater than 0 (got {smallestOccluder}).");
             if (!IsOmitted(smallestHole) && !(smallestHole > 0f))
-                throw new ArgumentException($"smallest_hole must be greater than 0 (got {smallestHole}).");
+                throw new ArgumentException($"smallest-hole must be greater than 0 (got {smallestHole}).");
             if (!IsOmitted(backfaceThreshold) && !(backfaceThreshold >= 1f && backfaceThreshold <= 100f))
-                throw new ArgumentException($"backface_threshold must be between 1 and 100 (got {backfaceThreshold}).");
+                throw new ArgumentException($"backface-threshold must be between 1 and 100 (got {backfaceThreshold}).");
 
             // Resolve effective parameters: an omitted arg (the Unset sentinel) keeps Unity's current value.
             var occluder = IsOmitted(smallestOccluder) ? StaticOcclusionCulling.smallestOccluder : smallestOccluder;
@@ -155,7 +155,7 @@ namespace Unity.Pipeline.Editor.Commands.Baking
         [CliGroupCommand(Group, "Clear baked occlusion-culling data for the open scene(s). Destructive: requires confirm=true.", Tags = new[] { "baking/occlusion" })]
         public static object ClearBake(
             [CliArg("confirm", "Must be true to actually clear (destructive, not undoable via Unity's Undo).")] bool confirm = false,
-            [CliArg("dry_run", "If true, report what would be cleared without clearing.")] bool dryRun = false)
+            [CliArg("dry-run", "If true, report what would be cleared without clearing.")] bool dryRun = false)
         {
             if (!confirm)
                 throw new ArgumentException("Refusing to clear occlusion culling data. Pass confirm=true (destructive, not undoable via Unity's Undo).");

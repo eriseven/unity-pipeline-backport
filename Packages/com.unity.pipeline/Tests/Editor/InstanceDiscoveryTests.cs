@@ -289,7 +289,7 @@ namespace Unity.Pipeline.Tests.Editor
             // Arrange - Create a fake descriptor with non-existent PID
             var staleDescriptor = new EditorInstanceDescriptor
             {
-                Pid = 99999, // Very unlikely to exist
+                Pid = int.MaxValue, // Outside Windows' process ID range; never collide with a live process.
                 Port = 9999,
                 ProjectPath = m_TestProjectPath,
                 ProjectName = "TestProject",
