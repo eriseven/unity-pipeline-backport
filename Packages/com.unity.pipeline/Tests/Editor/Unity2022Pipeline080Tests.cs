@@ -93,7 +93,7 @@ namespace Unity.Pipeline.Tests.Editor
             Unity.Pipeline.Console.ConsoleLogCapture.Buffer.Clear();
             EditorConsoleGroundTruth.ResetForTests();
             EditorConsoleGroundTruth.SampleForTests();
-            var result = ConsoleCommand.Get(level: "error");
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.ConsoleLogResponse>(cmd => ConsoleCommand.Get(cmd, level: "error"));
             Assert.IsTrue(result.GroundTruth.Seeded);
             Assert.IsTrue(result.Entries.Any(e => e.Seeded && e.Message.Contains(marker)));
             Assert.AreEqual(UnityEditor.EditorUtility.scriptCompilationFailed, result.GroundTruth.CompilationFailed);

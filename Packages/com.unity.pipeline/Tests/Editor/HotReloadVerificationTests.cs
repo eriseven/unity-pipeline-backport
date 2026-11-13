@@ -66,14 +66,14 @@ namespace Unity.Pipeline.Tests.Editor
 
             // Act
             MethodReloadRegistry.RegisterReloadableMethod(method1, new MethodReloadAttribute());
-            MethodReloadRegistry.RegisterReloadableMethod(method2, new MethodReloadAttribute { Id = "CustomId" });
+            MethodReloadRegistry.RegisterReloadableMethod(method2, new MethodReloadAttribute());
 
             // Assert
             var stats = MethodReloadRegistry.GetStats();
             Assert.That(stats.ReloadableMethodCount, Is.EqualTo(2));
             Assert.That(stats.ReloadableMethodIds.Count, Is.EqualTo(2));
             Assert.That(stats.ReloadableMethodIds.Contains("SimpleTestClass.TestMethod"));
-            Assert.That(stats.ReloadableMethodIds.Contains("CustomId"));
+            Assert.That(stats.ReloadableMethodIds.Contains("SimpleTestClass.AnotherTestMethod"));
         }
 
         [Test]

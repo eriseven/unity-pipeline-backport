@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using Unity.Pipeline.Editor.Commands.Navigation;
 using UnityEditor;
@@ -45,12 +46,12 @@ namespace Unity.Pipeline.Tests.Editor.Navigation
             var go = NewTempObject("CLI200_GetSelection");
             Selection.activeObject = go;
 
-            var result = NavigationCommands.GetSelection();
+            var result = CommandTest.Records<SelectedObject>(cmd => NavigationCommands.GetSelection(cmd));
 
             Assert.IsNotNull(result);
             Assert.GreaterOrEqual(result.Count, 1);
-            Assert.IsNotNull(result.Active, "Active object should be described");
-            Assert.AreEqual(PipelineUtils.GetObjectId(go), result.Active.InstanceId);
+            Assert.IsNotNull(result.Single(x => x.Active), "Active object should be described");
+            Assert.AreEqual(PipelineUtils.GetObjectId(go), result.Single(x => x.Active).InstanceId);
         }
 
         [Test]
@@ -58,18 +59,18 @@ namespace Unity.Pipeline.Tests.Editor.Navigation
         {
             var go = NewTempObject("CLI200_SetSelection");
 
-            var result = NavigationCommands.SetSelection(instanceIds: new[] { PipelineUtils.GetObjectId(go) });
+            var result = CommandTest.Records<SelectedObject>(cmd => NavigationCommands.SetSelection(cmd, instanceIds: new[] { PipelineUtils.GetObjectId(go) }));
 
             Assert.AreSame(go, Selection.activeObject, "Selection.activeObject should be the requested object");
             Assert.AreEqual(1, result.Count);
-            Assert.AreEqual(PipelineUtils.GetObjectId(go), result.Active.InstanceId);
+            Assert.AreEqual(PipelineUtils.GetObjectId(go), result.Single(x => x.Active).InstanceId);
         }
 
         [Test]
         public void SetSelection_ByPath_SelectsAsset()
         {
             // "Assets" is always present and loads as a DefaultAsset, so this needs no project content.
-            var result = NavigationCommands.SetSelection(paths: new[] { "Assets" });
+            var result = CommandTest.Records<SelectedObject>(cmd => NavigationCommands.SetSelection(cmd, paths: new[] { "Assets" }));
 
             Assert.AreSame(
                 AssetDatabase.LoadMainAssetAtPath("Assets"),
@@ -84,7 +85,7 @@ namespace Unity.Pipeline.Tests.Editor.Navigation
             var go = NewTempObject("CLI200_ClearSelection");
             Selection.activeObject = go;
 
-            var result = NavigationCommands.SetSelection();
+            var result = CommandTest.Records<SelectedObject>(cmd => NavigationCommands.SetSelection(cmd));
 
             Assert.AreEqual(0, result.Count);
             Assert.IsNull(Selection.activeObject, "Empty inputs should clear the selection");
@@ -95,20 +96,19 @@ namespace Unity.Pipeline.Tests.Editor.Navigation
         {
             // 0 is never a valid instance id, and an empty list of resolved objects with inputs
             // present is a hard error rather than a silent clear.
-            Assert.Throws<System.ArgumentException>(
-                () => NavigationCommands.SetSelection(instanceIds: new[] { ObjectId.FromRaw(0) }));
+            Assert.Throws<System.InvalidOperationException>(
+                () => CommandTest.Records<SelectedObject>(cmd => NavigationCommands.SetSelection(cmd, instanceIds: new[] { ObjectId.FromRaw(0) })));
         }
 
         [Test]
         public void Search_DefaultAsset_ReturnsStructuredResult()
         {
             // "t:DefaultAsset" is guaranteed not to throw regardless of project contents.
-            var result = NavigationCommands.Search("t:DefaultAsset", 10);
+            var result = CommandTest.Records<SearchResultItem>(cmd => NavigationCommands.Search(cmd, "t:DefaultAsset", 10));
 
             Assert.IsNotNull(result);
-            Assert.AreEqual("t:DefaultAsset", result.Query);
             Assert.GreaterOrEqual(result.Count, 0);
-            Assert.IsNotNull(result.Results);
+            Assert.IsNotNull(result);
             Assert.LessOrEqual(result.Count, 10, "Result count should respect the limit");
         }
 

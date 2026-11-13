@@ -200,7 +200,7 @@ namespace Unity.Pipeline.Tests.Editor
                 typeof(BaselineReloadProbe).GetMethod(nameof(BaselineReloadProbe.Second)),
                 new MethodReloadAttribute());
 
-            var path = Path.Combine(Application.temporaryCachePath, "BaselineReloadProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "BaselineReloadProbe_edit.cs");
             try
             {
                 // Watch start: disk matches the compiled probe.
@@ -259,20 +259,20 @@ namespace Unity.Pipeline.Tests.Editor
                 typeof(BaselineReloadProbe).GetMethod(nameof(BaselineReloadProbe.Second)),
                 new MethodReloadAttribute());
 
-            var path = Path.Combine(Application.temporaryCachePath, "BaselineReloadProbe_cmd.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "BaselineReloadProbe_cmd.cs");
             try
             {
                 MethodReloadBaseline.CaptureFromSource(path, BaselineSource);
 
                 // Edit Second → a normal reload that registers one override.
                 File.WriteAllText(path, BaselineSource.Replace("second = 1;", "second = 99;"));
-                var edited = MethodReloadCommands.Reload(path);
+                var edited = CommandTest.Reload(cmd => MethodReloadCommands.Reload(cmd, path));
                 Assert.IsTrue(edited.Success, edited.Message);
                 StringAssert.Contains("1 methods", edited.Message);
 
                 // Undo the edit → explicit up-to-date success that names the reverted override.
                 File.WriteAllText(path, BaselineSource);
-                var upToDate = MethodReloadCommands.Reload(path);
+                var upToDate = CommandTest.Reload(cmd => MethodReloadCommands.Reload(cmd, path));
                 Assert.IsTrue(upToDate.Success, upToDate.Message);
                 StringAssert.Contains("Up to date", upToDate.Message);
                 StringAssert.Contains("reverted 1 stale override(s): BaselineReloadProbe.Second", upToDate.Message);
@@ -295,7 +295,7 @@ namespace Unity.Pipeline.Tests.Editor
                 typeof(BaselineReloadProbe).GetMethod(nameof(BaselineReloadProbe.Second)),
                 new MethodReloadAttribute());
 
-            var path = Path.Combine(Application.temporaryCachePath, "BaselineReloadProbe_nobaseline.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "BaselineReloadProbe_nobaseline.cs");
             try
             {
                 // No baseline captured (no watch): pre-baseline behavior — every method reloads.

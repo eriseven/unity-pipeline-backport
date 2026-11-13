@@ -32,7 +32,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         private static string CreateSampleAsset()
         {
             var path = Root + "/Imported.asset";
-            AssetCommands.Create(path, typeof(CLI191SampleAsset).FullName);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AssetCommands.Create(cmd, path, typeof(CLI191SampleAsset).FullName));
             return path;
         }
 
@@ -44,7 +44,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
             var path = CreateSampleAsset();
             var settings = new JObject { ["userData"] = "cli191" };
 
-            var result = AssetImportCommands.SetImportSettings(PathRef(path), settings);
+            var result = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd, PathRef(path), settings));
 
             CollectionAssert.Contains(result.Applied, "userData");
             CollectionAssert.IsEmpty(result.Unknown);
@@ -58,7 +58,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
             var settings = new JObject { ["definitelyNotAMember"] = 42 };
 
             Assert.Throws<System.ArgumentException>(
-                () => AssetImportCommands.SetImportSettings(PathRef(path), settings),
+                () => CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd, PathRef(path), settings)),
                 "When no supplied setting exists on the importer, the command should fail");
         }
 
@@ -68,7 +68,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
             var path = CreateSampleAsset();
             var settings = new JObject { ["userData"] = "dryrun" };
 
-            var result = AssetImportCommands.SetImportSettings(PathRef(path), settings, dryRun: true);
+            var result = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd, PathRef(path), settings, dryRun: true));
 
             // dry_run reports the member as applicable but never mutates the importer.
             CollectionAssert.Contains(result.Applied, "userData");

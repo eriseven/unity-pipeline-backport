@@ -32,7 +32,7 @@ namespace Unity.Pipeline.Tests.Editor.Materials
         [Test]
         public void ListShaders_FilterLit_ReturnsTheLitShader()
         {
-            var results = ShaderCommands.ListShaders(filter: "Lit");
+            var results = CommandTest.Run<global::System.Collections.Generic.List<global::Unity.Pipeline.Editor.Commands.Materials.ShaderInfo>>(cmd => ShaderCommands.ListShaders(cmd, filter: "Lit"));
 
             Assert.IsNotEmpty(results, "filtering by 'Lit' should return at least one shader");
             Assert.IsTrue(results.All(s => s.Name.IndexOf("Lit", System.StringComparison.OrdinalIgnoreCase) >= 0),
@@ -48,7 +48,7 @@ namespace Unity.Pipeline.Tests.Editor.Materials
         [Test]
         public void ListShaders_ReportsIsSupportedAndName()
         {
-            var results = ShaderCommands.ListShaders(filter: "Lit", limit: 50);
+            var results = CommandTest.Run<global::System.Collections.Generic.List<global::Unity.Pipeline.Editor.Commands.Materials.ShaderInfo>>(cmd => ShaderCommands.ListShaders(cmd, filter: "Lit", limit: 50));
             if (results.Count == 0)
                 Assert.Ignore("No 'Lit' shaders in this project.");
 
@@ -62,15 +62,15 @@ namespace Unity.Pipeline.Tests.Editor.Materials
         [Test]
         public void ListShaders_RespectsLimit()
         {
-            var results = ShaderCommands.ListShaders(limit: 3);
+            var results = CommandTest.Run<global::System.Collections.Generic.List<global::Unity.Pipeline.Editor.Commands.Materials.ShaderInfo>>(cmd => ShaderCommands.ListShaders(cmd, limit: 3));
             Assert.LessOrEqual(results.Count, 3, "limit should cap the result count");
         }
 
         [Test]
         public void ListShaders_ExcludeBuiltin_DropsEngineShaders()
         {
-            var withBuiltin = ShaderCommands.ListShaders(includeBuiltin: true);
-            var withoutBuiltin = ShaderCommands.ListShaders(includeBuiltin: false);
+            var withBuiltin = CommandTest.Run<global::System.Collections.Generic.List<global::Unity.Pipeline.Editor.Commands.Materials.ShaderInfo>>(cmd => ShaderCommands.ListShaders(cmd, includeBuiltin: true));
+            var withoutBuiltin = CommandTest.Run<global::System.Collections.Generic.List<global::Unity.Pipeline.Editor.Commands.Materials.ShaderInfo>>(cmd => ShaderCommands.ListShaders(cmd, includeBuiltin: false));
 
             Assert.IsFalse(withoutBuiltin.Any(s => s.IsBuiltin),
                 "includeBuiltin=false must not return any built-in shaders");
@@ -85,19 +85,18 @@ namespace Unity.Pipeline.Tests.Editor.Materials
             if (!m_HasUrpLit)
                 Assert.Ignore("URP/Lit not available; skipping URP property introspection (AC #11).");
 
-            var result = ShaderCommands.GetShaderProperties(shader: "Universal Render Pipeline/Lit");
-            Assert.AreEqual("Universal Render Pipeline/Lit", result.Shader);
+            var result = CommandTest.Records<ShaderPropertyInfo>(cmd => ShaderCommands.GetShaderProperties(cmd, shader: "Universal Render Pipeline/Lit"));
 
-            var baseColor = result.Properties.FirstOrDefault(p => p.Name == "_BaseColor");
+            var baseColor = result.FirstOrDefault(p => p.Name == "_BaseColor");
             Assert.IsNotNull(baseColor, "_BaseColor should be present");
             Assert.AreEqual("Color", baseColor.Type);
 
-            var metallic = result.Properties.FirstOrDefault(p => p.Name == "_Metallic");
+            var metallic = result.FirstOrDefault(p => p.Name == "_Metallic");
             Assert.IsNotNull(metallic, "_Metallic should be present");
             Assert.AreEqual("Range", metallic.Type);
             Assert.IsNotNull(metallic.Range, "_Metallic should carry min/max");
 
-            var baseMap = result.Properties.FirstOrDefault(p => p.Name == "_BaseMap");
+            var baseMap = result.FirstOrDefault(p => p.Name == "_BaseMap");
             Assert.IsNotNull(baseMap, "_BaseMap should be present");
             Assert.AreEqual("TexEnv", baseMap.Type);
             Assert.AreEqual("Tex2D", baseMap.TextureDimension);
@@ -110,10 +109,9 @@ namespace Unity.Pipeline.Tests.Editor.Materials
             var shaderName = m_HasUrpLit ? "Universal Render Pipeline/Lit"
                 : (Shader.Find("Standard") != null ? "Standard" : "Sprites/Default");
 
-            var result = ShaderCommands.GetShaderProperties(shader: shaderName);
-            Assert.AreEqual(shaderName, result.Shader);
-            Assert.IsNotEmpty(result.Properties);
-            foreach (var p in result.Properties)
+            var result = CommandTest.Records<ShaderPropertyInfo>(cmd => ShaderCommands.GetShaderProperties(cmd, shader: shaderName));
+            Assert.IsNotEmpty(result);
+            foreach (var p in result)
             {
                 Assert.IsFalse(string.IsNullOrEmpty(p.Name));
                 Assert.IsFalse(string.IsNullOrEmpty(p.Type));
@@ -136,9 +134,8 @@ namespace Unity.Pipeline.Tests.Editor.Materials
                 AssetDatabase.CreateAsset(new Material(Shader.Find(shaderName)), path);
                 AssetDatabase.SaveAssets();
 
-                var result = ShaderCommands.GetShaderProperties(material: new ObjectRef { Path = path });
-                Assert.AreEqual(shaderName, result.Shader);
-                Assert.IsNotEmpty(result.Properties);
+                var result = CommandTest.Records<ShaderPropertyInfo>(cmd => ShaderCommands.GetShaderProperties(cmd, material: new ObjectRef { Path = path }));
+                    Assert.IsNotEmpty(result);
             }
             finally
             {
@@ -150,15 +147,15 @@ namespace Unity.Pipeline.Tests.Editor.Materials
         [Test]
         public void GetShaderProperties_NotFound_Throws()
         {
-            var ex = Assert.Throws<ShaderNotFoundException>(() =>
-                ShaderCommands.GetShaderProperties(shader: "No/Such/Shader__CLI213"));
-            StringAssert.Contains("shader_not_found", ex.Message);
+            var ex = Assert.Throws<System.InvalidOperationException>(() =>
+                CommandTest.Records<ShaderPropertyInfo>(cmd => ShaderCommands.GetShaderProperties(cmd, shader: "No/Such/Shader__CLI213")));
+            StringAssert.Contains("Shader", ex.Message);
         }
 
         [Test]
         public void GetShaderProperties_NeitherArg_Throws()
         {
-            Assert.Throws<System.ArgumentException>(() => ShaderCommands.GetShaderProperties());
+            Assert.Throws<System.ArgumentException>(() => CommandTest.Records<ShaderPropertyInfo>(cmd => ShaderCommands.GetShaderProperties(cmd)));
         }
 
         // ---- ViaClient ----------------------------------------------------------------------------

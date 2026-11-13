@@ -17,32 +17,36 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void LogMessage_InfoLevel_LogsAndReturns()
         {
-            var result = RuntimeLogCommand.Write("info msg", "info");
-            Assert.That(result, Does.Contain("Logged info message"));
+            var result = CommandTest.Invoke(cmd => RuntimeLogCommand.Write(cmd, "info msg", "info"));
+            Assert.IsTrue(result.Success);
+            Assert.AreEqual("info", (string)Newtonsoft.Json.Linq.JObject.FromObject(result.Value)["level"]);
             LogAssert.Expect(LogType.Log, new Regex(".*info msg.*"));
         }
 
         [Test]
         public void LogMessage_WarningLevel_LogsAndReturns()
         {
-            var result = RuntimeLogCommand.Write("warn msg", "warning");
-            Assert.That(result, Does.Contain("Logged warning message"));
+            var result = CommandTest.Invoke(cmd => RuntimeLogCommand.Write(cmd, "warn msg", "warning"));
+            Assert.IsTrue(result.Success);
+            Assert.AreEqual("warning", (string)Newtonsoft.Json.Linq.JObject.FromObject(result.Value)["level"]);
             LogAssert.Expect(LogType.Warning, new Regex(".*warn msg.*"));
         }
 
         [Test]
         public void LogMessage_ErrorLevel_LogsAndReturns()
         {
-            var result = RuntimeLogCommand.Write("err msg", "error");
-            Assert.That(result, Does.Contain("Logged error message"));
+            var result = CommandTest.Invoke(cmd => RuntimeLogCommand.Write(cmd, "err msg", "error"));
+            Assert.IsTrue(result.Success);
+            Assert.AreEqual("error", (string)Newtonsoft.Json.Linq.JObject.FromObject(result.Value)["level"]);
             LogAssert.Expect(LogType.Error, new Regex(".*err msg.*"));
         }
 
         [Test]
         public void LogMessage_InvalidLevel_DefaultsToInfo()
         {
-            var result = RuntimeLogCommand.Write("default msg", "bogus");
-            Assert.That(result, Does.Contain("Logged message with default level"));
+            var result = CommandTest.Invoke(cmd => RuntimeLogCommand.Write(cmd, "default msg", "bogus"));
+            Assert.IsTrue(result.Success);
+            Assert.AreEqual("info", (string)Newtonsoft.Json.Linq.JObject.FromObject(result.Value)["level"]);
             LogAssert.Expect(LogType.Warning, new Regex(".*Unknown log level.*"));
             LogAssert.Expect(LogType.Log, new Regex(".*default msg.*"));
         }
@@ -50,7 +54,9 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void LogMessage_EmptyMessage_ReturnsError()
         {
-            Assert.AreEqual("Error: Message cannot be empty", RuntimeLogCommand.Write("", "info"));
+            var result = CommandTest.Invoke(cmd => RuntimeLogCommand.Write(cmd, "", "info"));
+            Assert.IsFalse(result.Success);
+            StringAssert.Contains("cannot be empty", result.Error);
         }
 
         #endregion

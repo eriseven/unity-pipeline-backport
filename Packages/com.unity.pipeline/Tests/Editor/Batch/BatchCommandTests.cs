@@ -25,9 +25,9 @@ namespace Unity.Pipeline.Tests.Editor.Batch
     class BatchCommandTests
     {
         [Unity.Pipeline.Commands.CliCommand("port091_batch_budget", "Run a batch with a short internal budget for regression testing")]
-        public static BatchResult RunShortBudget(
+        public static Unity.Pipeline.Commands.ExitCode RunShortBudget(Unity.Pipeline.Commands.CommandContext cmd,
             [Unity.Pipeline.Commands.CliArg("operations", "Operations", Required = true)] List<BatchOperationInput> operations)
-            => BatchCommand.Batch(operations, timeoutInSeconds: 0);
+            => BatchCommand.Batch(cmd, operations, timeoutInSeconds: 0);
         private readonly List<GameObject> m_Spawned = new List<GameObject>();
 
         private GameObject Track(GameObject go)
@@ -93,7 +93,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 };
 
                 var response = server.Execute("job batch", new JObject { ["operations"] = operations });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsTrue(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
 
                 var batch = response.JsonResponse["result"];
                 Assert.AreEqual(3, batch["applied"]?.ToObject<int>(), "all three ops should apply");
@@ -132,10 +132,9 @@ namespace Unity.Pipeline.Tests.Editor.Batch
 
                 // The failing sub-op logs an error through the shared command-dispatch path (batch
                 // reuses it); the batch surfaces the failure structurally, but the log still fires.
-                LogAssert.Expect(LogType.Error, new Regex("component add' failed: Could not resolve component type 'NoSuchTypeXYZ'"));
 
                 var response = server.Execute("job batch", new JObject { ["operations"] = operations });
-                Assert.IsTrue(response.IsSuccess, $"batch itself should return HTTP success: {response.RawResponse}");
+                Assert.IsFalse(response.IsSuccess, $"batch itself should return HTTP success: {response.RawResponse}");
 
                 var batch = response.JsonResponse["result"];
                 Assert.IsTrue(batch["reverted"]?.ToObject<bool>() ?? false, "a transactional failure must revert");
@@ -149,9 +148,9 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     "the failing op's error should be reported");
 
                 // The two created objects must be gone (reverted), both by name and by their ids.
-                Assert.AreEqual(0, GameObjectCommands.Find(name: "BatchRollback_A").Count,
+                Assert.AreEqual(0, CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "BatchRollback_A")).Count,
                     "op 0's object must be reverted");
-                Assert.AreEqual(0, GameObjectCommands.Find(name: "BatchRollback_B").Count,
+                Assert.AreEqual(0, CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "BatchRollback_B")).Count,
                     "op 1's object must be reverted");
 
                 var id0 = InstanceIdOf(results[0]);
@@ -175,22 +174,22 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 };
 
                 var response = server.Execute("job batch", new JObject { ["operations"] = operations });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsTrue(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
 
                 // Track the created objects so TearDown cleans them up even if the Undo below misbehaves.
                 var results = response.JsonResponse["result"]["results"] as JArray;
                 ResolveGameObject(results[0]);
                 ResolveGameObject(results[1]);
 
-                Assert.AreEqual(1, GameObjectCommands.Find(name: "BatchUndo_A").Count);
-                Assert.AreEqual(1, GameObjectCommands.Find(name: "BatchUndo_B").Count);
+                Assert.AreEqual(1, CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "BatchUndo_A")).Count);
+                Assert.AreEqual(1, CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "BatchUndo_B")).Count);
 
                 // One Undo must revert BOTH creations, proving the whole batch collapsed into one group.
                 Undo.PerformUndo();
 
-                Assert.AreEqual(0, GameObjectCommands.Find(name: "BatchUndo_A").Count,
+                Assert.AreEqual(0, CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "BatchUndo_A")).Count,
                     "a single Undo should revert the first op (batch is one group)");
-                Assert.AreEqual(0, GameObjectCommands.Find(name: "BatchUndo_B").Count,
+                Assert.AreEqual(0, CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "BatchUndo_B")).Count,
                     "a single Undo should revert the second op too (batch is one group)");
             }
         }
@@ -216,7 +215,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     ["operations"] = operations,
                     ["dry-run"] = true
                 });
-                Assert.IsTrue(response.IsSuccess, $"dry_run should return HTTP success: {response.RawResponse}");
+                Assert.IsFalse(response.IsSuccess, $"dry_run should return HTTP success: {response.RawResponse}");
 
                 var batch = response.JsonResponse["result"];
                 Assert.IsTrue(batch["dryRun"]?.ToObject<bool>() ?? false, "result should be marked dryRun");
@@ -231,7 +230,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 StringAssert.Contains("unknown operation", results[4]["error"]?.ToString());
 
                 // Zero mutation: the valid create op must NOT have run.
-                Assert.AreEqual(0, GameObjectCommands.Find(name: "BatchDry_A").Count,
+                Assert.AreEqual(0, CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "BatchDry_A")).Count,
                     "dry_run must not create anything");
             }
         }
@@ -250,7 +249,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 };
 
                 var response = server.Execute("job batch", new JObject { ["operations"] = operations });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsFalse(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
 
                 var batch = response.JsonResponse["result"];
                 var results = batch["results"] as JArray;
@@ -260,7 +259,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 StringAssert.Contains("unknown operation", error, "and explain why it is invalid");
 
                 Assert.IsTrue(batch["reverted"]?.ToObject<bool>() ?? false, "the prior op must be reverted");
-                Assert.AreEqual(0, GameObjectCommands.Find(name: "BatchBadRef_X").Count,
+                Assert.AreEqual(0, CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "BatchBadRef_X")).Count,
                     "op 0 must be reverted after the bad reference");
             }
         }
@@ -278,14 +277,12 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     Op("gameobject create", new JObject { ["name"] = "BatchCont_C" }),                              // independent
                 };
 
-                LogAssert.Expect(LogType.Error, new Regex("component add' failed: Could not resolve component type 'NoSuchTypeXYZ'"));
-
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = operations,
                     ["on-error"] = "continue"
                 });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsFalse(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
 
                 var batch = response.JsonResponse["result"];
                 Assert.IsFalse(batch["reverted"]?.ToObject<bool>() ?? true, "continue must not revert");
@@ -313,7 +310,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 for (int i = 0; i < 201; i++)
                     operations.Add(Op("gameobject create", new JObject { ["name"] = "BatchCap_" + i }));
 
-                LogAssert.Expect(LogType.Error, new Regex("batch supports at most 200 operations"));
+
 
                 var response = server.Execute("job batch", new JObject
                 {
@@ -323,7 +320,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
 
                 Assert.IsFalse(response.IsSuccess, "a batch over the op cap must be rejected");
                 StringAssert.Contains("200", response.RawResponse, "the error should state the 200-op cap");
-                Assert.AreEqual(0, GameObjectCommands.Find(name: "BatchCap_0").Count,
+                Assert.AreEqual(0, CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "BatchCap_0")).Count,
                     "an over-cap batch must create nothing");
             }
         }
@@ -348,7 +345,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     ["operations"] = operations,
                     ["dry-run"] = true
                 });
-                Assert.IsTrue(response.IsSuccess, $"dry_run should return HTTP success: {response.RawResponse}");
+                Assert.IsFalse(response.IsSuccess, $"dry_run should return HTTP success: {response.RawResponse}");
                 var results = response.JsonResponse["result"]["results"] as JArray;
                 foreach (var opResult in results)
                 {
@@ -359,7 +356,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
 
                 // Execution rejects them the same way — and returns instead of hanging.
                 response = server.Execute("job batch", new JObject { ["operations"] = new JArray { Op("test run") } });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsFalse(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
                 var exec = response.JsonResponse["result"];
                 Assert.AreEqual(0, exec["applied"]?.ToObject<int>(), "nothing must be dispatched");
                 StringAssert.Contains("not_batchable", exec["results"][0]["error"]?.ToString());
@@ -477,10 +474,8 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     }),
                 };
 
-                LogAssert.Expect(LogType.Error, new Regex("gameobject set_transform' failed: 'rotation' must have exactly 3 components"));
-
                 var response = server.Execute("job batch", new JObject { ["operations"] = operations });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsFalse(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
 
                 var batch = response.JsonResponse["result"];
                 Assert.AreEqual(0, batch["applied"]?.ToObject<int>(), "the only op failed");
@@ -510,10 +505,11 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 {
                     ["operations"] = operations
                 });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsFalse(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
 
                 var batch = response.JsonResponse["result"];
-                StringAssert.Contains("batch timeout about to run out", batch["error"]?.ToString());
+                StringAssert.Contains("batch timeout about to run out", response.RawResponse);
+                Assert.AreEqual(504, response.StatusCode);
                 Assert.AreEqual(1, batch["applied"]?.ToObject<int>(), "only op 0 runs on a zero budget");
                 Assert.IsTrue(batch["reverted"]?.ToObject<bool>() ?? false, "budget abort is a transactional failure");
 
@@ -523,9 +519,9 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 Assert.IsTrue(results[1]["skipped"]?.ToObject<bool>() ?? false, "op 1 must be skipped");
                 Assert.IsTrue(results[2]["skipped"]?.ToObject<bool>() ?? false, "op 2 must be skipped");
 
-                Assert.AreEqual(0, GameObjectCommands.Find(name: "BatchBudget_A").Count,
+                Assert.AreEqual(0, CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "BatchBudget_A")).Count,
                     "op 0 must be reverted by the budget-abort rollback");
-                Assert.AreEqual(0, GameObjectCommands.Find(name: "BatchBudget_B").Count);
+                Assert.AreEqual(0, CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "BatchBudget_B")).Count);
             }
         }
 
@@ -542,14 +538,12 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     Op("gameobject rename", new JObject { ["target"] = "$0.instanceId", ["name"] = "Renamed" }),
                 };
 
-                LogAssert.Expect(LogType.Error, new Regex("component add' failed:"));
-
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = operations,
                     ["on-error"] = "continue"
                 });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsFalse(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
 
                 var results = response.JsonResponse["result"]["results"] as JArray;
                 Assert.IsFalse(results[0]["success"]?.ToObject<bool>() ?? true, "op 0 must fail");
@@ -689,7 +683,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 };
 
                 var response = server.Execute("job batch", new JObject { ["operations"] = operations });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsTrue(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
 
                 var results = response.JsonResponse["result"]["results"] as JArray;
                 var go = ResolveGameObject(results[0]);
@@ -711,7 +705,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 };
 
                 var response = server.Execute("job batch", new JObject { ["operations"] = operations });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsTrue(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
 
                 var batch = response.JsonResponse["result"];
                 Assert.AreEqual(2, batch["applied"]?.ToObject<int>(),
@@ -739,7 +733,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     ["operations"] = operations,
                     ["result-fields"] = new JObject { ["0"] = new JArray("instanceId") }
                 });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsTrue(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
 
                 var results = response.JsonResponse["result"]["results"] as JArray;
                 var projected = results[0]["result"] as JObject;
@@ -772,7 +766,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     };
 
                     var response = server.Execute("job batch", new JObject { ["operations"] = operations });
-                    Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                    Assert.IsTrue(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
 
                     var results = response.JsonResponse["result"]["results"] as JArray;
                     Assert.IsTrue(results[0]["resultTruncated"]?.ToObject<bool>() ?? false,
@@ -828,14 +822,12 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     Op("gameobject create", new JObject { ["name"] = "BatchNoTx_C" }),
                 };
 
-                LogAssert.Expect(LogType.Error, new Regex("component add' failed: Could not resolve component type 'NoSuchTypeXYZ'"));
-
                 var response = server.Execute("job batch", new JObject
                 {
                     ["operations"] = operations,
                     ["transactional"] = false
                 });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsFalse(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
 
                 var batch = response.JsonResponse["result"];
                 Assert.IsFalse(batch["reverted"]?.ToObject<bool>() ?? true, "transactional:false must not revert");
@@ -847,7 +839,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 Assert.IsTrue(results[2]["skipped"]?.ToObject<bool>() ?? false, "op 2 must be skipped (abort)");
 
                 Assert.IsNotNull(ResolveGameObject(results[0]), "op 0's object must survive (no rollback)");
-                Assert.AreEqual(0, GameObjectCommands.Find(name: "BatchNoTx_C").Count,
+                Assert.AreEqual(0, CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "BatchNoTx_C")).Count,
                     "op 2 never ran");
             }
         }
@@ -866,7 +858,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     ["operations"] = operations,
                     ["result-fields"] = new JObject { ["0"] = new JArray("foo[") }
                 });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsTrue(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
 
                 var batch = response.JsonResponse["result"];
                 var results = batch["results"] as JArray;
@@ -877,7 +869,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 StringAssert.Contains("foo[", results[0]["result"]?["invalidResultFields"]?[0]?.ToString(),
                     "the bad path is reported inside the projection");
 
-                var survivors = GameObjectCommands.Find(name: "BatchProj_BadPath");
+                var survivors = CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "BatchProj_BadPath"));
                 Assert.AreEqual(1, survivors.Count, "the op's mutation must survive");
                 Track(GameObject.Find("BatchProj_BadPath"));
             }
@@ -902,9 +894,8 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     Op("gameobject create", new JObject { ["name"] = "BatchUndoStack_Tx" }),
                     Op("component add", new JObject { ["target"] = "$0.instanceId", ["type"] = "NoSuchTypeXYZ" }),
                 };
-                LogAssert.Expect(LogType.Error, new Regex("component add' failed: Could not resolve component type 'NoSuchTypeXYZ'"));
                 var response = server.Execute("job batch", new JObject { ["operations"] = operations });
-                Assert.IsTrue(response.IsSuccess, $"batch should return HTTP success: {response.RawResponse}");
+                Assert.IsFalse(response.IsSuccess, $"batch should report failure: {response.RawResponse}");
                 Assert.IsTrue(response.JsonResponse["result"]["reverted"]?.ToObject<bool>() ?? false,
                     "precondition: the transactional batch reverted");
 

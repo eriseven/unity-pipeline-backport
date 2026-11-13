@@ -56,7 +56,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         public void CreateAsset_Material_WithShader_CreatesValidMaterial()
         {
             var path = Root + "/Mats/Bar.mat";
-            var result = AssetCommands.Create(path, "Material", shader: m_KnownShader);
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AssetCommands.Create(cmd, path, "Material", shader: m_KnownShader));
 
             Assert.AreEqual(path, result.AssetPath);
 
@@ -71,7 +71,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         {
             // No explicit shader: should fall back to the active pipeline's lit shader (or Standard).
             var path = Root + "/Mats/Default.mat";
-            AssetCommands.Create(path, "Material");
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AssetCommands.Create(cmd, path, "Material"));
 
             var loaded = AssetDatabase.LoadAssetAtPath<Material>(path);
             Assert.IsNotNull(loaded, "Created .mat should load as a Material");
@@ -84,7 +84,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
             var path = Root + "/Mats/Broken.mat";
 
             var ex = Assert.Throws<System.ArgumentException>(
-                () => AssetCommands.Create(path, "Material", shader: "No/Such/Shader__CLI221"),
+                () => CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AssetCommands.Create(cmd, path, "Material", shader: "No/Such/Shader__CLI221")),
                 "An unknown shader name should fail with a clear ArgumentException");
             StringAssert.Contains("not found", ex.Message);
 
@@ -99,7 +99,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
             var path = Root + "/Mats/DryRunBroken.mat";
 
             var ex = Assert.Throws<System.ArgumentException>(
-                () => AssetCommands.Create(path, "Material", shader: "No/Such/Shader__CLI221", dryRun: true),
+                () => CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AssetCommands.Create(cmd, path, "Material", shader: "No/Such/Shader__CLI221", dryRun: true)),
                 "dry_run should resolve/validate the shader and fail on an unknown one");
             StringAssert.Contains("not found", ex.Message);
 
@@ -111,7 +111,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         {
             // A valid dry_run resolves the shader (no throw) but writes no asset.
             var path = Root + "/Mats/DryRunOk.mat";
-            var result = AssetCommands.Create(path, "Material", shader: m_KnownShader, dryRun: true);
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AssetCommands.Create(cmd, path, "Material", shader: m_KnownShader, dryRun: true));
 
             Assert.AreEqual(path, result.AssetPath);
             Assert.IsNull(AssetDatabase.LoadMainAssetAtPath(path), "dry_run must never write an asset");
@@ -121,7 +121,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         public void CreateAsset_Material_AssignableToRendererSlot()
         {
             var path = Root + "/Mats/Assignable.mat";
-            AssetCommands.Create(path, "Material", shader: m_KnownShader);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AssetCommands.Create(cmd, path, "Material", shader: m_KnownShader));
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
 
             var go = new GameObject("__CLI221_Renderer");

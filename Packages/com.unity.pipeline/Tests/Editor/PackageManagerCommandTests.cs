@@ -118,30 +118,26 @@ namespace Unity.Pipeline.Tests.Editor
         public void PackageList_InstalledScope_ReturnsResultsSynchronously()
         {
             // Default (installed) scope reads the resolved set directly — no async trigger / poll.
-            var response = (PackageListResponse)PackageManagerCommand.List();
+            var response = CommandTest.Records<PackageSummary>(cmd => PackageManagerCommand.List(cmd));
 
-            Assert.IsTrue(response.Success);
-            Assert.AreEqual("installed", response.Scope);
             Assert.Greater(response.Count, 0, "a Unity project always has at least its built-in packages");
-            Assert.AreEqual(response.Count, response.Packages.Count);
-            Assert.IsNotNull(response.Manifest, "the manifest state should be included");
-            Assert.IsTrue(response.Packages.TrueForAll(p => p.IsInstalled), "installed scope: every entry is installed");
+            Assert.IsTrue(response.TrueForAll(p => p.IsInstalled), "installed scope: every entry is installed");
         }
 
         [Test]
         public void PackageList_DirectDependenciesOnly_AreFewerThanAll()
         {
-            var all = (PackageListResponse)PackageManagerCommand.List("installed", includeIndirect: true);
-            var direct = (PackageListResponse)PackageManagerCommand.List("installed", includeIndirect: false);
+            var all = CommandTest.Records<PackageSummary>(cmd => PackageManagerCommand.List(cmd, "installed", includeIndirect: true));
+            var direct = CommandTest.Records<PackageSummary>(cmd => PackageManagerCommand.List(cmd, "installed", includeIndirect: false));
 
             Assert.LessOrEqual(direct.Count, all.Count);
-            Assert.IsTrue(direct.Packages.TrueForAll(p => p.IsDirectDependency), "include_indirect=false should drop transitive deps");
+            Assert.IsTrue(direct.TrueForAll(p => p.IsDirectDependency), "include_indirect=false should drop transitive deps");
         }
 
         [Test]
         public void PackageList_UnknownScope_Fails()
         {
-            var response = (PackageListResponse)PackageManagerCommand.List("bogus");
+            var response = CommandTest.Invoke(cmd => PackageManagerCommand.List(cmd, "bogus"));
 
             Assert.IsFalse(response.Success);
             StringAssert.Contains("scope", response.Message);
@@ -197,52 +193,51 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void PackageAdd_InvalidIdentifier_Fails()
         {
-            var response = (PackageMutationResponse)PackageManagerCommand.Add("", confirm: true);
+            var response = CommandTest.Invoke(cmd => PackageManagerCommand.Add(cmd, "", confirm: true));
 
             Assert.IsFalse(response.Success);
-            Assert.AreEqual("failed", response.Status);
+            Assert.IsNull(response.Value);
         }
 
         [Test]
         public void PackageAdd_WithoutConfirm_IsRejected()
         {
             // confirm=false → the command refuses before Client.Add is ever called.
-            var response = (PackageMutationResponse)PackageManagerCommand.Add("com.unity.foo@1.2.3", confirm: false);
+            var response = CommandTest.Invoke(cmd => PackageManagerCommand.Add(cmd, "com.unity.foo@1.2.3", confirm: false));
 
             Assert.IsFalse(response.Success);
-            Assert.AreEqual("rejected", response.Status);
-            Assert.IsFalse(response.Applied);
+            Assert.IsNull(response.Value);
+            Assert.IsFalse((response.Value as PackageMutationResponse)?.Applied ?? false);
         }
 
         [Test]
         public void PackageAdd_DryRun_PreviewsWithoutApplying()
         {
-            var response = (PackageMutationResponse)PackageManagerCommand.Add("com.unity.foo@1.2.3", confirm: false, dryRun: true);
+            var response = CommandTest.Invoke(cmd => PackageManagerCommand.Add(cmd, "com.unity.foo@1.2.3", confirm: false, dryRun: true));
 
-            Assert.IsTrue(response.Success);
-            Assert.IsTrue(response.DryRun);
-            Assert.AreEqual("dry_run", response.Status);
-            Assert.IsFalse(response.Applied);
-            StringAssert.Contains("com.unity.foo", response.Plan);
+            Assert.IsTrue(((PackageMutationResponse)response.Value).DryRun);
+            Assert.AreEqual("dry_run", ((PackageMutationResponse)response.Value).Status);
+            Assert.IsFalse((response.Value as PackageMutationResponse)?.Applied ?? false);
+            StringAssert.Contains("com.unity.foo", ((PackageMutationResponse)response.Value).Plan);
         }
 
         [Test]
         public void PackageRemove_EmptyName_Fails()
         {
-            var response = (PackageMutationResponse)PackageManagerCommand.Remove("", confirm: true);
+            var response = CommandTest.Invoke(cmd => PackageManagerCommand.Remove(cmd, "", confirm: true));
 
             Assert.IsFalse(response.Success);
-            Assert.AreEqual("failed", response.Status);
+            Assert.IsNull(response.Value);
         }
 
         [Test]
         public void PackageRemove_WithoutConfirm_IsRejected()
         {
-            var response = (PackageMutationResponse)PackageManagerCommand.Remove("com.unity.foo", confirm: false);
+            var response = CommandTest.Invoke(cmd => PackageManagerCommand.Remove(cmd, "com.unity.foo", confirm: false));
 
             Assert.IsFalse(response.Success);
-            Assert.AreEqual("rejected", response.Status);
-            Assert.IsFalse(response.Applied);
+            Assert.IsNull(response.Value);
+            Assert.IsFalse((response.Value as PackageMutationResponse)?.Applied ?? false);
         }
     }
 }

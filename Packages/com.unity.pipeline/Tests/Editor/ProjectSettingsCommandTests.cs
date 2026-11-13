@@ -16,11 +16,11 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void Get_ReturnsValues_AndGroup()
         {
-            var response = ProjectSettingsCommand.Get("sample", () => new Dictionary<string, object>
+            var response = CommandTest.Settings(cmd => ProjectSettingsCommand.Get(cmd, "sample", () => new Dictionary<string, object>
             {
                 ["foo"] = 1,
                 ["bar"] = "baz"
-            });
+            }));
 
             Assert.IsTrue(response.Success);
             Assert.AreEqual("sample", response.Group);
@@ -32,11 +32,11 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void Get_WhenReadThrows_ReturnsFailure()
         {
-            var response = ProjectSettingsCommand.Get("sample",
-                () => throw new InvalidOperationException("read boom"));
+            var response = CommandTest.Settings(cmd => ProjectSettingsCommand.Get(cmd, "sample",
+                () => throw new InvalidOperationException("read boom")));
 
             Assert.IsFalse(response.Success);
-            Assert.AreEqual("sample", response.Group);
+            Assert.IsNull(response.Capture.Value);
             StringAssert.Contains("read boom", response.Message);
         }
 
@@ -45,15 +45,14 @@ namespace Unity.Pipeline.Tests.Editor
         {
             var setting = 10;
 
-            var response = ProjectSettingsCommand.Apply(
-                group: "sample",
+            var response = CommandTest.Settings(cmd => ProjectSettingsCommand.Apply(cmd,                 group: "sample",
                 confirm: true,           // irrelevant for a dry run
                 dryRun: true,
                 auditParams: new { value = 20 },
                 plan: () => "set value 10 -> 20",
                 apply: () => setting = 20,
                 readValues: () => new Dictionary<string, object> { ["value"] = setting },
-                requiresDomainReload: true);
+                requiresDomainReload: true));
 
             Assert.AreEqual(10, setting, "dry run must not mutate the setting");
             Assert.IsTrue(response.Success);
@@ -68,15 +67,14 @@ namespace Unity.Pipeline.Tests.Editor
         {
             var setting = 10;
 
-            var response = ProjectSettingsCommand.Apply(
-                group: "sample",
+            var response = CommandTest.Settings(cmd => ProjectSettingsCommand.Apply(cmd,                 group: "sample",
                 confirm: false,
                 dryRun: false,
                 auditParams: null,
                 plan: () => "set value 10 -> 20",
                 apply: () => setting = 20,
                 readValues: () => new Dictionary<string, object> { ["value"] = setting },
-                requiresDomainReload: true);
+                requiresDomainReload: true));
 
             Assert.AreEqual(10, setting, "an unconfirmed write must not mutate");
             Assert.IsFalse(response.Success);
@@ -90,15 +88,14 @@ namespace Unity.Pipeline.Tests.Editor
         {
             var setting = 10;
 
-            var response = ProjectSettingsCommand.Apply(
-                group: "sample",
+            var response = CommandTest.Settings(cmd => ProjectSettingsCommand.Apply(cmd,                 group: "sample",
                 confirm: true,
                 dryRun: false,
                 auditParams: new { value = 20 },
                 plan: () => "set value 10 -> 20",
                 apply: () => setting = 20,
                 readValues: () => new Dictionary<string, object> { ["value"] = setting },
-                requiresDomainReload: true);
+                requiresDomainReload: true));
 
             Assert.AreEqual(20, setting, "a confirmed write must mutate");
             Assert.IsTrue(response.Success);

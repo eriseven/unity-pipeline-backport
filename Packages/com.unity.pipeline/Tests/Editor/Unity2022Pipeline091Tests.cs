@@ -49,8 +49,9 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void BuildProfiles_ReportUnavailableOnUnity2022()
         {
-            var result = JObject.FromObject(BuildProfileCommands.ListPlatforms());
-            Assert.AreEqual("feature_unavailable", result["code"].Value<string>());
+            var result = CommandTest.Invoke(cmd => BuildProfileCommands.ListPlatforms(cmd));
+            Assert.IsFalse(result.Success);
+            StringAssert.Contains("require Unity 6", result.Error);
         }
 
         [TestCase(BuildTargetGroup.Android)]

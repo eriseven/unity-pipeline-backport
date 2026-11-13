@@ -36,23 +36,23 @@ namespace Unity.Pipeline.Tests.Editor
             MethodReloadRegistry.RegisterReloadableMethod(method, new MethodReloadAttribute());
 
             // Act
-            var result = MethodReloadCommands.Status();
+            var result = CommandTest.Invoke(cmd => MethodReloadCommands.Status(cmd));
 
             // Assert
             Assert.That(result.Success, Is.True);
-            Assert.That(result.Message, Contains.Substring("Reloadable Methods: 1"));
-            Assert.That(result.Message, Contains.Substring("Active Overrides: 0"));
+            Assert.AreEqual(1, (int)Newtonsoft.Json.Linq.JObject.FromObject(result.Value)["ReloadableMethodCount"]);
+            Assert.AreEqual(0, (int)Newtonsoft.Json.Linq.JObject.FromObject(result.Value)["ActiveOverrideCount"]);
         }
 
         [Test]
         public void ReloadFile_WithInvalidFilename_ReturnsBadRequest()
         {
             // Act
-            var result = MethodReloadCommands.Reload("");
+            var result = CommandTest.Reload(cmd => MethodReloadCommands.Reload(cmd, ""));
 
             // Assert
             Assert.That(result.Success, Is.False);
-            Assert.That(result.Error, Is.EqualTo("Bad Request"));
+            Assert.That(result.Error, Does.StartWith("Bad Request"));
             Assert.That(result.ErrorDetails, Contains.Substring("cannot be empty"));
         }
 
@@ -60,21 +60,21 @@ namespace Unity.Pipeline.Tests.Editor
         public void ReloadFile_WithNonExistentFile_ReturnsFileNotFound()
         {
             // Act
-            var result = MethodReloadCommands.Reload("NonExistentFile.cs");
+            var result = CommandTest.Reload(cmd => MethodReloadCommands.Reload(cmd, "NonExistentFile.cs"));
 
             // Assert
             Assert.That(result.Success, Is.False);
-            Assert.That(result.Error, Is.EqualTo("File Not Found"));
+            Assert.That(result.Error, Does.StartWith("File Not Found"));
             Assert.That(result.ErrorDetails, Contains.Substring("Could not locate source file"));
         }
 
         [Test]
         public void ReloadFileInPlace_NonExistentFile_ReturnsFileNotFound()
         {
-            var result = MethodReloadCommands.Reload("NonExistentInPlaceFile.cs");
+            var result = CommandTest.Reload(cmd => MethodReloadCommands.Reload(cmd, "NonExistentInPlaceFile.cs"));
 
             Assert.That(result.Success, Is.False);
-            Assert.That(result.Error, Is.EqualTo("File Not Found"));
+            Assert.That(result.Error, Does.StartWith("File Not Found"));
         }
 
         [Test]

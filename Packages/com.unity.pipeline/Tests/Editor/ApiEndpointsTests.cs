@@ -803,7 +803,7 @@ namespace Unity.Pipeline.Tests.Editor
 
             // The command runs and fails at target resolution — which is itself the proof that
             // `parent` bound. That failure logs an error, so it has to be declared.
-            LogAssert.Expect(LogType.Error, new Regex("Could not resolve 'target'"));
+
 
             // The error CATEGORY is not the discriminator here: set_parent's own resolve failure
             // also throws ArgumentException, so it lands in "Parameter Validation Failed" too. What

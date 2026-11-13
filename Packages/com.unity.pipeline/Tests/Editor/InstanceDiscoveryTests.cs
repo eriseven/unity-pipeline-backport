@@ -206,7 +206,7 @@ namespace Unity.Pipeline.Tests.Editor
         {
             // This test ensures the editor_status command works correctly when called directly from main thread
             // Act - Direct call to the editor_status command (should work since Unity tests run on main thread)
-            var status = Unity.Pipeline.Editor.Commands.EditorStatusCommand.Status();
+            var status = CommandTest.Run<global::Unity.Pipeline.Models.StatusResponse>(cmd => Unity.Pipeline.Editor.Commands.EditorStatusCommand.Status(cmd));
 
             // Assert
             Assert.IsNotNull(status, "Status should not be null");
@@ -226,8 +226,9 @@ namespace Unity.Pipeline.Tests.Editor
             Assert.IsNotNull(editorStatusCommand, "editor_status command should be discoverable");
 
             // Also verify we can invoke it via reflection (same path as server execution)
-            var result = editorStatusCommand.Method.Invoke(null, new object[0]);
-            Assert.IsNotNull(result, "Command execution via reflection should return a result");
+            var result = CommandTest.Invoke(cmd => (Unity.Pipeline.Commands.ExitCode)editorStatusCommand.Method.Invoke(null, new object[] { cmd }));
+            Assert.IsTrue(result.Success, result.Error);
+            Assert.IsNotNull(result.Value, "Command execution via reflection should write a result");
         }
 
         [Test]

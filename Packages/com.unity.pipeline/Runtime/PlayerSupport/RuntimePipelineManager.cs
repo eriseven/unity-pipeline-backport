@@ -25,10 +25,10 @@ namespace Unity.Pipeline
         [SerializeField, HideInInspector] private List<string> m_AllowedReloadRoots = new List<string>();
 
         private RuntimePipelineDriver Driver => RuntimePipelineBootstrap.Instance;
-        public RuntimePipelineServer Server => Driver?.Server;
+        internal RuntimePipelineServer Server => Driver?.Server;
         public bool IsServerRunning => Driver != null && Driver.IsServerRunning;
         public int ActualPort => Driver?.ActualPort ?? 0;
-        public RuntimePipelineConfig Config => Driver?.Config;
+        internal RuntimePipelineConfig Config => Driver?.Config;
         public IReadOnlyList<string> AllowedReloadRoots => Driver?.AllowedReloadRoots ?? m_AllowedReloadRoots;
 
         public void SetAllowedReloadRoots(IEnumerable<string> roots)
@@ -38,7 +38,7 @@ namespace Unity.Pipeline
 
         public void StartServer() => RuntimePipelineBootstrap.Bootstrap()?.StartServer();
         public void StopServer() => Driver?.StopServer();
-        public ValidationResult ValidateConfiguration() => Driver != null
+        internal ValidationResult ValidateConfiguration() => Driver != null
             ? Driver.ValidateConfiguration()
             : ValidationResult.Error("Configure Project Settings > Pipeline > Runtime; legacy scene fields no longer configure the server.");
     }

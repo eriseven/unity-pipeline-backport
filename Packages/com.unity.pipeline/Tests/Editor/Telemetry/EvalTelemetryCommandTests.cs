@@ -57,7 +57,7 @@ namespace Unity.Pipeline.Tests.Editor.Telemetry
         [Test]
         public async System.Threading.Tasks.Task RunningEval_WritesTelemetryRecord_WithExpectedShape()
         {
-            var r = await CodeEvalCommand.Eval("return Application.unityVersion;");
+            var r = await CodeEvalCommand.EvaluateAsync("return Application.unityVersion;");
             Assert.IsTrue(r.Success, r.Error);
             Assert.IsTrue(EvalUsageTelemetry.WaitForPendingRecords(), "Background telemetry record should flush promptly");
 
@@ -74,24 +74,24 @@ namespace Unity.Pipeline.Tests.Editor.Telemetry
         }
 
         [Test]
-        public async System.Threading.Tasks.Task EvalFile_RecordsWithEvalFileCommandName()
+        public async System.Threading.Tasks.Task EvalFromFile_RecordsWithEvalCommandName()
         {
             var path = Path.Combine(m_Dir, "snippet.cs");
             File.WriteAllText(path, "return Application.platform.ToString();");
 
-            var r = await CodeEvalCommand.EvalFile(path);
+            var r = await CodeEvalCommand.EvaluateAsync(file: path);
             Assert.IsTrue(r.Success, r.Error);
             Assert.IsTrue(EvalUsageTelemetry.WaitForPendingRecords(), "Background telemetry record should flush promptly");
 
             var record = EvalUsageTelemetry.ReadRecords(m_Dir).Single();
-            Assert.AreEqual("script eval_file", record.Command);
+            Assert.AreEqual("script eval", record.Command);
             CollectionAssert.Contains(record.Fingerprints, "Application.platform.ToString");
         }
 
         [Test]
         public async System.Threading.Tasks.Task FailingEval_IsRecordedAsError()
         {
-            var r = await CodeEvalCommand.Eval("return 2 +;");
+            var r = await CodeEvalCommand.EvaluateAsync("return 2 +;");
             Assert.IsFalse(r.Success);
             Assert.IsTrue(EvalUsageTelemetry.WaitForPendingRecords(), "Background telemetry record should flush promptly");
 
@@ -103,12 +103,12 @@ namespace Unity.Pipeline.Tests.Editor.Telemetry
         [Test]
         public async System.Threading.Tasks.Task ReportEvals_AggregatesRecordedEvals()
         {
-            await CodeEvalCommand.Eval("return Application.unityVersion;"); // one-liner, success
-            await CodeEvalCommand.Eval("Debug.Log(\"x\"); return 1;");      // statements, success
-            await CodeEvalCommand.Eval("return 2 +;");                       // error
+            await CodeEvalCommand.EvaluateAsync("return Application.unityVersion;"); // one-liner, success
+            await CodeEvalCommand.EvaluateAsync("Debug.Log(\"x\"); return 1;");      // statements, success
+            await CodeEvalCommand.EvaluateAsync("return 2 +;");                       // error
             Assert.IsTrue(EvalUsageTelemetry.WaitForPendingRecords(), "Background telemetry records should flush promptly");
 
-            var report = EvalTelemetryCommand.ReportEvals();
+            var report = CommandTest.Run<global::Unity.Pipeline.Telemetry.EvalUsageReport>(cmd => EvalTelemetryCommand.ReportEvals(cmd));
 
             Assert.AreEqual(3, report.TotalCount);
             Assert.AreEqual(1, report.ErrorCount);
@@ -122,11 +122,11 @@ namespace Unity.Pipeline.Tests.Editor.Telemetry
         [Test]
         public async System.Threading.Tasks.Task ReportEvals_NegativeTop_ClampsToDefault()
         {
-            await CodeEvalCommand.Eval("return Application.unityVersion;");
-            await CodeEvalCommand.Eval("AssetDatabase.Refresh();");
+            await CodeEvalCommand.EvaluateAsync("return Application.unityVersion;");
+            await CodeEvalCommand.EvaluateAsync("AssetDatabase.Refresh();");
             Assert.IsTrue(EvalUsageTelemetry.WaitForPendingRecords(), "Background telemetry records should flush promptly");
 
-            var report = EvalTelemetryCommand.ReportEvals(top: -5);
+            var report = CommandTest.Run<global::Unity.Pipeline.Telemetry.EvalUsageReport>(cmd => EvalTelemetryCommand.ReportEvals(cmd, top: -5));
 
             // A negative cap falls back to the default (50) — it must neither empty the ranked lists
             // nor be treated as "unlimited".

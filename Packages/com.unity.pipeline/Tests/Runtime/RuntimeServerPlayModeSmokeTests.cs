@@ -1,4 +1,10 @@
 using System.Collections;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using Unity.Pipeline.Commands;
+using Object = UnityEngine.Object;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using Unity.Pipeline.Runtime.Commands;
@@ -56,20 +62,35 @@ namespace Unity.Pipeline.Tests.Runtime
 #if UNITY_EDITOR
             // 0.10 routes runtime quit through EditorQuit. It must refuse to discard Play Mode
             // implicitly, rather than terminating the Editor that hosts this test run.
-            var error = Assert.Throws<System.InvalidOperationException>(() => RuntimeApplicationCommand.Quit(0));
+            var error = Assert.Throws<System.InvalidOperationException>(() => RuntimeApplicationCommand.Quit(new CommandContext(new QuitCommandHost()), 0));
             StringAssert.Contains("Play Mode", error.Message);
             Assert.IsTrue(Application.isPlaying);
 #else
             // QuitApplication uses DontDestroyOnLoad, which is play-mode only. Application.Quit is a
             // no-op in the editor, but destroy the scheduler anyway so nothing lingers.
-            var result = RuntimeApplicationCommand.Quit(0);
-            Assert.That(result, Does.Contain("Application quit scheduled with exit code 0"));
+            var host = new QuitCommandHost();
+            var result = RuntimeApplicationCommand.Quit(new CommandContext(host), 0);
+            Assert.AreEqual(ExitCode.Success, result);
+            StringAssert.Contains("quit scheduled", host.Message);
 
             foreach (var go in PipelineUtils.FindObjectsByType<GameObject>())
             {
                 if (go.name.Contains("QuitScheduler")) { Object.Destroy(go); break; }
             }
 #endif
+        }
+        sealed class QuitCommandHost : ICommandHost
+        {
+            public string Message;
+            public IReadOnlyList<string> Arguments => Array.Empty<string>();
+            public CancellationToken CancellationToken => CancellationToken.None;
+            public void WriteResult(object value) { }
+            public void WriteRecord(object value) { }
+            public void Log(CommandLogLevel level, string message) => Message = message;
+            public TextWriter Writer(CommandStream stream) => TextWriter.Null;
+            public void Write(CommandStream stream, ReadOnlySpan<byte> data) => throw new NotSupportedException();
+            public ValueTask<string> ReadLineAsync() => new ValueTask<string>((string)null);
+            public ValueTask<int> ReadAsync(Memory<byte> buffer) => new ValueTask<int>(0);
         }
     }
 }

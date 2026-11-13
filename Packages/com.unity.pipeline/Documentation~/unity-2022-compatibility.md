@@ -1,7 +1,79 @@
 # Unity 2022.3.62f3 compatibility notes
 
-This embedded port is synchronized with official Unity Pipeline **0.10.0-exp.1** and retains
+This embedded port is synchronized with official Unity Pipeline **1.0.0** and retains
 Unity **2022.3** as its minimum version. The Unity Editor itself was not upgraded.
+
+## 1.0.0 upstream synchronization — 2026-11-13
+
+Source: [Unity package registry](https://packages.unity.com/com.unity.pipeline).
+The official stable tarball SHA-1 is `178b93997022dac70383e98be82e92f4cd42de6b`;
+upstream revision is `ce87150fe76742893213dac8aa3fac1a3fadf577`. The merge base is the
+previous official `0.10.0-exp.1` package, with this project's Unity 2022 adaptations retained.
+
+### Stable API changes
+
+- Commands use `CommandContext` for results, logs, cancellation and standard streams, and
+  return `ExitCode`. Command discovery includes effect hints. Output supports binary data,
+  log levels and JSON log formatting.
+- `script eval` returns the evaluated value directly. Diagnose failures through the exit code
+  and logs. Use `script eval --file` instead of the removed `script eval_file`.
+- List commands stream records instead of the retired asset/GameObject wrapper objects.
+  A single `component get_fields --field` returns its descriptor directly; an unfiltered
+  field listing streams descriptors. Numeric enums, flags, vectors and serializable structs
+  include the upstream fixes.
+- `test run` defaults to Editor mode; PlayMode and all-mode runs require `--async-tests`.
+  Invalid filters, no matches and failed tests produce a non-zero exit. Test status supports
+  `--detail full|failures|summary`, with camelCase result fields.
+- Profiler capture sessions, frame summaries, marker rankings, sample drilldown, counters and
+  GPU-analysis commands are included. Availability of data still depends on the recorded capture.
+- `capture screenshot`, old ungrouped command redirects and `MethodReloadAttribute.Id` are
+  removed. Use current capture commands and method-derived reload identifiers.
+- Editor method reload rejects files outside `Assets/` and loaded packages. Regression fixtures
+  now use a package-local `Tests/ReloadSources~` scratch directory, excluded from asset imports;
+  production scope checks are unchanged.
+
+### Unity 2022 port decisions
+
+- Keep Unity 2022.3, Test Framework 1.4.6, AI Navigation 1.1.7, Roslyn 3.11 and its existing
+  plugin import settings/checksums. Keep unprefixed compiler namespaces, the Unity 2022 analytics
+  adapter and Console reflection fallback, material compatibility and legacy serialized manager.
+- Match upstream's narrowed API visibility. The legacy manager's Server, Config and
+  ValidateConfiguration members are internal because their types are now internal; its serialized
+  fields and script GUID remain intact.
+- Scene Preview requires Unity 6 Build Profiles and content archives. Its Editor implementation
+  and runtime archive loader are guarded by `UNITY_6000_0_OR_NEWER`; Unity 2022's settings page
+  explains the unavailable feature. The existing PNG asset preview importer remains available.
+- Adopt upstream's main-thread timeout/cancellation handling in the test runner, retaining the
+  port's callback cleanup. Preserve script identities with AssetDatabase moves; Unity generates
+  metadata for new scripts and assemblies.
+- Migrate the retained test suite to the new result/exit-code contracts. Test-only `CommandTest`
+  captures a command's results and logs independently from its exit code; it adds no production
+  compatibility API. `Unity2022Pipeline100Tests` covers the stable eval result, failures, dry-run,
+  effect metadata, test-status validation, package version and Unity 6 feature exclusion.
+- The project's `.agents/skills` subtree is unchanged.
+
+### Validation
+
+Unity 2022.3.62f3 compiled successfully. EditMode passed **1146 tests**, with **0 failures**
+and **2 existing skips**; all **15 PlayMode tests passed**. All 9 new 1.0 regression cases
+passed. Follow-up eval (23) and batch (28) tests also passed. Native TestRunner XML is the
+authority for the full self-hosted suite because its CLI status can outlive native completion.
+Detailed results and report hashes are in [validation-1.0.0.json](validation-1.0.0.json).
+
+Profiler live verification did **not** pass: Editor recordings produced no frames despite
+auto-tick, and ending the recording blocked Unity in native `Profiling Progress`. A clean
+Editor session reproduced this behavior. No usable capture was generated, so the new capture
+analysis commands were not exercised against a live fixture. The root cause is not established.
+The target Editor was restarted and recovered; this limitation remains to be investigated.
+
+Final Console errors are zero, Play Mode is stopped, the scene is clean and the original external
+code editor is restored. InputManager, PlayerSettings, manifest and pre-existing settings files
+match their pre-upgrade contents. All 242 project skills files are unchanged. Existing metadata
+was preserved, including four GUID-preserving script moves; new metadata was generated by Unity.
+Temporary asset folders were removed through AssetDatabase. Unity refreshed the already-untracked
+`.slnx` during project generation.
+
+No Player build, target switch or IL2CPP validation is performed by this migration.
 
 ## 0.10.0 upstream synchronization — 2026-11-06
 

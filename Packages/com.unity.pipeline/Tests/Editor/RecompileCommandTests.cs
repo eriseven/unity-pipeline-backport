@@ -55,7 +55,7 @@ namespace Unity.Pipeline.Tests.Editor
             var focusCount = 0;
             RecompileCommand.s_FocusAction = () => focusCount++;
 
-            RecompileCommand.Recompile();
+            CommandTest.Run<global::System.Object>(cmd => RecompileCommand.Recompile(cmd));
 
             Assert.AreEqual(0, focusCount, "recompile must not focus the editor by default");
         }
@@ -66,7 +66,7 @@ namespace Unity.Pipeline.Tests.Editor
             var focusCount = 0;
             RecompileCommand.s_FocusAction = () => focusCount++;
 
-            RecompileCommand.Recompile(focus: true);
+            CommandTest.Run<global::System.Object>(cmd => RecompileCommand.Recompile(cmd, focus: true));
 
             Assert.AreEqual(1, focusCount, "recompile with focus=true must focus the editor once");
         }

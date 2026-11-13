@@ -91,7 +91,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
         public void AddComponent_ByShortName_Adds()
         {
             var go = Track(new GameObject("AddComp_CLI192"));
-            var result = ComponentCommands.Add(RefTo(go), "Rigidbody");
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => ComponentCommands.Add(cmd, RefTo(go), "Rigidbody"));
 
             Assert.IsNotNull(go.GetComponent<Rigidbody>(), "Rigidbody should be added");
             Assert.AreEqual("Rigidbody", result.Type);
@@ -101,7 +101,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
         public void AddComponent_ByFullyQualifiedName_Adds()
         {
             var go = Track(new GameObject("AddCompFq_CLI192"));
-            ComponentCommands.Add(RefTo(go), "UnityEngine.Rigidbody");
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => ComponentCommands.Add(cmd, RefTo(go), "UnityEngine.Rigidbody"));
             Assert.IsNotNull(go.GetComponent<Rigidbody>());
         }
 
@@ -111,7 +111,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var go = Track(new GameObject("RemoveComp_CLI192"));
             go.AddComponent<Rigidbody>();
 
-            ComponentCommands.Remove(RefTo(go), "Rigidbody");
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => ComponentCommands.Remove(cmd, RefTo(go), "Rigidbody"));
 
             Assert.IsNull(go.GetComponent<Rigidbody>(), "Rigidbody should be removed");
         }
@@ -122,12 +122,12 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var go = Track(new GameObject("PropPrim_CLI192"));
             var rb = go.AddComponent<Rigidbody>();
 
-            ComponentCommands.SetProperties(RefTo(rb),
-                new JObject { ["m_Mass"] = 12.5f });
+            CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.SetProperties(cmd, RefTo(rb),
+                new JObject { ["m_Mass"] = 12.5f }));
 
             Assert.AreEqual(12.5f, rb.mass, 0.001f, "Mass should be set on the live component");
 
-            var read = ComponentCommands.GetProperties(RefTo(rb));
+            var read = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.GetProperties(cmd, RefTo(rb)));
             Assert.AreEqual(12.5, read.Properties["m_Mass"].ToObject<double>(), 0.001,
                 "get should read back the value that set wrote");
         }
@@ -139,8 +139,8 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var rb = go.AddComponent<Rigidbody>();
 
             // m_CollisionDetection maps to the CollisionDetectionMode enum.
-            ComponentCommands.SetProperties(RefTo(rb),
-                new JObject { ["m_CollisionDetection"] = "Continuous" });
+            CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.SetProperties(cmd, RefTo(rb),
+                new JObject { ["m_CollisionDetection"] = "Continuous" }));
 
             Assert.AreEqual(CollisionDetectionMode.Continuous, rb.collisionDetectionMode,
                 "Enum set by name should apply");
@@ -152,8 +152,8 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var go = Track(new GameObject("PropVec_CLI192"));
             var box = go.AddComponent<BoxCollider>();
 
-            ComponentCommands.SetProperties(RefTo(box),
-                new JObject { ["m_Size"] = new JArray(2f, 3f, 4f) });
+            CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.SetProperties(cmd, RefTo(box),
+                new JObject { ["m_Size"] = new JArray(2f, 3f, 4f) }));
 
             Assert.AreEqual(new Vector3(2, 3, 4), box.size, "Vector3 property should be set from a JSON array");
         }
@@ -177,8 +177,8 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
                 var mf = go.AddComponent<MeshFilter>();
 
                 // MeshFilter.m_Mesh is a single Mesh object reference.
-                ComponentCommands.SetProperties(RefTo(mf),
-                    new JObject { ["m_Mesh"] = new JObject { ["path"] = meshPath } });
+                CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.SetProperties(cmd, RefTo(mf),
+                    new JObject { ["m_Mesh"] = new JObject { ["path"] = meshPath } }));
 
                 Assert.IsNotNull(mf.sharedMesh, "Object reference should be assigned from the resolved handle");
                 Assert.AreEqual(mesh, mf.sharedMesh, "Should be the exact resolved asset");
@@ -196,9 +196,9 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var go = Track(new GameObject("PropBad_CLI192"));
             var rb = go.AddComponent<Rigidbody>();
 
-            Assert.Throws<System.ArgumentException>(() =>
-                ComponentCommands.SetProperties(RefTo(rb),
-                    new JObject { ["m_NoSuchProperty"] = 1 }));
+            Assert.Throws<System.InvalidOperationException>(() =>
+                CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.SetProperties(cmd, RefTo(rb),
+                    new JObject { ["m_NoSuchProperty"] = 1 })));
         }
 
         [Test]
@@ -208,7 +208,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var rb = go.AddComponent<Rigidbody>();
             rb.mass = 1f;
 
-            ComponentCommands.SetProperties(RefTo(rb), new JObject { ["m_Mass"] = 9f });
+            CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.SetProperties(cmd, RefTo(rb), new JObject { ["m_Mass"] = 9f }));
             Assert.AreEqual(9f, rb.mass, 0.001f);
 
             Undo.PerformUndo();
@@ -270,8 +270,8 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var go = Track(new GameObject("PropMeshInst_CLI220"));
             var mf = go.AddComponent<MeshFilter>();
 
-            ComponentCommands.SetProperties(RefTo(mf),
-                new JObject { ["m_Mesh"] = new JObject { ["instanceId"] = PipelineUtils.GetObjectId(mesh).RawValue } });
+            CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.SetProperties(cmd, RefTo(mf),
+                new JObject { ["m_Mesh"] = new JObject { ["instanceId"] = PipelineUtils.GetObjectId(mesh).RawValue } }));
 
             Assert.AreEqual(mesh, mf.sharedMesh, "Asset reference by instanceId should be assigned");
         }
@@ -285,8 +285,8 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var go = Track(new GameObject("PropMeshGuid_CLI220"));
             var mf = go.AddComponent<MeshFilter>();
 
-            ComponentCommands.SetProperties(RefTo(mf),
-                new JObject { ["m_Mesh"] = new JObject { ["guid"] = guid } });
+            CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.SetProperties(cmd, RefTo(mf),
+                new JObject { ["m_Mesh"] = new JObject { ["guid"] = guid } }));
 
             Assert.AreEqual(mesh, mf.sharedMesh, "Asset reference by guid should be assigned");
         }
@@ -299,8 +299,8 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var mf = go.AddComponent<MeshFilter>();
 
             Assert.Throws<System.ArgumentException>(() =>
-                ComponentCommands.SetProperties(RefTo(mf),
-                    new JObject { ["m_Mesh"] = new JObject { ["instanceId"] = 999999999 } }),
+                CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.SetProperties(cmd, RefTo(mf),
+                    new JObject { ["m_Mesh"] = new JObject { ["instanceId"] = 999999999 } })),
                 "An unresolvable object reference must throw, not silently succeed.");
         }
 
@@ -314,12 +314,12 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var renderer = go.AddComponent<MeshRenderer>();
 
             // MeshRenderer.m_Materials is an object-reference array (Generic+isArray).
-            ComponentCommands.SetProperties(RefTo(renderer), new JObject
+            CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.SetProperties(cmd, RefTo(renderer), new JObject
             {
                 ["m_Materials"] = new JArray(
                     new JObject { ["path"] = AssetDatabase.GetAssetPath(matA) },
                     new JObject { ["path"] = AssetDatabase.GetAssetPath(matB) })
-            });
+            }));
 
             Assert.AreEqual(2, renderer.sharedMaterials.Length, "Array property should be sized to the JSON array");
             Assert.AreEqual(matA, renderer.sharedMaterials[0]);
@@ -336,7 +336,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterials = new[] { matA, matB };
 
-            var read = ComponentCommands.GetProperties(RefTo(renderer));
+            var read = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.GetProperties(cmd, RefTo(renderer)));
             var materials = read.Properties["m_Materials"] as JArray;
 
             Assert.IsNotNull(materials, "Array property should read back as a JSON array");

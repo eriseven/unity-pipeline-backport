@@ -31,7 +31,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void Get_NoConfigYet_ReturnsDefaultsWithoutAuthoringFile()
         {
-            var response = RuntimePipelineSettingsCommands.Get();
+            var response = CommandTest.Settings(cmd => RuntimePipelineSettingsCommands.Get(cmd));
 
             Assert.IsTrue(response.Success);
             Assert.AreEqual("runtime_pipeline", response.Group);
@@ -46,7 +46,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void Set_NullSettings_Fails()
         {
-            var response = RuntimePipelineSettingsCommands.Set(settings: null, confirm: true);
+            var response = CommandTest.Settings(cmd => RuntimePipelineSettingsCommands.Set(cmd, settings: null, confirm: true));
 
             Assert.IsFalse(response.Success);
         }
@@ -54,7 +54,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void Set_NoChanges_ReturnsMessageWithoutApplying()
         {
-            var response = RuntimePipelineSettingsCommands.Set(new RuntimePipelineSettingsInput(), confirm: true);
+            var response = CommandTest.Settings(cmd => RuntimePipelineSettingsCommands.Set(cmd, new RuntimePipelineSettingsInput(), confirm: true));
 
             Assert.IsTrue(response.Success);
             Assert.IsFalse(response.Applied);
@@ -69,7 +69,7 @@ namespace Unity.Pipeline.Tests.Editor
         [TestCase(true, true, TestName = "Set_DryRun_PreviewsAndAuthorsNothing")]
         public void Set_NotApplied_AuthorsNothing(bool dryRun, bool expectedSuccess)
         {
-            var response = RuntimePipelineSettingsCommands.Set(new RuntimePipelineSettingsInput { Port = 7950 }, dryRun: dryRun);
+            var response = CommandTest.Settings(cmd => RuntimePipelineSettingsCommands.Set(cmd, new RuntimePipelineSettingsInput { Port = 7950 }, dryRun: dryRun));
 
             Assert.AreEqual(expectedSuccess, response.Success);
             Assert.IsFalse(response.Applied);
@@ -83,7 +83,7 @@ namespace Unity.Pipeline.Tests.Editor
             // as a no-op by design: asking for the value you already have is indistinguishable from
             // NoChanges(), and special-casing "confirmed but no-op" to force-persist would make Set
             // behave differently depending on whether a file already exists.
-            var response = RuntimePipelineSettingsCommands.Set(new RuntimePipelineSettingsInput { Port = 0 }, confirm: true);
+            var response = CommandTest.Settings(cmd => RuntimePipelineSettingsCommands.Set(cmd, new RuntimePipelineSettingsInput { Port = 0 }, confirm: true));
 
             Assert.IsFalse(response.Applied);
             Assert.IsNull(RuntimePipelineConfig.Load());
@@ -106,7 +106,7 @@ namespace Unity.Pipeline.Tests.Editor
         [TestCaseSource(nameof(OutOfRangeSettings))]
         public void Set_OutOfRangeValue_RejectedAndNotApplied(RuntimePipelineSettingsInput settings)
         {
-            var response = RuntimePipelineSettingsCommands.Set(settings, confirm: true);
+            var response = CommandTest.Settings(cmd => RuntimePipelineSettingsCommands.Set(cmd, settings, confirm: true));
 
             Assert.IsFalse(response.Success);
             Assert.IsFalse(response.Applied);
@@ -116,9 +116,8 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void Set_Confirmed_AppliesAndPersists()
         {
-            var response = RuntimePipelineSettingsCommands.Set(
-                new RuntimePipelineSettingsInput { AutoStart = false, Port = 7950, MaxWorkItemsPerFrame = 20 },
-                confirm: true);
+            var response = CommandTest.Settings(cmd => RuntimePipelineSettingsCommands.Set(cmd,                 new RuntimePipelineSettingsInput { AutoStart = false, Port = 7950, MaxWorkItemsPerFrame = 20 },
+                confirm: true));
 
             Assert.IsTrue(response.Success);
             Assert.IsTrue(response.Applied);
@@ -136,9 +135,9 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void Set_OmittedFields_LeftUnchanged()
         {
-            RuntimePipelineSettingsCommands.Set(new RuntimePipelineSettingsInput { MaxWorkItemsPerFrame = 45 }, confirm: true);
+            CommandTest.Settings(cmd => RuntimePipelineSettingsCommands.Set(cmd, new RuntimePipelineSettingsInput { MaxWorkItemsPerFrame = 45 }, confirm: true));
 
-            var response = RuntimePipelineSettingsCommands.Set(new RuntimePipelineSettingsInput { Port = 7910 }, confirm: true);
+            var response = CommandTest.Settings(cmd => RuntimePipelineSettingsCommands.Set(cmd, new RuntimePipelineSettingsInput { Port = 7910 }, confirm: true));
 
             Assert.AreEqual(45, response.Values["max-work-items-per-frame"], "A field omitted from this call must keep its prior value");
             Assert.AreEqual(7910, response.Values["port"]);
@@ -185,7 +184,7 @@ namespace Unity.Pipeline.Tests.Editor
                 .Concat(new[] { "enableInDevelopmentBuilds", "enableInReleaseBuilds" })
                 .ToArray();
 
-            var response = RuntimePipelineSettingsCommands.Get();
+            var response = CommandTest.Settings(cmd => RuntimePipelineSettingsCommands.Get(cmd));
 
             CollectionAssert.AreEquivalent(configFieldNames.Select(name => System.Text.RegularExpressions.Regex.Replace(name, "([a-z])([A-Z])", "$1-$2").ToLowerInvariant()), response.Values.Keys,
                 "get_runtime_pipeline_settings must report exactly one value per " +

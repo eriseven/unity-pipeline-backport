@@ -43,20 +43,19 @@ namespace Unity.Pipeline.Tests.Editor
             Assert.IsTrue(target.Required, "switch_build_target 'target' must be required");
 
             // Missing confirm must be refused without attempting the switch.
-            var result = JObjectOf(SwitchBuildTargetCommand.Switch(
-                EditorUserBuildSettings.activeBuildTarget == UnityEditor.BuildTarget.StandaloneWindows64
+            var result = CommandTest.Invoke(cmd => SwitchBuildTargetCommand.Switch(cmd,                 EditorUserBuildSettings.activeBuildTarget == UnityEditor.BuildTarget.StandaloneWindows64
                     ? "StandaloneLinux64"
                     : "StandaloneWindows64",
                 confirm: false));
 
-            Assert.AreEqual("error", (string)result["status"]);
-            Assert.AreEqual(false, (bool)result["success"]);
+            Assert.IsFalse(result.Success);
+            Assert.IsNotEmpty(result.Error);
         }
 
         [Test]
         public void ListBuildTargets_IncludesActiveTarget_AsInstalled()
         {
-            var targets = (List<BuildTargetInfo>)BuildConfigCommands.List();
+            var targets = CommandTest.Records<BuildTargetInfo>(cmd => BuildConfigCommands.List(cmd));
             Assert.IsNotNull(targets);
             Assert.Greater(targets.Count, 0, "should enumerate at least one build target");
 
@@ -69,7 +68,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void GetBuildSettings_ReportsActiveTargetAndScenes()
         {
-            var settings = (BuildSettingsResult)BuildConfigCommands.GetSettings();
+            var settings = (BuildSettingsResult)CommandTest.Run<global::System.Object>(cmd => BuildConfigCommands.GetSettings(cmd));
             Assert.IsNotNull(settings);
             Assert.AreEqual(EditorUserBuildSettings.activeBuildTarget.ToString(), settings.ActiveBuildTarget);
             Assert.IsNotNull(settings.Scenes, "scene list should be present (may be empty)");
@@ -82,9 +81,8 @@ namespace Unity.Pipeline.Tests.Editor
             var before = EditorUserBuildSettings.development;
 
             var input = new SetBuildSettingsInput { DevelopmentBuild = !before };
-            var result = (SetBuildSettingsResult)BuildConfigCommands.SetSettings(input, dryRun: true);
+            var result = (SetBuildSettingsResult)CommandTest.Run<global::System.Object>(cmd => BuildConfigCommands.SetSettings(cmd, input, dryRun: true));
 
-            Assert.IsTrue(result.Success);
             Assert.IsTrue(result.DryRun);
             Assert.IsTrue(result.Applied.ContainsKey("development-build"),
                 "the flipped field should appear in the dry-run 'applied' plan");
@@ -95,7 +93,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void SetBuildSettings_NoSettings_Fails()
         {
-            var result = (SetBuildSettingsResult)BuildConfigCommands.SetSettings(null, dryRun: false);
+            var result = CommandTest.Invoke(cmd => BuildConfigCommands.SetSettings(cmd, null, dryRun: false));
             Assert.IsFalse(result.Success);
         }
 

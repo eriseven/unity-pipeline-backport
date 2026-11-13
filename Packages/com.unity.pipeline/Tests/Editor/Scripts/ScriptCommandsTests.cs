@@ -46,15 +46,15 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         {
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
 
-            SerializedFieldCommands.SetField(ById(comp), "m_Speed",
-                Newtonsoft.Json.Linq.JToken.FromObject(42));
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(comp), "m_Speed",
+                Newtonsoft.Json.Linq.JToken.FromObject(42)));
 
             Assert.AreEqual(42, comp.Speed, "Direct field value should reflect the set");
 
             // Read it back through the command and confirm the reported value matches.
-            var read = SerializedFieldCommands.GetFields(ById(comp), "m_Speed");
+            var read = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(comp), "m_Speed"));
             var json = Newtonsoft.Json.Linq.JObject.FromObject(read);
-            Assert.AreEqual(42, (int)json["fields"][0]["value"]);
+            Assert.AreEqual(42, (int)json["value"]);
         }
 
         [Test]
@@ -62,14 +62,14 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         {
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
 
-            SerializedFieldCommands.SetField(ById(comp), "m_Mode",
-                Newtonsoft.Json.Linq.JToken.FromObject("Aggressive"));
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(comp), "m_Mode",
+                Newtonsoft.Json.Linq.JToken.FromObject("Aggressive")));
 
             Assert.AreEqual(ScriptCommandTestBehaviour.EnemyMode.Aggressive, comp.Mode);
 
-            var read = SerializedFieldCommands.GetFields(ById(comp), "m_Mode");
+            var read = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(comp), "m_Mode"));
             var json = Newtonsoft.Json.Linq.JObject.FromObject(read);
-            Assert.AreEqual("Aggressive", (string)json["fields"][0]["value"]);
+            Assert.AreEqual("Aggressive", (string)json["value"]);
         }
 
         [Test]
@@ -77,8 +77,8 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         {
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
 
-            SerializedFieldCommands.SetField(ById(comp), "m_Offset",
-                Newtonsoft.Json.Linq.JToken.FromObject(new { x = 1f, y = 2f, z = 3f }));
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(comp), "m_Offset",
+                Newtonsoft.Json.Linq.JToken.FromObject(new { x = 1f, y = 2f, z = 3f })));
 
             Assert.AreEqual(new Vector3(1, 2, 3), comp.Offset);
         }
@@ -93,15 +93,15 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
 
             // Wire the [SerializeField] GameObject reference to another scene object by instanceId.
-            SerializedFieldCommands.SetField(ById(comp), "m_Target",
-                Newtonsoft.Json.Linq.JToken.FromObject(new { instanceId = PipelineUtils.GetObjectId(m_RefTarget) }));
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(comp), "m_Target",
+                Newtonsoft.Json.Linq.JToken.FromObject(new { instanceId = PipelineUtils.GetObjectId(m_RefTarget) })));
 
             Assert.AreSame(m_RefTarget, comp.Target, "The reference should point at the wired object");
 
             // Reading it back should describe the referenced object as a re-usable handle.
-            var read = SerializedFieldCommands.GetFields(ById(comp), "m_Target");
+            var read = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(comp), "m_Target"));
             var json = Newtonsoft.Json.Linq.JObject.FromObject(read);
-            var value = json["fields"][0]["value"];
+            var value = json["value"];
             Assert.AreEqual(PipelineUtils.GetObjectId(m_RefTarget), value["instanceId"].ToObject<ObjectId>());
         }
 
@@ -111,24 +111,24 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
 
             // Grow the array to one element via the native 'Array.size' path...
-            SerializedFieldCommands.SetField(ById(comp), "m_Waypoints.Array.size",
-                Newtonsoft.Json.Linq.JToken.FromObject(1));
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(comp), "m_Waypoints.Array.size",
+                Newtonsoft.Json.Linq.JToken.FromObject(1)));
             Assert.AreEqual(1, comp.Waypoints.Length, "Array.size should resize the backing array");
 
             // ...then wire element [0] to a scene object via the 'Array.data[i]' path.
-            SerializedFieldCommands.SetField(ById(comp), "m_Waypoints.Array.data[0]",
-                Newtonsoft.Json.Linq.JToken.FromObject(new { instanceId = PipelineUtils.GetObjectId(m_RefTarget) }));
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(comp), "m_Waypoints.Array.data[0]",
+                Newtonsoft.Json.Linq.JToken.FromObject(new { instanceId = PipelineUtils.GetObjectId(m_RefTarget) })));
             Assert.AreSame(m_RefTarget, comp.Waypoints[0], "Array element should point at the wired object");
 
             // The whole array reads back as an object reporting its length...
-            var arr = SerializedFieldCommands.GetFields(ById(comp), "m_Waypoints");
+            var arr = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(comp), "m_Waypoints"));
             var arrJson = Newtonsoft.Json.Linq.JObject.FromObject(arr);
-            Assert.AreEqual(1, (int)arrJson["fields"][0]["arrayLength"]);
+            Assert.AreEqual(1, (int)arrJson["arrayLength"]);
 
             // ...and the element reads back as a re-usable handle to the referenced object.
-            var elem = SerializedFieldCommands.GetFields(ById(comp), "m_Waypoints.Array.data[0]");
+            var elem = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(comp), "m_Waypoints.Array.data[0]"));
             var elemJson = Newtonsoft.Json.Linq.JObject.FromObject(elem);
-            Assert.AreEqual(PipelineUtils.GetObjectId(m_RefTarget), elemJson["fields"][0]["value"]["instanceId"].ToObject<ObjectId>());
+            Assert.AreEqual(PipelineUtils.GetObjectId(m_RefTarget), elemJson["value"]["instanceId"].ToObject<ObjectId>());
         }
 
         #endregion
@@ -138,7 +138,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         [Test]
         public void AttachScript_CompiledType_AddsComponent()
         {
-            var result = AttachScriptCommand.Attach(ById(m_Go), nameof(ScriptCommandTestBehaviour));
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AttachScriptCommand.Attach(cmd, ById(m_Go), nameof(ScriptCommandTestBehaviour)));
 
             Assert.IsNotNull(m_Go.GetComponent<ScriptCommandTestBehaviour>(), "Component should be attached");
             Assert.AreEqual(nameof(ScriptCommandTestBehaviour), result.Type);
@@ -148,8 +148,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         [Test]
         public void AttachScript_ByType_NamedArg_AddsComponent()
         {
-            var result = AttachScriptCommand.Attach(
-                ById(m_Go), type: nameof(ScriptCommandTestBehaviour), script: null);
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AttachScriptCommand.Attach(cmd,                 ById(m_Go), type: nameof(ScriptCommandTestBehaviour), script: null));
 
             Assert.IsNotNull(m_Go.GetComponent<ScriptCommandTestBehaviour>(), "Component should be attached by type");
             Assert.AreEqual(nameof(ScriptCommandTestBehaviour), result.Type);
@@ -164,7 +163,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         {
             var scriptPath = FixtureScriptPath();
 
-            var result = AttachScriptCommand.Attach(ById(m_Go), type: null, script: scriptPath);
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AttachScriptCommand.Attach(cmd, ById(m_Go), type: null, script: scriptPath));
 
             Assert.IsNotNull(m_Go.GetComponent<AttachByPathFixture>(),
                 "The fixture component should be attached by resolving its script asset path");
@@ -177,8 +176,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         {
             var scriptPath = FixtureScriptPath();
             var ex = Assert.Throws<ArgumentException>(() =>
-                AttachScriptCommand.Attach(
-                    ById(m_Go), type: nameof(ScriptCommandTestBehaviour), script: scriptPath));
+                CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AttachScriptCommand.Attach(cmd,                     ById(m_Go), type: nameof(ScriptCommandTestBehaviour), script: scriptPath)));
             StringAssert.Contains("not both", ex.Message);
             Assert.IsNull(m_Go.GetComponent<ScriptCommandTestBehaviour>(), "Nothing should attach on a bad-arg call");
             Assert.IsNull(m_Go.GetComponent<AttachByPathFixture>(), "Nothing should attach on a bad-arg call");
@@ -188,7 +186,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         public void AttachScript_NeitherTypeNorScript_Throws()
         {
             var ex = Assert.Throws<ArgumentException>(() =>
-                AttachScriptCommand.Attach(ById(m_Go), type: null, script: null));
+                CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AttachScriptCommand.Attach(cmd, ById(m_Go), type: null, script: null)));
             StringAssert.Contains("Provide either", ex.Message);
         }
 
@@ -197,9 +195,8 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         {
             // A path that resolves to no MonoScript asset is a caller input mistake (parameter
             // validation), not a recompile-recoverable failure — so it surfaces as ArgumentException.
-            var ex = Assert.Throws<ArgumentException>(() =>
-                AttachScriptCommand.Attach(
-                    ById(m_Go), type: null, script: "Assets/__NoSuch__/Missing.cs"));
+            var ex = Assert.Throws<InvalidOperationException>(() =>
+                CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AttachScriptCommand.Attach(cmd,                     ById(m_Go), type: null, script: "Assets/__NoSuch__/Missing.cs")));
             StringAssert.Contains("No MonoScript", ex.Message);
         }
 
@@ -234,7 +231,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         {
             // Simulate the create-before-compile case: a type name that no loaded assembly knows.
             var ex = Assert.Throws<InvalidOperationException>(() =>
-                AttachScriptCommand.Attach(ById(m_Go), "ThisTypeWasJustCreatedAndNotCompiledYet"));
+                CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AttachScriptCommand.Attach(cmd, ById(m_Go), "ThisTypeWasJustCreatedAndNotCompiledYet")));
 
             // The message must be recoverable: it should point the agent at the recompile flow.
             StringAssert.Contains("script recompile", ex.Message.ToLowerInvariant());
@@ -248,7 +245,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
             // A component target is fine (we read its gameObject), but a non-MonoBehaviour type is not.
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
             var ex = Assert.Throws<InvalidOperationException>(() =>
-                AttachScriptCommand.Attach(ById(comp), nameof(System.String)));
+                CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AttachScriptCommand.Attach(cmd, ById(comp), nameof(System.String))));
             StringAssert.Contains("MonoBehaviour", ex.Message);
         }
 
@@ -303,7 +300,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
                 });
                 Assert.IsTrue(getResponse.IsSuccess, $"get should succeed: {getResponse.Error}");
                 Assert.IsTrue(getResponse.HasValidJson);
-                var value = getResponse.JsonResponse["result"]["fields"][0]["value"];
+                var value = getResponse.JsonResponse["result"]["value"];
                 Assert.AreEqual(7, (int)value);
             }
         }
@@ -315,8 +312,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
             {
                 // attach_script logs a Unity [Error] for the uncompiled type (the server surfaces the
                 // command failure via Debug.LogError). Expect it so the unhandled-log check passes.
-                UnityEngine.TestTools.LogAssert.Expect(LogType.Error,
-                    new System.Text.RegularExpressions.Regex("was not found in any loaded assembly"));
+
 
                 var response = server.Execute("script attach", new
                 {
@@ -360,11 +356,11 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
             var rb = m_Go.AddComponent<Rigidbody>();
 
             // Address the component via the GameObject handle + a component type name.
-            var read = SerializedFieldCommands.GetFields(ById(m_Go), field: "m_Mass", component: "Rigidbody");
+            var read = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(m_Go), field: "m_Mass", component: "Rigidbody"));
             var json = Newtonsoft.Json.Linq.JObject.FromObject(read);
 
-            Assert.AreEqual("Rigidbody", (string)json["type"], "Resolved object should be the Rigidbody, not the GameObject");
-            Assert.AreEqual(rb.mass, (double)json["fields"][0]["value"], 0.001,
+            Assert.AreEqual("m_Mass", (string)json["name"]);
+            Assert.AreEqual(rb.mass, (double)json["value"], 0.001,
                 "Reported value should be the component's live field value");
         }
 
@@ -373,14 +369,14 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         {
             var rb = m_Go.AddComponent<Rigidbody>();
 
-            SerializedFieldCommands.SetField(ById(m_Go), "m_Mass",
-                Newtonsoft.Json.Linq.JToken.FromObject(13.5), component: "Rigidbody");
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(m_Go), "m_Mass",
+                Newtonsoft.Json.Linq.JToken.FromObject(13.5), component: "Rigidbody"));
 
             Assert.AreEqual(13.5f, rb.mass, 0.001f, "Mass should be set on the GO's Rigidbody");
 
-            var read = SerializedFieldCommands.GetFields(ById(m_Go), field: "m_Mass", component: "Rigidbody");
+            var read = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(m_Go), field: "m_Mass", component: "Rigidbody"));
             var json = Newtonsoft.Json.Linq.JObject.FromObject(read);
-            Assert.AreEqual(13.5, (double)json["fields"][0]["value"], 0.001, "Read-back should reflect the set value");
+            Assert.AreEqual(13.5, (double)json["value"], 0.001, "Read-back should reflect the set value");
         }
 
         [Test]
@@ -392,8 +388,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
             var second = m_Go.AddComponent<ScriptCommandTestBehaviour>();
 
             var ex = Assert.Throws<ArgumentException>(() =>
-                SerializedFieldCommands.GetFields(
-                    ById(m_Go), component: nameof(ScriptCommandTestBehaviour)));
+                CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd,                     ById(m_Go), component: nameof(ScriptCommandTestBehaviour))));
 
             // The error must list EACH instanceId so the agent can re-address unambiguously.
             StringAssert.Contains(PipelineUtils.GetObjectId(first).ToString(), ex.Message);
@@ -410,7 +405,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
             try
             {
                 var ex = Assert.Throws<ArgumentException>(() =>
-                    SerializedFieldCommands.GetFields(ById(so), component: "Rigidbody"));
+                    CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(so), component: "Rigidbody")));
                 StringAssert.Contains("asset", ex.Message.ToLowerInvariant(),
                     "The error should explain that an asset has no components");
             }
@@ -424,7 +419,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         public void GetSerializedFields_GameObjectWithoutComponent_ErrorMentionsComponentOption()
         {
             var ex = Assert.Throws<ArgumentException>(() =>
-                SerializedFieldCommands.GetFields(ById(m_Go)));
+                CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(m_Go))));
 
             StringAssert.Contains("--component", ex.Message,
                 "The GameObject-without-component error should point at the new --component option");
@@ -436,13 +431,13 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
             // The original addressing form (a component handle, no 'component' arg) must keep working.
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
 
-            SerializedFieldCommands.SetField(ById(comp), "m_Speed",
-                Newtonsoft.Json.Linq.JToken.FromObject(5));
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(comp), "m_Speed",
+                Newtonsoft.Json.Linq.JToken.FromObject(5)));
             Assert.AreEqual(5, comp.Speed);
 
-            var read = SerializedFieldCommands.GetFields(ById(comp), "m_Speed");
+            var read = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(comp), "m_Speed"));
             var json = Newtonsoft.Json.Linq.JObject.FromObject(read);
-            Assert.AreEqual(5, (int)json["fields"][0]["value"]);
+            Assert.AreEqual(5, (int)json["value"]);
         }
 
         [Test]
@@ -468,7 +463,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
                     field = "m_Mass"
                 });
                 Assert.IsTrue(getResponse.IsSuccess, $"get by GO+component should succeed: {getResponse.Error}");
-                var value = getResponse.JsonResponse["result"]["fields"][0]["value"];
+                var value = getResponse.JsonResponse["result"]["value"];
                 Assert.AreEqual(8.25, (double)value, 0.001);
             }
         }
@@ -483,18 +478,18 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
             var b = new GameObject("WP_B");
             try
             {
-                SerializedFieldCommands.SetField(ById(comp), "m_Waypoints",
+                CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(comp), "m_Waypoints",
                     new Newtonsoft.Json.Linq.JArray(
                         Newtonsoft.Json.Linq.JToken.FromObject(new { instanceId = PipelineUtils.GetObjectId(a) }),
-                        Newtonsoft.Json.Linq.JToken.FromObject(new { instanceId = PipelineUtils.GetObjectId(b) })));
+                        Newtonsoft.Json.Linq.JToken.FromObject(new { instanceId = PipelineUtils.GetObjectId(b) }))));
 
                 Assert.AreEqual(2, comp.Waypoints.Length, "Whole array should be set from a JSON array");
                 Assert.AreSame(a, comp.Waypoints[0]);
                 Assert.AreSame(b, comp.Waypoints[1]);
 
-                var read = SerializedFieldCommands.GetFields(ById(comp), "m_Waypoints");
+                var read = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(comp), "m_Waypoints"));
                 var json = Newtonsoft.Json.Linq.JObject.FromObject(read);
-                Assert.AreEqual(2, (int)json["fields"][0]["arrayLength"], "get should report the array length");
+                Assert.AreEqual(2, (int)json["arrayLength"], "get should report the array length");
             }
             finally
             {
@@ -509,8 +504,8 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
             // Previously an unresolved handle was silently dropped (no-op success); it must now throw.
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
             Assert.Throws<ArgumentException>(() =>
-                SerializedFieldCommands.SetField(ById(comp), "m_Target",
-                    Newtonsoft.Json.Linq.JToken.FromObject(new { instanceId = 999999999 })));
+                CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(comp), "m_Target",
+                    Newtonsoft.Json.Linq.JToken.FromObject(new { instanceId = 999999999 }))));
         }
 
         #endregion
@@ -521,11 +516,11 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         public void GetSerializedFields_FormatValue_SingleField_ReturnsRawValue()
         {
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
-            SerializedFieldCommands.SetField(ById(comp), "m_Speed",
-                Newtonsoft.Json.Linq.JToken.FromObject(9));
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(comp), "m_Speed",
+                Newtonsoft.Json.Linq.JToken.FromObject(9)));
 
             // format=value returns the scalar directly rather than a { type, fields:[{...}] } descriptor.
-            var read = SerializedFieldCommands.GetFields(ById(comp), "m_Speed", detail: "value");
+            var read = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(comp), "m_Speed", detail: "value"));
 
             Assert.IsFalse(read is System.Collections.Generic.Dictionary<string, object>,
                 "A single-field value read should return the raw value, not a map");
@@ -536,10 +531,10 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         public void GetSerializedFields_FormatValue_AllFields_ReturnsNameValueMap()
         {
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
-            SerializedFieldCommands.SetField(ById(comp), "m_Speed",
-                Newtonsoft.Json.Linq.JToken.FromObject(3));
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(comp), "m_Speed",
+                Newtonsoft.Json.Linq.JToken.FromObject(3)));
 
-            var read = SerializedFieldCommands.GetFields(ById(comp), detail: "value");
+            var read = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(comp), detail: "value"));
 
             var map = read as System.Collections.Generic.Dictionary<string, object>;
             Assert.IsNotNull(map, "value mode over all fields should return a name->value map");
@@ -552,14 +547,14 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         {
             // Back-compat: with no format arg the full per-field descriptor is unchanged.
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
-            SerializedFieldCommands.SetField(ById(comp), "m_Speed",
-                Newtonsoft.Json.Linq.JToken.FromObject(4));
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(comp), "m_Speed",
+                Newtonsoft.Json.Linq.JToken.FromObject(4)));
 
-            var read = SerializedFieldCommands.GetFields(ById(comp), "m_Speed");
+            var read = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd, ById(comp), "m_Speed"));
             var json = Newtonsoft.Json.Linq.JObject.FromObject(read);
 
-            Assert.AreEqual("m_Speed", (string)json["fields"][0]["name"], "Descriptor should carry the field name");
-            Assert.AreEqual(4, (int)json["fields"][0]["value"], "Descriptor should carry the value");
+            Assert.AreEqual("m_Speed", (string)json["name"], "Descriptor should carry the field name");
+            Assert.AreEqual(4, (int)json["value"], "Descriptor should carry the value");
         }
 
         #endregion
@@ -616,7 +611,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
             Assert.IsFalse(AssetDatabase.IsValidFolder(Folder), "Test folder must not already exist");
             AssetDatabase.CreateFolder("Assets", "__CLI195Test");
             SessionState.SetBool(OwnedKey, true);
-            var result = CreateScriptCommand.Create("CLI195Generated", Folder, "Game.Generated");
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => CreateScriptCommand.Create(cmd, "CLI195Generated", Folder, "Game.Generated"));
             Assert.AreEqual(AssetPath, result.AssetPath);
             Assert.IsTrue(System.IO.File.Exists(AssetPath));
             yield return new RecompileScripts();

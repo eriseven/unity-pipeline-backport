@@ -17,7 +17,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void GetRuntimeStatus_ReturnsValidData()
         {
-            var response = RuntimeStatusCommand.Status();
+            var response = CommandTest.Run<global::Unity.Pipeline.Runtime.Commands.RuntimeStatusResponse>(cmd => RuntimeStatusCommand.Status(cmd));
 
             Assert.IsNotNull(response);
             Assert.IsNotEmpty(response.UnityVersion, "Should have Unity version");
@@ -34,7 +34,7 @@ namespace Unity.Pipeline.Tests.Editor
 
             try
             {
-                var response = RuntimeStatusCommand.Status();
+                var response = CommandTest.Run<global::Unity.Pipeline.Runtime.Commands.RuntimeStatusResponse>(cmd => RuntimeStatusCommand.Status(cmd));
 
                 Assert.IsNull(response.PipelineDriver, "No driver was ever bootstrapped in this test, so there is nothing to report");
             }
@@ -65,7 +65,7 @@ namespace Unity.Pipeline.Tests.Editor
                 var driver = RuntimePipelineBootstrap.Bootstrap(true);
                 driverGameObject = driver != null ? driver.gameObject : null;
 
-                var response = RuntimeStatusCommand.Status();
+                var response = CommandTest.Run<global::Unity.Pipeline.Runtime.Commands.RuntimeStatusResponse>(cmd => RuntimeStatusCommand.Status(cmd));
 
                 Assert.IsNotNull(response.PipelineDriver);
                 Assert.IsFalse(response.PipelineDriver.EnableAuditLogging);

@@ -6,6 +6,7 @@
         "Unity.Pipeline.Attributes",
         "Unity.Pipeline.IlInterpreter",
         "Unity.Nuget.Newtonsoft-Json",
+        "Unity.Pipeline.ScenePreview",
         "Unity.AI.Navigation"
     ],
     "includePlatforms": [

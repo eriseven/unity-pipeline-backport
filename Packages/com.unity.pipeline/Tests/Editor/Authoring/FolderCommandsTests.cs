@@ -38,7 +38,7 @@ namespace Unity.Pipeline.Tests.Editor.Authoring
         [Test]
         public void CreateFolder_ExplicitAssetsPath_CreatesFoldersAndReturnsIdentity()
         {
-            var result = FolderCommands.CreateFolder(Root + "/Sub/Leaf");
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => FolderCommands.CreateFolder(cmd, Root + "/Sub/Leaf"));
 
             Assert.IsTrue(AssetDatabase.IsValidFolder(Root + "/Sub/Leaf"), "Nested folders should exist");
             Assert.AreEqual(Root + "/Sub/Leaf", result.AssetPath);
@@ -49,7 +49,7 @@ namespace Unity.Pipeline.Tests.Editor.Authoring
         public void CreateFolder_BarePath_ResolvesUnderAssets()
         {
             // No "Assets/" prefix — should resolve under the default authoring root (Assets/).
-            var result = FolderCommands.CreateFolder("__CLI190Test/Bare");
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => FolderCommands.CreateFolder(cmd, "__CLI190Test/Bare"));
 
             Assert.AreEqual("Assets/__CLI190Test/Bare", result.AssetPath);
             Assert.IsTrue(AssetDatabase.IsValidFolder("Assets/__CLI190Test/Bare"));
@@ -58,8 +58,8 @@ namespace Unity.Pipeline.Tests.Editor.Authoring
         [Test]
         public void CreateFolder_Traversal_Throws()
         {
-            Assert.Throws<System.ArgumentException>(() => FolderCommands.CreateFolder("../Outside"));
-            Assert.Throws<System.ArgumentException>(() => FolderCommands.CreateFolder("Assets/../Outside"));
+            Assert.Throws<System.ArgumentException>(() => CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => FolderCommands.CreateFolder(cmd, "../Outside")));
+            Assert.Throws<System.ArgumentException>(() => CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => FolderCommands.CreateFolder(cmd, "Assets/../Outside")));
         }
 
         #endregion

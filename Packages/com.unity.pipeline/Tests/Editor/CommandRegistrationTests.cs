@@ -313,7 +313,7 @@ namespace Unity.Pipeline.Tests.Editor
             // Arrange & Act - Execute editor_status command directly (bypass all HTTP and threading)
             try
             {
-                var result = Unity.Pipeline.Editor.Commands.EditorStatusCommand.Status();
+                var result = CommandTest.Run<global::Unity.Pipeline.Models.StatusResponse>(cmd => Unity.Pipeline.Editor.Commands.EditorStatusCommand.Status(cmd));
 
                 // Assert
                 Assert.IsNotNull(result, "editor_status command should return a result");

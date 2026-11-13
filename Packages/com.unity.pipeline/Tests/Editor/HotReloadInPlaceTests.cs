@@ -549,7 +549,7 @@ namespace Unity.Pipeline.Tests.Editor
                // not "No [MethodReload] methods found".
         public void Reload_NestedOnlyMethodReload_FailsLoudly()
         {
-            var path = Path.Combine(Application.temporaryCachePath, "NestedOnlyOuter_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "NestedOnlyOuter_edit.cs");
             try
             {
                 File.WriteAllText(path, NestedOnlySource);
@@ -574,7 +574,7 @@ namespace Unity.Pipeline.Tests.Editor
                 typeof(NestedReloadProbe).GetMethod(nameof(NestedReloadProbe.Tick)),
                 new MethodReloadAttribute());
 
-            var path = Path.Combine(Application.temporaryCachePath, "NestedReloadProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "NestedReloadProbe_edit.cs");
             try
             {
                 File.WriteAllText(path, MixedNestedSource);
@@ -682,12 +682,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "InPlaceReloadProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "InPlaceReloadProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.Reload(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.Reload(cmd, path));
                 Assert.IsTrue(response.Success, $"reload_file should succeed. Error: {response.ErrorDetails}");
 
                 var probe = new InPlaceReloadProbe();
@@ -726,12 +726,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "InPlaceEmptyBodyProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "InPlaceEmptyBodyProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.Reload(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.Reload(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload of an emptied [MethodReload] body should succeed. Error: {response.ErrorDetails}");
 
@@ -779,12 +779,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "InPlacePrivateReloadProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "InPlacePrivateReloadProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.Reload(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.Reload(cmd, path));
 
                 Assert.IsFalse(response.Success,
                     "reload_file on the compiled backend must reject non-public access up front — " +
@@ -831,12 +831,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "InPlaceReloadProbe_pdb_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "InPlaceReloadProbe_pdb_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.Reload(path, pdb: true);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.Reload(cmd, path, pdb: true));
                 Assert.IsTrue(response.Success, $"reload_file --pdb should succeed. Error: {response.ErrorDetails}");
 
                 var probe = new InPlaceReloadProbe();
@@ -880,7 +880,7 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "OnMethodReloadPushProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "OnMethodReloadPushProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try

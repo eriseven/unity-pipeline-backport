@@ -109,12 +109,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "StaticReloadProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "StaticReloadProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.Reload(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.Reload(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload_file should succeed for a static method. Error: {response.ErrorDetails}");
 
@@ -148,12 +148,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "StaticReloadProbe_mark_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "StaticReloadProbe_mark_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload_file_editor_interpreter should succeed for a static method. Error: {response.ErrorDetails}");
 
@@ -189,12 +189,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "StaticReloadProbe_sfield_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "StaticReloadProbe_sfield_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload_file_editor_interpreter should succeed. Error: {response.ErrorDetails}");
 
@@ -232,12 +232,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "StaticReloadProbe_coro_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "StaticReloadProbe_coro_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload_file_editor_interpreter should succeed for a static coroutine. Error: {response.ErrorDetails}");
 

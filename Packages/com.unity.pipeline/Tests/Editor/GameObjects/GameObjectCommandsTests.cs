@@ -46,7 +46,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
         [Test]
         public void CreateGameObject_Empty_ReturnsIdentity()
         {
-            var result = GameObjectCommands.Create("Empty_CLI192");
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Create(cmd, "Empty_CLI192"));
             var go = PipelineUtils.IdToObject(result.InstanceId.Value) as GameObject;
             Track(go);
 
@@ -59,7 +59,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
         [Test]
         public void CreateGameObject_Primitive_AttachesMeshAndCollider()
         {
-            var result = GameObjectCommands.Create("Cube_CLI192", "cube");
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Create(cmd, "Cube_CLI192", "cube"));
             var go = PipelineUtils.IdToObject(result.InstanceId.Value) as GameObject;
             Track(go);
 
@@ -71,7 +71,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
         public void CreateGameObject_WithParent_BuildsHierarchy()
         {
             var parent = Track(new GameObject("Parent_CLI192"));
-            var childResult = GameObjectCommands.Create("Child_CLI192", null, RefTo(parent));
+            var childResult = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Create(cmd, "Child_CLI192", null, RefTo(parent)));
             var child = PipelineUtils.IdToObject(childResult.InstanceId.Value) as GameObject;
 
             Assert.AreEqual(parent.transform, child.transform.parent, "Child should be parented");
@@ -82,10 +82,10 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
         {
             var go = Track(new GameObject("Xform_CLI192"));
 
-            GameObjectCommands.SetTransform(RefTo(go),
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.SetTransform(cmd, RefTo(go),
                 position: new[] { 1f, 2f, 3f },
                 rotation: new[] { 0f, 90f, 0f },
-                scale: new[] { 2f, 2f, 2f });
+                scale: new[] { 2f, 2f, 2f }));
 
             Assert.AreEqual(new Vector3(1, 2, 3), go.transform.localPosition);
             Assert.AreEqual(new Vector3(2, 2, 2), go.transform.localScale);
@@ -99,7 +99,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var child = Track(new GameObject("C_CLI192"));
             child.transform.SetParent(parent.transform);
 
-            GameObjectCommands.SetParent(RefTo(child), null);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.SetParent(cmd, RefTo(child), null));
 
             Assert.IsNull(child.transform.parent, "Child should be detached to scene root");
         }
@@ -108,9 +108,9 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
         public void SetActive_TogglesState()
         {
             var go = Track(new GameObject("Active_CLI192"));
-            GameObjectCommands.SetActive(RefTo(go), false);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.SetActive(cmd, RefTo(go), false));
             Assert.IsFalse(go.activeSelf);
-            GameObjectCommands.SetActive(RefTo(go), true);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.SetActive(cmd, RefTo(go), true));
             Assert.IsTrue(go.activeSelf);
         }
 
@@ -118,7 +118,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
         public void SetLayer_ByIndex_Applies()
         {
             var go = Track(new GameObject("Layer_CLI192"));
-            GameObjectCommands.SetLayer(RefTo(go), "5"); // UI layer index
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.SetLayer(cmd, RefTo(go), "5")); // UI layer index
             Assert.AreEqual(5, go.layer);
         }
 
@@ -126,15 +126,15 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
         public void SetTag_UnknownTag_Throws()
         {
             var go = Track(new GameObject("Tag_CLI192"));
-            Assert.Throws<System.ArgumentException>(
-                () => GameObjectCommands.SetTag(RefTo(go), "__definitely_not_a_real_tag__"));
+            Assert.Throws<System.InvalidOperationException>(
+                () => CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.SetTag(cmd, RefTo(go), "__definitely_not_a_real_tag__")));
         }
 
         [Test]
         public void Rename_ChangesName()
         {
             var go = Track(new GameObject("Old_CLI192"));
-            GameObjectCommands.Rename(RefTo(go), "New_CLI192");
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Rename(cmd, RefTo(go), "New_CLI192"));
             Assert.AreEqual("New_CLI192", go.name);
         }
 
@@ -144,10 +144,10 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var go = Track(new GameObject("Findable_CLI192"));
             go.AddComponent<Rigidbody>();
 
-            var result = GameObjectCommands.Find(name: "Findable_CLI192", type: "Rigidbody");
+            var result = CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "Findable_CLI192", type: "Rigidbody"));
 
             Assert.AreEqual(1, result.Count);
-            Assert.AreEqual(PipelineUtils.GetObjectId(go), result.GameObjects[0].InstanceId);
+            Assert.AreEqual(PipelineUtils.GetObjectId(go), result[0].InstanceId);
         }
 
         [Test]
@@ -155,7 +155,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
         {
             var go = new GameObject("Doomed_CLI192");
             var id = PipelineUtils.GetObjectId(go);
-            GameObjectCommands.Delete(new ObjectRef { InstanceId = id });
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Delete(cmd, new ObjectRef { InstanceId = id }));
 
             Assert.IsNull(PipelineUtils.IdToObject(id), "GameObject should be destroyed");
         }
@@ -166,7 +166,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var go = Track(new GameObject("Undo_CLI192"));
             go.transform.localPosition = Vector3.zero;
 
-            GameObjectCommands.SetTransform(RefTo(go), position: new[] { 5f, 5f, 5f });
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.SetTransform(cmd, RefTo(go), position: new[] { 5f, 5f, 5f }));
             Assert.AreEqual(new Vector3(5, 5, 5), go.transform.localPosition);
 
             Undo.PerformUndo();
@@ -207,7 +207,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
                 var response = server.Execute("gameobject find", new { name = "ViaFind_CLI192" });
 
                 Assert.IsTrue(response.IsSuccess, $"find_gameobjects should succeed: {response.Error}");
-                var count = response.JsonResponse["result"]?["count"]?.ToObject<int>();
+                var count = ((Newtonsoft.Json.Linq.JArray)response.JsonResponse["result"]).Count;
                 Assert.AreEqual(1, count, "Should find exactly the one named GameObject");
             }
         }

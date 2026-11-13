@@ -18,7 +18,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async Task Eval_AwaitResumesOnUnityThread_WithRetainedRoslyn()
         {
-            var result = await CodeEvalCommand.Eval(
+            var result = await CodeEvalCommand.EvaluateAsync(
                 "var thread = System.Threading.Thread.CurrentThread.ManagedThreadId; " +
                 "await System.Threading.Tasks.Task.Yield(); " +
                 "return thread == System.Threading.Thread.CurrentThread.ManagedThreadId && Application.isEditor;");
@@ -29,14 +29,14 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async Task Eval_DryRunDoesNotExecute()
         {
-            var result = await CodeEvalCommand.Eval("throw new System.Exception(\"must not execute\");", dryRun: true);
+            var result = await CodeEvalCommand.EvaluateAsync("throw new System.Exception(\"must not execute\");", dryRun: true);
             Assert.IsTrue(result.Success, result.ErrorDetails);
         }
 
         [Test]
         public async Task Eval_AutoImportsUnityNamespace()
         {
-            var result = await CodeEvalCommand.Eval("return typeof(NavMeshAgent).FullName;", autoImport: true);
+            var result = await CodeEvalCommand.EvaluateAsync("return typeof(NavMeshAgent).FullName;", autoImport: true);
             Assert.IsTrue(result.Success, result.ErrorDetails);
             Assert.AreEqual("UnityEngine.AI.NavMeshAgent", result.Result);
             CollectionAssert.Contains(result.AddedUsings, "UnityEngine.AI");
@@ -45,7 +45,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async Task Eval_WaitHelperIsAvailable()
         {
-            var result = await CodeEvalCommand.Eval("await Wait.Until(() => Application.isEditor); return 42;");
+            var result = await CodeEvalCommand.EvaluateAsync("await Wait.Until(() => Application.isEditor); return 42;");
             Assert.IsTrue(result.Success, result.ErrorDetails);
             Assert.AreEqual(42, result.Result);
         }
@@ -56,7 +56,7 @@ namespace Unity.Pipeline.Tests.Editor
             using var output = new StringWriter();
             var request = new CommandRequest("probe", new[] { "--format", "json" }, null, output, null)
                 { FormatOutput = true };
-            var result = new CommandResult(request);
+            var result = new ResultWriter(request);
             result.WriteRecord(new { number = 1 });
             result.WriteRecord(new { number = 2 });
             var records = output.ToString().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);

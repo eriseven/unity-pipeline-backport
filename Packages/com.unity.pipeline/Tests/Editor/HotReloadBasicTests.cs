@@ -27,7 +27,7 @@ namespace Unity.Pipeline.Tests.Editor
                 lastMessage = "Original UpdateValue called";
             }
 
-            [MethodReload(Id = "CustomCalculation")]
+            [MethodReload]
             public int CalculateScore(int input)
             {
                 return input * 2; // Original calculation
@@ -76,11 +76,11 @@ namespace Unity.Pipeline.Tests.Editor
         }
 
         [Test]
-        public void MethodReloadRegistry_RegisterReloadableMethodWithCustomId_Success()
+        public void MethodReloadRegistry_RegisterReloadableMethod_UsesMethodDerivedId()
         {
             // Arrange
             var method = typeof(TestComponent).GetMethod("CalculateScore");
-            var attribute = new MethodReloadAttribute { Id = "CustomCalculation" };
+            var attribute = new MethodReloadAttribute();
 
             // Act
             MethodReloadRegistry.RegisterReloadableMethod(method, attribute);
@@ -88,7 +88,7 @@ namespace Unity.Pipeline.Tests.Editor
             // Assert
             var stats = MethodReloadRegistry.GetStats();
             Assert.That(stats.ReloadableMethodCount, Is.EqualTo(1));
-            Assert.That(stats.ReloadableMethodIds.Contains("CustomCalculation"));
+            Assert.That(stats.ReloadableMethodIds.Contains("TestComponent.CalculateScore"));
         }
 
         [Test]
@@ -114,7 +114,7 @@ namespace Unity.Pipeline.Tests.Editor
             var calculateMethod = typeof(TestComponent).GetMethod("CalculateScore");
 
             MethodReloadRegistry.RegisterReloadableMethod(updateMethod, new MethodReloadAttribute());
-            MethodReloadRegistry.RegisterReloadableMethod(calculateMethod, new MethodReloadAttribute { Id = "CustomCalculation" });
+            MethodReloadRegistry.RegisterReloadableMethod(calculateMethod, new MethodReloadAttribute());
 
             // Act
             var stats = MethodReloadRegistry.GetStats();

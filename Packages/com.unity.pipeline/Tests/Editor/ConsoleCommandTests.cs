@@ -46,7 +46,7 @@ namespace Unity.Pipeline.Tests.Editor
             Add(LogType.Log, "two");
             Add(LogType.Log, "three");
 
-            var response = ConsoleCommand.Get();
+            var response = CommandTest.Run<global::Unity.Pipeline.Models.ConsoleLogResponse>(cmd => ConsoleCommand.Get(cmd));
 
             CollectionAssert.AreEqual(new[] { "one", "two", "three" }, MineInOrder(response));
         }
@@ -59,7 +59,7 @@ namespace Unity.Pipeline.Tests.Editor
             Add(LogType.Error, "broken");
             Add(LogType.Exception, "threw");
 
-            var response = ConsoleCommand.Get(level: "error");
+            var response = CommandTest.Run<global::Unity.Pipeline.Models.ConsoleLogResponse>(cmd => ConsoleCommand.Get(cmd, level: "error"));
 
             CollectionAssert.AreEqual(new[] { "broken", "threw" }, MineInOrder(response));
         }
@@ -71,7 +71,7 @@ namespace Unity.Pipeline.Tests.Editor
             Add(LogType.Warning, "careful");
             Add(LogType.Error, "broken");
 
-            var response = ConsoleCommand.Get(level: "warn");
+            var response = CommandTest.Run<global::Unity.Pipeline.Models.ConsoleLogResponse>(cmd => ConsoleCommand.Get(cmd, level: "warn"));
 
             CollectionAssert.AreEqual(new[] { "careful", "broken" }, MineInOrder(response));
         }
@@ -80,10 +80,10 @@ namespace Unity.Pipeline.Tests.Editor
         public void GetConsole_Since_ReturnsOnlyNewerEntries()
         {
             Add(LogType.Log, "before");
-            long cursor = ConsoleCommand.Get().Cursor;
+            long cursor = CommandTest.Run<global::Unity.Pipeline.Models.ConsoleLogResponse>(cmd => ConsoleCommand.Get(cmd)).Cursor;
             Add(LogType.Log, "after");
 
-            var response = ConsoleCommand.Get(since: cursor);
+            var response = CommandTest.Run<global::Unity.Pipeline.Models.ConsoleLogResponse>(cmd => ConsoleCommand.Get(cmd, since: cursor));
 
             CollectionAssert.AreEqual(new[] { "after" }, MineInOrder(response));
         }
@@ -95,7 +95,7 @@ namespace Unity.Pipeline.Tests.Editor
             Add(LogType.Log, "b");
 
             // tail <= 0 must not mean "unlimited"; it falls back to the default and still returns ours.
-            var response = ConsoleCommand.Get(tail: 0);
+            var response = CommandTest.Run<global::Unity.Pipeline.Models.ConsoleLogResponse>(cmd => ConsoleCommand.Get(cmd, tail: 0));
 
             Assert.LessOrEqual(response.Returned, ConsoleCommand.DefaultTail);
             CollectionAssert.AreEqual(new[] { "a", "b" }, MineInOrder(response));

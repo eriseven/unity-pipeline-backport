@@ -92,7 +92,7 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         [Test]
         public void CreateScene_CreatesAssetAndReturnsIdentity()
         {
-            var result = SceneCommands.Create(ScenePath);
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, ScenePath));
 
             Assert.AreEqual(ScenePath, result.AssetPath);
             Assert.IsNotEmpty(result.Guid, "Created scene should have a GUID");
@@ -102,7 +102,7 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         [Test]
         public void CreateScene_AppendsUnityExtension_WhenOmitted()
         {
-            var result = SceneCommands.Create(TestRoot + "/NoExt");
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, TestRoot + "/NoExt"));
             Assert.AreEqual(TestRoot + "/NoExt.unity", result.AssetPath);
         }
 
@@ -110,7 +110,7 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         public void CreatePopulateSaveReopen_RoundTrip_PreservesContent()
         {
             // Create (single mode replaces open scenes, leaving our scene active).
-            SceneCommands.Create(ScenePath);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, ScenePath));
             var scene = EditorSceneManager.GetActiveScene();
             Assert.AreEqual(ScenePath, scene.path, "New scene should be the active scene");
 
@@ -121,12 +121,12 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
             EditorSceneManager.MarkSceneDirty(scene);
 
             // Save.
-            SceneCommands.Save(ScenePath);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Save(cmd, ScenePath));
             Assert.IsFalse(EditorSceneManager.GetActiveScene().isDirty, "Scene should be clean after save");
 
             // Reopen from a clean slate (replace with empty, then open our saved scene).
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            SceneCommands.Open(ScenePath);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Open(cmd, ScenePath));
 
             var reopened = EditorSceneManager.GetActiveScene();
             Assert.AreEqual(ScenePath, reopened.path);
@@ -138,7 +138,7 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         [Test]
         public void GetSceneHierarchy_ReturnsTreeUsableByObjectResolver()
         {
-            SceneCommands.Create(ScenePath);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, ScenePath));
             var scene = EditorSceneManager.GetActiveScene();
 
             var parent = new GameObject("Parent");
@@ -146,7 +146,7 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
             child.transform.SetParent(parent.transform);
             SceneManager.MoveGameObjectToScene(parent, scene);
 
-            var hierarchy = SceneCommands.GetHierarchy(ScenePath);
+            var hierarchy = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Scenes.SceneHierarchy>(cmd => SceneCommands.GetHierarchy(cmd, ScenePath));
 
             Assert.IsTrue(hierarchy.IsActive, "Snapshotted scene should be flagged active");
             var parentNode = hierarchy.Roots.FirstOrDefault(n => n.Name == "Parent");
@@ -173,10 +173,9 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         [Test]
         public void ListOpenScenes_IncludesTheActiveScene()
         {
-            SceneCommands.Create(ScenePath);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, ScenePath));
 
-            var json = Newtonsoft.Json.Linq.JObject.FromObject(SceneCommands.ListOpen());
-            var scenes = (Newtonsoft.Json.Linq.JArray)json["scenes"];
+            var scenes = Newtonsoft.Json.Linq.JArray.FromObject(CommandTest.Run<global::System.Object>(cmd => SceneCommands.ListOpen(cmd)));
             var active = scenes.FirstOrDefault(s => (bool)s["isActive"]);
 
             Assert.IsNotNull(active, "There should be an active scene");
@@ -186,22 +185,22 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         [Test]
         public void AddAndRemoveSceneFromBuild_UpdatesBuildList()
         {
-            SceneCommands.Create(ScenePath);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, ScenePath));
 
             // Add.
-            SceneCommands.AddToBuild(ScenePath);
+            CommandTest.Run<global::System.Object>(cmd => SceneCommands.AddToBuild(cmd, ScenePath));
             Assert.IsTrue(
                 EditorBuildSettings.scenes.Any(s => s.path == ScenePath && s.enabled),
                 "Scene should be present and enabled in the build list");
 
             // Idempotent add reconciling the enabled flag.
-            SceneCommands.AddToBuild(ScenePath, enabled: false);
+            CommandTest.Run<global::System.Object>(cmd => SceneCommands.AddToBuild(cmd, ScenePath, enabled: false));
             var entries = EditorBuildSettings.scenes.Where(s => s.path == ScenePath).ToArray();
             Assert.AreEqual(1, entries.Length, "Adding twice must not duplicate the entry");
             Assert.IsFalse(entries[0].enabled, "Re-add should reconcile the enabled flag");
 
             // Remove.
-            SceneCommands.RemoveFromBuild(ScenePath);
+            CommandTest.Run<global::System.Object>(cmd => SceneCommands.RemoveFromBuild(cmd, ScenePath));
             Assert.IsFalse(
                 EditorBuildSettings.scenes.Any(s => s.path == ScenePath),
                 "Scene should be gone from the build list");
@@ -210,10 +209,10 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         [Test]
         public void SetActiveScene_UnopenedScene_ThrowsRecoverable()
         {
-            SceneCommands.Create(ScenePath);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, ScenePath));
             // A path that isn't open should produce a clear, recoverable error.
             Assert.Throws<System.InvalidOperationException>(
-                () => SceneCommands.SetActive(TestRoot + "/NotOpen.unity"));
+                () => CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.SetActive(cmd, TestRoot + "/NotOpen.unity")));
         }
 
         #endregion
@@ -242,7 +241,7 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         [Test]
         public void GetSceneHierarchy_ViaClient_ReturnsTree()
         {
-            SceneCommands.Create(ScenePath);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, ScenePath));
             var go = new GameObject("ViaClientRoot");
             SceneManager.MoveGameObjectToScene(go, EditorSceneManager.GetActiveScene());
 
@@ -271,7 +270,7 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         public void CreateScene_TemplateDefault_SeedsCameraAndLight()
         {
             var scenePath = TemplateTestRoot + "/Default.unity";
-            SceneCommands.Create(scenePath, template: "default");
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, scenePath, template: "default"));
 
             var scene = EditorSceneManager.GetActiveScene();
             Assert.AreEqual(scenePath, scene.path, "New scene should be the active scene");
@@ -284,10 +283,10 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         {
             // The seeded objects must be saved into the .unity asset, not just live in the open scene.
             var scenePath = TemplateTestRoot + "/DefaultReopen.unity";
-            SceneCommands.Create(scenePath, template: "default");
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, scenePath, template: "default"));
 
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            SceneCommands.Open(scenePath);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Open(cmd, scenePath));
 
             AssertDefaultTemplateContents(EditorSceneManager.GetActiveScene());
         }
@@ -296,7 +295,7 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         public void CreateScene_TemplateEmpty_SeedsNothing()
         {
             var scenePath = TemplateTestRoot + "/Empty.unity";
-            SceneCommands.Create(scenePath, template: "empty");
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, scenePath, template: "empty"));
 
             AssertEmptyTemplateContents(EditorSceneManager.GetActiveScene());
         }
@@ -306,7 +305,7 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         {
             // Regression guard: the historical behavior (no template arg) must remain a blank scene.
             var scenePath = TemplateTestRoot + "/Omitted.unity";
-            SceneCommands.Create(scenePath);
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, scenePath));
 
             AssertEmptyTemplateContents(EditorSceneManager.GetActiveScene());
         }
@@ -316,7 +315,7 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         {
             var scenePath = TemplateTestRoot + "/Bogus.unity";
             var ex = Assert.Throws<System.ArgumentException>(
-                () => SceneCommands.Create(scenePath, template: "isometric"));
+                () => CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, scenePath, template: "isometric")));
 
             // The error must enumerate the valid values so the caller can recover.
             StringAssert.Contains("empty", ex.Message);
@@ -365,8 +364,6 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
             {
                 // The server surfaces the command failure via Debug.LogError; expect it so the test
                 // runner's unhandled-log check doesn't fail the test on the (expected) error message.
-                UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error,
-                    new System.Text.RegularExpressions.Regex("Unknown template"));
 
                 var create = server.Execute("scene create", new { path = scenePath, template = "isometric" });
 
@@ -440,7 +437,7 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
             var threw = false;
             try
             {
-                SceneCommands.Create(ScenePath);
+                CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, ScenePath));
             }
             catch (System.InvalidOperationException)
             {

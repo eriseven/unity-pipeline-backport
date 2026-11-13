@@ -53,13 +53,12 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void Menu_NoPath_ListsAvailableItems()
         {
-            var result = MenuItemCommand.InvokeMenu("");
+            var result = CommandTest.Records<MenuItemResult>(cmd => MenuItemCommand.InvokeMenu(cmd, ""));
 
-            Assert.IsTrue(result.Success, "Listing should succeed");
-            Assert.IsNotNull(result.Items, "Items should be populated in list mode");
-            Assert.Greater(result.Items.Count, 0, "There should be at least one discovered menu item");
+            Assert.IsNotNull(result.Select(x => x.Path).ToList(), "Items should be populated in list mode");
+            Assert.Greater(result.Select(x => x.Path).ToList().Count, 0, "There should be at least one discovered menu item");
             // Our test-only [MenuItem] is declared via attribute, so it must be discoverable.
-            CollectionAssert.Contains(result.Items, k_TestMenuPath,
+            CollectionAssert.Contains(result.Select(x => x.Path).ToList(), k_TestMenuPath,
                 "The test menu item should appear in the discovered list");
             Assert.IsFalse(s_MarkerInvoked, "Listing must not execute any menu item");
         }
@@ -71,7 +70,7 @@ namespace Unity.Pipeline.Tests.Editor
             // also surface menus Unity defines natively in C++ — e.g. the Assets menu built by
             // AssetsMenu.cpp:Build. Those entries carry no [MenuItem] attribute, so this test proves
             // the listing includes a native item the attribute-only approach would have missed.
-            var items = MenuItemCommand.InvokeMenu("").Items;
+            var items = CommandTest.Records<MenuItemResult>(cmd => MenuItemCommand.InvokeMenu(cmd, "")).Select(x => x.Path).ToList();
             Assert.IsNotNull(items);
 
             // What the old attribute-only approach saw (trailing keyboard shortcuts stripped, so the
@@ -104,10 +103,10 @@ namespace Unity.Pipeline.Tests.Editor
         {
             Assert.IsFalse(s_MarkerInvoked, "Precondition: marker not yet invoked");
 
-            var result = MenuItemCommand.InvokeMenu(k_TestMenuPath);
+            var result = CommandTest.Invoke(cmd => MenuItemCommand.InvokeMenu(cmd, k_TestMenuPath));
 
             Assert.IsTrue(result.Success, $"Expected success. Message: {result.Message}");
-            Assert.AreEqual(k_TestMenuPath, result.Path);
+            Assert.AreEqual(k_TestMenuPath, ((MenuItemResult)result.Value).Path);
             Assert.IsTrue(s_MarkerInvoked, "The menu item's action should have run");
         }
 
@@ -118,7 +117,7 @@ namespace Unity.Pipeline.Tests.Editor
             // does not treat that expected log as a failure.
             LogAssert.Expect(LogType.Error, new Regex("ExecuteMenuItem failed because there is no menu named"));
 
-            var result = MenuItemCommand.InvokeMenu("Window/Pipeline/Tests/This Item Does Not Exist 12345");
+            var result = CommandTest.Invoke(cmd => MenuItemCommand.InvokeMenu(cmd, "Window/Pipeline/Tests/This Item Does Not Exist 12345"));
 
             Assert.IsFalse(result.Success, "An unknown menu item should fail");
             StringAssert.Contains("not found", result.Message);
@@ -135,9 +134,8 @@ namespace Unity.Pipeline.Tests.Editor
                 var response = server.Execute("editor invoke_menu", new { path = k_TestMenuPath });
                 Assert.IsTrue(response.IsSuccess, response.Error);
 
-                var result = response.GetTypedResponse<MenuResponse>();
+                var result = response.GetTypedResponse<MenuItemResult>();
                 Assert.IsNotNull(result, "Should deserialize a MenuResponse");
-                Assert.IsTrue(result.Success, result.Message);
                 Assert.AreEqual(k_TestMenuPath, result.Path);
                 Assert.IsTrue(s_MarkerInvoked, "The menu item's action should have run via HTTP");
             }

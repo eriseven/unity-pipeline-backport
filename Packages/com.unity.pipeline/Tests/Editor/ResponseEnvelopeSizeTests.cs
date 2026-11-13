@@ -44,8 +44,7 @@ namespace Unity.Pipeline.Tests.Editor
         public void ReadTransformLocalPosition_LeanValueEnvelope_StaysTiny()
         {
             // The canonical read: one scalar, value-projected.
-            var result = SerializedFieldCommands.GetFields(
-                TransformRef(), field: "m_LocalPosition", detail: "value");
+            var result = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd,                 TransformRef(), field: "m_LocalPosition", detail: "value"));
 
             var json = ExecResponseSerializer.Serialize(
                 CommandExecutionResponse.CmdSuccess("component get_fields", result), verbose: false);
@@ -63,8 +62,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void ReadTransformLocalPosition_VerboseEnvelope_IsLargerThanLean()
         {
-            var result = SerializedFieldCommands.GetFields(
-                TransformRef(), field: "m_LocalPosition", detail: "value");
+            var result = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd,                 TransformRef(), field: "m_LocalPosition", detail: "value"));
             var response = CommandExecutionResponse.CmdSuccess("component get_fields", result);
 
             var leanBytes = Encoding.UTF8.GetByteCount(ExecResponseSerializer.Serialize(response, verbose: false));
@@ -157,9 +155,9 @@ namespace Unity.Pipeline.Tests.Editor
             var tests = new TestExecutionResponse { Success = true, Summary = null, Results = null };
             var testsLean = ExecResponseSerializer.Serialize(tests, verbose: false);
 
-            StringAssert.Contains("\"Summary\":null", testsLean,
+            StringAssert.Contains("\"summary\":null", testsLean,
                 "TestExecutionResponse.Summary is payload — null means 'not ready yet' to a poller");
-            StringAssert.Contains("\"FilterApplied\":null", testsLean,
+            StringAssert.Contains("\"filterApplied\":null", testsLean,
                 "A null FilterApplied (no filter given) is payload state, not an envelope key");
         }
 
@@ -192,8 +190,7 @@ namespace Unity.Pipeline.Tests.Editor
             // (ObjectResolver.Describe(null) returns null), which must reach the wire as
             // "result":null through the exact serializer the exec endpoint uses.
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
-            var result = SerializedFieldCommands.GetFields(
-                new ObjectRef { InstanceId = PipelineUtils.GetObjectId(comp) }, field: "m_Target", detail: "value");
+            var result = CommandTest.Run<global::System.Object>(cmd => SerializedFieldCommands.GetFields(cmd,                 new ObjectRef { InstanceId = PipelineUtils.GetObjectId(comp) }, field: "m_Target", detail: "value"));
             Assert.IsNull(result, "Precondition: an unassigned object reference reads as a null value");
 
             var lean = ExecResponseSerializer.Serialize(

@@ -138,7 +138,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         {
             var path = CreateTexture();
 
-            var result = AssetImportCommands.GetImportSettings(PathRef(path), platform: "Android");
+            var result = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path), platform: "Android"));
 
             Assert.AreEqual("TextureImporter", result.ImporterType);
             Assert.AreEqual("Android", result.Platform);
@@ -163,13 +163,13 @@ namespace Unity.Pipeline.Tests.Editor.Assets
                 ["isReadable"] = true,
                 ["textureType"] = "NormalMap"
             };
-            var set = AssetImportCommands.SetImportSettings(PathRef(path), settings);
+            var set = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd, PathRef(path), settings));
 
             CollectionAssert.Contains(set.Applied, "isReadable");
             CollectionAssert.Contains(set.Applied, "textureType");
             CollectionAssert.IsEmpty(set.Unknown);
 
-            var read = AssetImportCommands.GetImportSettings(PathRef(path));
+            var read = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path)));
             Assert.AreEqual(true, read.Settings["isReadable"]);
             Assert.AreEqual("NormalMap", read.Settings["textureType"]);
         }
@@ -182,33 +182,31 @@ namespace Unity.Pipeline.Tests.Editor.Assets
             var path = CreateTexture();
 
             // Default platform maxTextureSize before the override (should be unchanged afterwards).
-            var defaultBefore = AssetImportCommands.GetImportSettings(PathRef(path));
+            var defaultBefore = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path)));
             var defaultMaxBefore = defaultBefore.Settings["maxTextureSize"];
 
-            var set = AssetImportCommands.SetImportSettings(
-                PathRef(path),
+            var set = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd,                 PathRef(path),
                 new JObject { ["maxTextureSize"] = 1024, ["format"] = "ASTC_6x6", ["overridden"] = true },
-                platform: "Android");
+                platform: "Android"));
             CollectionAssert.Contains(set.Applied, "maxTextureSize");
             CollectionAssert.Contains(set.Applied, "format");
 
-            var afterSet = AssetImportCommands.GetImportSettings(PathRef(path), platform: "Android");
+            var afterSet = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path), platform: "Android"));
             Assert.AreEqual(true, afterSet.PlatformOverride["overridden"]);
             Assert.AreEqual(1024, afterSet.PlatformOverride["maxTextureSize"]);
             Assert.AreEqual("ASTC_6x6", afterSet.PlatformOverride["format"]);
 
             // Default platform unchanged by the Android override.
-            var defaultAfter = AssetImportCommands.GetImportSettings(PathRef(path));
+            var defaultAfter = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path)));
             Assert.AreEqual(defaultMaxBefore, defaultAfter.Settings["maxTextureSize"],
                 "Default platform settings must be unchanged by a platform override");
 
             // Clear the override.
-            AssetImportCommands.SetImportSettings(
-                PathRef(path),
+            CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd,                 PathRef(path),
                 new JObject { ["overridden"] = false },
-                platform: "Android");
+                platform: "Android"));
 
-            var afterClear = AssetImportCommands.GetImportSettings(PathRef(path), platform: "Android");
+            var afterClear = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path), platform: "Android"));
             Assert.AreEqual(false, afterClear.PlatformOverride["overridden"], "Override should be cleared");
         }
 
@@ -219,7 +217,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         {
             var path = CreateAudio();
 
-            var result = AssetImportCommands.GetImportSettings(PathRef(path), platform: "Android");
+            var result = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path), platform: "Android"));
 
             Assert.AreEqual("AudioImporter", result.ImporterType);
             Assert.AreEqual("Android", result.Platform);
@@ -241,35 +239,33 @@ namespace Unity.Pipeline.Tests.Editor.Assets
             var path = CreateAudio();
 
             // Default-platform compressionFormat before the override (must be unchanged afterwards).
-            var defaultBefore = AssetImportCommands.GetImportSettings(PathRef(path));
+            var defaultBefore = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path)));
             var defaultCompressionBefore = defaultBefore.Settings["compressionFormat"];
 
-            var set = AssetImportCommands.SetImportSettings(
-                PathRef(path),
+            var set = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd,                 PathRef(path),
                 new JObject { ["compressionFormat"] = "Vorbis", ["loadType"] = "CompressedInMemory", ["overridden"] = true },
-                platform: "Android");
+                platform: "Android"));
             CollectionAssert.Contains(set.Applied, "compressionFormat");
             CollectionAssert.Contains(set.Applied, "loadType");
             CollectionAssert.Contains(set.Applied, "overridden");
             CollectionAssert.IsEmpty(set.Unknown);
 
-            var afterSet = AssetImportCommands.GetImportSettings(PathRef(path), platform: "Android");
+            var afterSet = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path), platform: "Android"));
             Assert.AreEqual(true, afterSet.PlatformOverride["overridden"], "Override should be present after a platform write");
             Assert.AreEqual("Vorbis", afterSet.PlatformOverride["compressionFormat"]);
             Assert.AreEqual("CompressedInMemory", afterSet.PlatformOverride["loadType"]);
 
             // Default platform unchanged by the Android override.
-            var defaultAfter = AssetImportCommands.GetImportSettings(PathRef(path));
+            var defaultAfter = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path)));
             Assert.AreEqual(defaultCompressionBefore, defaultAfter.Settings["compressionFormat"],
                 "Default platform settings must be unchanged by a platform override");
 
             // Clear the override.
-            AssetImportCommands.SetImportSettings(
-                PathRef(path),
+            CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd,                 PathRef(path),
                 new JObject { ["overridden"] = false },
-                platform: "Android");
+                platform: "Android"));
 
-            var afterClear = AssetImportCommands.GetImportSettings(PathRef(path), platform: "Android");
+            var afterClear = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path), platform: "Android"));
             Assert.AreEqual(false, afterClear.PlatformOverride["overridden"], "Override should be cleared");
         }
 
@@ -280,7 +276,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         {
             var path = CreateModel();
 
-            var result = AssetImportCommands.GetImportSettings(PathRef(path));
+            var result = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path)));
 
             Assert.AreEqual("ModelImporter", result.ImporterType);
             Assert.IsTrue(result.Settings.ContainsKey("meshCompression"));
@@ -294,14 +290,13 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         {
             var path = CreateModel();
 
-            var set = AssetImportCommands.SetImportSettings(
-                PathRef(path),
-                new JObject { ["meshCompression"] = "High", ["importNormals"] = "Calculate" });
+            var set = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd,                 PathRef(path),
+                new JObject { ["meshCompression"] = "High", ["importNormals"] = "Calculate" }));
 
             CollectionAssert.Contains(set.Applied, "meshCompression");
             CollectionAssert.Contains(set.Applied, "importNormals");
 
-            var read = AssetImportCommands.GetImportSettings(PathRef(path));
+            var read = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path)));
             Assert.AreEqual("High", read.Settings["meshCompression"]);
             Assert.AreEqual("Calculate", read.Settings["importNormals"]);
         }
@@ -310,17 +305,16 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         public void SetImportSettings_ModelWithPlatform_ReturnsNoPlatformOverrides_AndWritesNothing()
         {
             var path = CreateModel();
-            var before = AssetImportCommands.GetImportSettings(PathRef(path));
+            var before = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path)));
             var meshBefore = before.Settings["meshCompression"];
 
             var ex = Assert.Throws<System.ArgumentException>(() =>
-                AssetImportCommands.SetImportSettings(
-                    PathRef(path),
+                CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd,                     PathRef(path),
                     new JObject { ["meshCompression"] = "High" },
-                    platform: "iOS"));
-            StringAssert.Contains("no_platform_overrides", ex.Message);
+                    platform: "iOS")));
+            StringAssert.Contains("no per-platform overrides", ex.Message);
 
-            var after = AssetImportCommands.GetImportSettings(PathRef(path));
+            var after = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path)));
             Assert.AreEqual(meshBefore, after.Settings["meshCompression"], "A rejected platform write must change nothing");
         }
 
@@ -330,17 +324,16 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         public void SetImportSettings_DryRun_ReportsButDoesNotChange()
         {
             var path = CreateTexture();
-            var before = AssetImportCommands.GetImportSettings(PathRef(path));
+            var before = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path)));
             var readableBefore = (bool)before.Settings["isReadable"];
 
-            var result = AssetImportCommands.SetImportSettings(
-                PathRef(path),
+            var result = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd,                 PathRef(path),
                 new JObject { ["isReadable"] = !readableBefore },
-                dryRun: true);
+                dryRun: true));
 
             CollectionAssert.Contains(result.Applied, "isReadable");
 
-            var after = AssetImportCommands.GetImportSettings(PathRef(path));
+            var after = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path)));
             Assert.AreEqual(readableBefore, (bool)after.Settings["isReadable"], "dry_run must not change settings");
         }
 
@@ -351,9 +344,8 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         {
             var path = CreateTexture();
 
-            var result = AssetImportCommands.SetImportSettings(
-                PathRef(path),
-                new JObject { ["isReadable"] = true, ["definitelyNotAMember"] = 42 });
+            var result = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd,                 PathRef(path),
+                new JObject { ["isReadable"] = true, ["definitelyNotAMember"] = 42 }));
 
             CollectionAssert.Contains(result.Applied, "isReadable");
             CollectionAssert.Contains(result.Unknown, "definitelyNotAMember");
@@ -365,9 +357,8 @@ namespace Unity.Pipeline.Tests.Editor.Assets
             var path = CreateTexture();
 
             Assert.Throws<System.ArgumentException>(() =>
-                AssetImportCommands.SetImportSettings(
-                    PathRef(path),
-                    new JObject { ["definitelyNotAMember"] = 42 }));
+                CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd,                     PathRef(path),
+                    new JObject { ["definitelyNotAMember"] = 42 })));
         }
 
         // ------------------------------------------------------------------ platform validation
@@ -378,11 +369,10 @@ namespace Unity.Pipeline.Tests.Editor.Assets
             var path = CreateTexture();
 
             var ex = Assert.Throws<System.ArgumentException>(() =>
-                AssetImportCommands.SetImportSettings(
-                    PathRef(path),
+                CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.SetImportSettingsResult>(cmd => AssetImportCommands.SetImportSettings(cmd,                     PathRef(path),
                     new JObject { ["maxTextureSize"] = 512 },
-                    platform: "PlayStation"));
-            StringAssert.Contains("unknown_platform", ex.Message);
+                    platform: "PlayStation")));
+            StringAssert.Contains("Unknown platform", ex.Message);
         }
 
         [Test]
@@ -391,7 +381,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
             var path = CreateTexture();
 
             Assert.Throws<System.ArgumentException>(() =>
-                AssetImportCommands.GetImportSettings(PathRef(path), platform: "PlayStation"));
+                CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path), platform: "PlayStation")));
         }
 
         // ------------------------------------------------------------------ sandbox guard
@@ -405,7 +395,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
             ProjectPaths.AuthoringRoot = Root + "/Nested";
 
             Assert.Throws<System.ArgumentException>(() =>
-                AssetImportCommands.GetImportSettings(PathRef(path)));
+                CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Assets.GetImportSettingsResult>(cmd => AssetImportCommands.GetImportSettings(cmd, PathRef(path))));
         }
 
         // ------------------------------------------------------------------ via client (wire) smoke test

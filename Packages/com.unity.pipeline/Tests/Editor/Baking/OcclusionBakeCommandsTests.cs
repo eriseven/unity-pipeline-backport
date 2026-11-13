@@ -47,7 +47,7 @@ namespace Unity.Pipeline.Tests.Editor.Baking
         [Test]
         public void ClearOcclusion_WithoutConfirm_Throws()
         {
-            Assert.Throws<System.ArgumentException>(() => OcclusionBakeCommands.ClearBake());
+            Assert.Throws<System.ArgumentException>(() => CommandTest.Run<global::System.Object>(cmd => OcclusionBakeCommands.ClearBake(cmd)));
         }
 
         [Test]
@@ -55,14 +55,15 @@ namespace Unity.Pipeline.Tests.Editor.Baking
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            var result = JObject.FromObject(OcclusionBakeCommands.Bake());
-            Assert.AreEqual("no_scene", result["code"].Value<string>());
+            var result = CommandTest.Invoke(cmd => OcclusionBakeCommands.Bake(cmd));
+            Assert.IsFalse(result.Success);
+            StringAssert.Contains("saved scene", result.Error);
         }
 
         [Test]
         public void OcclusionBakeStatus_AlwaysHasStatusField()
         {
-            var json = OcclusionBakeCommands.BakeStatus();
+            var json = CommandTest.Run<global::Newtonsoft.Json.Linq.JToken>(cmd => OcclusionBakeCommands.BakeStatus(cmd));
             Assert.IsNotNull(json["status"]);
         }
     }

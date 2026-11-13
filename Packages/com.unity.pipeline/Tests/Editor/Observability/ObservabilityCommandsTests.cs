@@ -27,7 +27,7 @@ namespace Unity.Pipeline.Tests.Editor.Observability
             LogAssert.Expect(LogType.Warning, new Regex(".*" + Marker + ".*"));
             Debug.LogWarning(Marker);
 
-            var result = ConsoleCommand.Get(tail: 50, level: "warn");
+            var result = CommandTest.Run<global::Unity.Pipeline.Models.ConsoleLogResponse>(cmd => ConsoleCommand.Get(cmd, tail: 50, level: "warn"));
             var logs = result.Entries;
 
             var match = logs.FirstOrDefault(e => e.Message != null && e.Message.Contains(Marker));
@@ -38,7 +38,7 @@ namespace Unity.Pipeline.Tests.Editor.Observability
         [Test]
         public void GetPerformanceStats_ReturnsMemory()
         {
-            var stats = PerformanceCommands.GetPerformance();
+            var stats = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Observability.PerformanceStats>(cmd => PerformanceCommands.GetPerformance(cmd));
 
             Assert.IsNotNull(stats, "Performance stats should not be null");
             Assert.IsNotNull(stats.Memory, "Memory stats should be present");
@@ -57,14 +57,14 @@ namespace Unity.Pipeline.Tests.Editor.Observability
             var marker = "CLI198_CLEAR_marker_" + System.Guid.NewGuid().ToString("N");
             Debug.Log(marker);
 
-            var beforeClear = ConsoleCommand.Get().Entries;
+            var beforeClear = CommandTest.Run<global::Unity.Pipeline.Models.ConsoleLogResponse>(cmd => ConsoleCommand.Get(cmd)).Entries;
             Assert.IsTrue(beforeClear.Any(e => e.Message != null && e.Message.Contains(marker)),
                 "Seeded marker should be present in the buffer before clear");
 
-            var result = ConsoleCommand.Clear();
+            var result = CommandTest.Run<global::System.Object>(cmd => ConsoleCommand.Clear(cmd));
 
             Assert.IsNotNull(result);
-            var afterClear = ConsoleCommand.Get().Entries;
+            var afterClear = CommandTest.Run<global::Unity.Pipeline.Models.ConsoleLogResponse>(cmd => ConsoleCommand.Get(cmd)).Entries;
             Assert.IsFalse(afterClear.Any(e => e.Message != null && e.Message.Contains(marker)),
                 "Seeded marker should no longer be in the buffer after clear_console");
         }

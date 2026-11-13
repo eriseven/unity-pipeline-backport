@@ -45,7 +45,7 @@ namespace Unity.Pipeline.Tests.Editor.Baking
         [Test]
         public void GetNavMeshSettings_ReturnsAgentFields()
         {
-            var settings = NavMeshBakeCommands.GetSettings();
+            var settings = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Baking.NavMeshSettingsResult>(cmd => NavMeshBakeCommands.GetSettings(cmd));
             Assert.IsTrue(settings.Available, "Legacy NavMesh settings should be available");
             Assert.Greater(settings.AgentRadius, 0f, "agentRadius should be a sensible positive default");
             Assert.Greater(settings.AgentHeight, 0f, "agentHeight should be a sensible positive default");
@@ -54,23 +54,23 @@ namespace Unity.Pipeline.Tests.Editor.Baking
         [Test]
         public void SetNavMeshSettings_RoundTrips_AgentRadius()
         {
-            var before = NavMeshBakeCommands.GetSettings();
+            var before = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Baking.NavMeshSettingsResult>(cmd => NavMeshBakeCommands.GetSettings(cmd));
             var newRadius = before.AgentRadius >= 0.5f ? 0.35f : 0.75f;
 
-            NavMeshBakeCommands.SetSettings(new JObject { ["agentRadius"] = newRadius });
+            CommandTest.Run<global::System.Object>(cmd => NavMeshBakeCommands.SetSettings(cmd, new JObject { ["agentRadius"] = newRadius }));
 
-            var after = NavMeshBakeCommands.GetSettings();
+            var after = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Baking.NavMeshSettingsResult>(cmd => NavMeshBakeCommands.GetSettings(cmd));
             Assert.AreEqual(newRadius, after.AgentRadius, 0.001f, "agentRadius should round-trip");
 
             // Restore the prior value so the suite leaves no residue in the host project's settings.
-            NavMeshBakeCommands.SetSettings(new JObject { ["agentRadius"] = before.AgentRadius });
+            CommandTest.Run<global::System.Object>(cmd => NavMeshBakeCommands.SetSettings(cmd, new JObject { ["agentRadius"] = before.AgentRadius }));
         }
 
         [Test]
         public void SetNavMeshSettings_ReportsUnknownKeys()
         {
             var result = JObject.FromObject(
-                NavMeshBakeCommands.SetSettings(new JObject { ["agentRadius"] = 0.5f, ["nope"] = 1 }, dryRun: true));
+                CommandTest.Run<global::System.Object>(cmd => NavMeshBakeCommands.SetSettings(cmd, new JObject { ["agentRadius"] = 0.5f, ["nope"] = 1 }, dryRun: true)));
 
             var applied = result["applied"].Select(t => t.Value<string>()).ToList();
             var unknown = result["unknown"].Select(t => t.Value<string>()).ToList();
@@ -81,19 +81,19 @@ namespace Unity.Pipeline.Tests.Editor.Baking
         [Test]
         public void SetNavMeshSettings_DryRun_DoesNotChangeAnything()
         {
-            var before = NavMeshBakeCommands.GetSettings();
+            var before = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Baking.NavMeshSettingsResult>(cmd => NavMeshBakeCommands.GetSettings(cmd));
             var changed = before.AgentRadius >= 0.5f ? 0.2f : 0.9f;
 
-            NavMeshBakeCommands.SetSettings(new JObject { ["agentRadius"] = changed }, dryRun: true);
+            CommandTest.Run<global::System.Object>(cmd => NavMeshBakeCommands.SetSettings(cmd, new JObject { ["agentRadius"] = changed }, dryRun: true));
 
-            var after = NavMeshBakeCommands.GetSettings();
+            var after = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Baking.NavMeshSettingsResult>(cmd => NavMeshBakeCommands.GetSettings(cmd));
             Assert.AreEqual(before.AgentRadius, after.AgentRadius, 0.001f, "dry_run must not mutate settings");
         }
 
         [Test]
         public void ClearNavMesh_WithoutConfirm_Throws()
         {
-            Assert.Throws<System.ArgumentException>(() => NavMeshBakeCommands.ClearBake());
+            Assert.Throws<System.ArgumentException>(() => CommandTest.Run<global::System.Object>(cmd => NavMeshBakeCommands.ClearBake(cmd)));
         }
 
         [Test]
@@ -101,14 +101,15 @@ namespace Unity.Pipeline.Tests.Editor.Baking
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            var result = JObject.FromObject(NavMeshBakeCommands.Bake());
-            Assert.AreEqual("no_scene", result["code"].Value<string>());
+            var result = CommandTest.Invoke(cmd => NavMeshBakeCommands.Bake(cmd));
+            Assert.IsFalse(result.Success);
+            StringAssert.Contains("saved scene", result.Error);
         }
 
         [Test]
         public void NavMeshBakeStatus_AlwaysHasStatusField()
         {
-            var json = NavMeshBakeCommands.BakeStatus();
+            var json = CommandTest.Run<global::Newtonsoft.Json.Linq.JToken>(cmd => NavMeshBakeCommands.BakeStatus(cmd));
             Assert.IsNotNull(json["status"]);
         }
 
@@ -117,9 +118,9 @@ namespace Unity.Pipeline.Tests.Editor.Baking
         {
             // This repo does not reference com.unity.ai.navigation, so the stub should report the
             // package is absent (or, if the package is present in the host project, not_implemented).
-            var result = JObject.FromObject(NavMeshBakeCommands.BakeSurfaces());
-            var code = result["code"].Value<string>();
-            Assert.That(code, Is.EqualTo("package_not_found").Or.EqualTo("not_implemented"));
+            var result = CommandTest.Invoke(cmd => NavMeshBakeCommands.BakeSurfaces(cmd));
+            Assert.IsFalse(result.Success);
+            StringAssert.Contains("Navigation", result.Error);
         }
     }
 }

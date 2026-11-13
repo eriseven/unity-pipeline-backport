@@ -29,7 +29,7 @@ namespace Unity.Pipeline.Tests.Editor
         {
             // RunTests returns a structured failure (Success=false + Error) rather than throwing,
             // so the client receives the full response.
-            var result = await TestCommands.Run(mode: "invalid_mode");
+            var result = await CommandTest.InvokeAsync(cmd => TestCommands.Run(cmd, mode: "invalid_mode"));
             Assert.IsFalse(result.Success, "Invalid mode should fail");
             Assert.IsTrue(result.Error.Contains("Invalid mode"), $"Error should mention invalid mode: {result.Error}");
         }
@@ -37,15 +37,15 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async Task RunTests_InvalidFilterType_ReturnsError()
         {
-            var result = await TestCommands.Run(filter: "x", filterType: "invalid_filter_type");
+            var result = await CommandTest.InvokeAsync(cmd => TestCommands.Run(cmd, filter: "x", filterType: (Unity.Pipeline.Editor.Testing.TestFilterType)999));
             Assert.IsFalse(result.Success, "Invalid filterType should fail");
-            Assert.IsTrue(result.Error.Contains("Invalid filterType"), $"Error should mention invalid filterType: {result.Error}");
+            Assert.IsTrue(result.Error.Contains("Invalid filter-type"), $"Error should mention invalid filterType: {result.Error}");
         }
 
         [Test]
         public void GetTestStatus_ReturnsJsonWithStatus()
         {
-            var status = TestCommands.Status();
+            var status = CommandTest.Run<global::Newtonsoft.Json.Linq.JToken>(cmd => TestCommands.Status(cmd));
             Assert.IsNotNull(status);
             Assert.IsNotNull(status["status"]);
         }
@@ -57,51 +57,47 @@ namespace Unity.Pipeline.Tests.Editor
         [UnityTest]
         public IEnumerator ListTests_Editor_ReturnsTestsWithoutRunning()
         {
-            var task = TestCommands.List("editor");
+            var task = CommandTest.RecordsAsync<global::Unity.Pipeline.Editor.Commands.TestListItem>(cmd => TestCommands.List(cmd, "editor"));
             yield return new WaitUntil(() => task.IsCompleted);
 
             Assert.IsNull(task.Exception, task.Exception?.ToString());
             var response = task.Result;
 
-            Assert.IsTrue(response.Success, response.Error);
             Assert.Greater(response.Count, 0, "Should list at least one EditMode test");
-            Assert.AreEqual(response.Count, response.Tests.Count);
-            Assert.IsTrue(response.Tests.All(t => t.Mode == "EditMode"), "Editor mode should only list EditMode tests");
-            Assert.IsTrue(response.Tests.All(t => !string.IsNullOrEmpty(t.FullName)), "Every entry should have a full name");
+            Assert.IsTrue(response.All(t => t.Mode == "EditMode"), "Editor mode should only list EditMode tests");
+            Assert.IsTrue(response.All(t => !string.IsNullOrEmpty(t.FullName)), "Every entry should have a full name");
 
             // This very test class is an EditMode test, so it must appear in the listing.
-            Assert.IsTrue(response.Tests.Any(t => t.FullName.Contains("TestCommandsTests")),
+            Assert.IsTrue(response.Any(t => t.FullName.Contains("TestCommandsTests")),
                 "Listing should include this test class");
         }
 
         [UnityTest]
         public IEnumerator ListTests_All_IsSupersetOfEditorAndIncludesEditMode()
         {
-            var editorTask = TestCommands.List("editor");
+            var editorTask = CommandTest.RecordsAsync<global::Unity.Pipeline.Editor.Commands.TestListItem>(cmd => TestCommands.List(cmd, "editor"));
             yield return new WaitUntil(() => editorTask.IsCompleted);
 
-            var allTask = TestCommands.List("all");
+            var allTask = CommandTest.RecordsAsync<global::Unity.Pipeline.Editor.Commands.TestListItem>(cmd => TestCommands.List(cmd, "all"));
             yield return new WaitUntil(() => allTask.IsCompleted);
 
             Assert.IsNull(allTask.Exception, allTask.Exception?.ToString());
             var all = allTask.Result;
 
-            Assert.IsTrue(all.Success, all.Error);
-            Assert.AreEqual("All", all.Mode);
             Assert.GreaterOrEqual(all.Count, editorTask.Result.Count, "'all' should include at least the EditMode tests");
-            Assert.IsTrue(all.Tests.Any(t => t.Mode == "EditMode"), "'all' should include EditMode tests");
+            Assert.IsTrue(all.Any(t => t.Mode == "EditMode"), "'all' should include EditMode tests");
         }
 
         [UnityTest]
         public IEnumerator ListTests_InvalidMode_ReturnsError()
         {
-            var task = TestCommands.List("bogus");
+            var task = CommandTest.InvokeAsync(cmd => TestCommands.List(cmd, "bogus"));
             yield return new WaitUntil(() => task.IsCompleted);
 
             var response = task.Result;
             Assert.IsFalse(response.Success);
             Assert.IsNotNull(response.Error);
-            Assert.AreEqual(0, response.Tests.Count);
+            Assert.AreEqual(0, response.Records.Count);
         }
 
         #endregion
@@ -138,7 +134,7 @@ namespace Unity.Pipeline.Tests.Editor
             foreach (var n in new[] { "mode", "filter", "filter-type", "include-explicit", "async-tests", "timeout" })
                 Assert.Contains(n, names, $"run_tests should have '{n}' parameter");
 
-            Assert.AreEqual("all", run.Parameters.First(p => p.Name == "mode").DefaultValue);
+            Assert.AreEqual("editor", run.Parameters.First(p => p.Name == "mode").DefaultValue);
             Assert.AreEqual(600, run.Parameters.First(p => p.Name == "timeout").DefaultValue);
         }
 

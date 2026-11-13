@@ -1,0 +1,152 @@
+{
+  "date": "2026-11-13",
+  "unity": "2022.3.62f3",
+  "pipeline": "1.0.0",
+  "upstreamTarballSha1": "178b93997022dac70383e98be82e92f4cd42de6b",
+  "upstreamRevision": "ce87150fe76742893213dac8aa3fac1a3fadf577",
+  "mergeBase": "0.10.0-exp.1",
+  "restorePointCommit": "bdce33f",
+  "compilationFailed": false,
+  "finalConsoleErrors": 0,
+  "reports": {
+    "editmode": {
+      "total": 1148,
+      "passed": 1146,
+      "failed": 0,
+      "skipped": 2,
+      "endTimeUtc": "2026-11-13 08:05:48Z",
+      "nativeXmlSha256": "97f00ce73e5d95e616342ceab147249a8cbaca8f56b5b044eaf06bff44373ed0",
+      "nonPassingCases": [
+        {
+          "name": "Unity.Pipeline.Tests.Editor.E2E.AgentAuthoringE2ETests.FullAuthoringLoop_CreatesAssetsSceneAndPrefab_AndSerializedReferenceReadsBack",
+          "result": "Skipped",
+          "message": "CLI-196 blocked on CLI-191..195: authoring commands not yet implemented"
+        },
+        {
+          "name": "Unity.Pipeline.Tests.Editor.ServerAuthTests.Request_WithOriginHeader_Returns403",
+          "result": "Skipped",
+          "message": "6.0 Issues"
+        }
+      ],
+      "port100RegressionCasesPassed": [
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.Catalog_DeclaresEffectsWithoutContextParameter",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.Context_ReturnsFailureSeparatelyFromOutput",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.Eval_DiagnosticsUseLogAndFailedExit",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.Eval_DryRunProducesNoValueOrSideEffect",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.Eval_ViaClient_ReturnsScalarWithoutLegacyEnvelope",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.PackageVersion_ReportsStableRelease",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.RetiredEvalFile_IsAbsent",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.ScenePreview_Unity6ApisAreExcludedFromUnity2022",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.TestStatus_InvalidDetailIsRejected"
+      ]
+    },
+    "playmode": {
+      "total": 15,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "endTimeUtc": "2026-11-13 08:07:25Z",
+      "nativeXmlSha256": "5f3579162f0607fbd1b059f34d74330659580580d4a91c826d54dcba750d2f27",
+      "nonPassingCases": []
+    },
+    "eval": {
+      "total": 23,
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "endTimeUtc": "2026-11-13 08:06:53Z",
+      "nativeXmlSha256": "ed3ad3b035b4bf2cb16a68b1763026137857220d278cd2be2a71bb9ef5bb3650",
+      "nonPassingCases": []
+    },
+    "batch": {
+      "total": 28,
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "endTimeUtc": "2026-11-13 08:03:14Z",
+      "nativeXmlSha256": "98ab5c03482420e6f86ebc2b302c2302ae13b2c9dd6160d1db56542542f52c08",
+      "nonPassingCases": []
+    }
+  },
+  "testReportNotes": "The full self-hosted suite crosses reloads and exercises the test runner itself. Native TestRunner XML is authoritative; CLI status can remain running after native completion. Subsequent targeted eval and batch runs and PlayMode also passed.",
+  "metadata": {
+    "preserved": 508,
+    "moved": [
+      {
+        "from": "Packages/com.unity.pipeline/Runtime/CommandExecution/CommandExecutor/CommandResult.cs.meta",
+        "to": "Packages/com.unity.pipeline/Runtime/CommandExecution/CommandExecutor/ResultWriter.cs.meta",
+        "same": true
+      },
+      {
+        "from": "Packages/com.unity.pipeline/Runtime/CommandExecution/CommandExecutor/ExitCode.cs.meta",
+        "to": "Packages/com.unity.pipeline/Runtime/CommandExecution/CommandExecutor/ProtocolExitCode.cs.meta",
+        "same": true
+      },
+      {
+        "from": "Packages/com.unity.pipeline/Runtime/CommandExecution/CommandQueue/CommandContext.cs.meta",
+        "to": "Packages/com.unity.pipeline/Runtime/CommandExecution/CommandQueue/CommandExecutionContext.cs.meta",
+        "same": true
+      },
+      {
+        "from": "Packages/com.unity.pipeline/Runtime/PipelineService/PipelineProtocolTransport/FrameInput.cs.meta",
+        "to": "Packages/com.unity.pipeline/Runtime/CommandExecution/CommandExecutor/CommandInput.cs.meta",
+        "same": true
+      }
+    ],
+    "unexpectedChanges": []
+  },
+  "skills": {
+    "fileCount": 242,
+    "changedFiles": [],
+    "addedFiles": []
+  },
+  "preservedPreExistingFiles": {
+    "ProjectSettings/InputManager.asset": true,
+    "ProjectSettings/ProjectSettings.asset": true,
+    "ProjectSettings/SceneTemplateSettings.json": true,
+    "ProjectSettings/ShaderGraphSettings.asset": true,
+    "Packages/manifest.json": true
+  },
+  "profiler": {
+    "status": "live_validation_failed",
+    "target": "Editor",
+    "cleanSessionRequestedFrames": 5,
+    "cleanSessionAreas": [
+      "CPU"
+    ],
+    "framesRecorded": 0,
+    "observed": "Recording produced no frames despite auto-tick being enabled. Ending recording left the native Editor in Profiling Progress. Reproduced in a fresh Editor session; target Editor was restarted and recovered.",
+    "analysisSessionValidation": "Not run: no usable capture was generated.",
+    "rootCause": "Not established; do not treat Profiler recording or capture analysis as validated on this environment."
+  },
+  "finalState": {
+    "editorReachable": true,
+    "isPlaying": false,
+    "sceneDirty": false,
+    "autoTick": true,
+    "autoTickIntervalMs": 16,
+    "playModeOptions": 3,
+    "playModeOptionsEnabled": false,
+    "externalEditorRestored": true,
+    "testXmlSessionKeyCleared": true,
+    "playModeSmokeLogReadBack": "Pipeline 1.0.0 final smoke: isPlaying=True",
+    "testCreatedAssetFoldersRemovedThroughAssetDatabase": true
+  },
+  "generatedFiles": [
+    "unity-cli-test.slnx was refreshed by Unity project generation; it was already untracked before this task."
+  ],
+  "limitations": [
+    "Unity 6 Scene Preview is version-gated and unavailable on Unity 2022.",
+    "Player builds, IL2CPP and build target switches were not performed.",
+    "Profiler live verification failed as described above."
+  ],
+  "documentationRead": [
+    "commands/scripts.md",
+    "testing.md",
+    "commands/build-and-compilation.md",
+    "commands/editor-lifecycle-and-observability.md",
+    "commands/runtime.md",
+    "commands/profiling-and-memory.md",
+    "commands/package-manager.md"
+  ]
+}

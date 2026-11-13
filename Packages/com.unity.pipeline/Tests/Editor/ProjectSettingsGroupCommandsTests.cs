@@ -65,7 +65,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void GetTimeSettings_ReadsCurrentValues()
         {
-            var response = TimeSettingsCommands.Get();
+            var response = CommandTest.Settings(cmd => TimeSettingsCommands.Get(cmd));
 
             Assert.IsTrue(response.Success);
             Assert.AreEqual("time", response.Group);
@@ -78,10 +78,9 @@ namespace Unity.Pipeline.Tests.Editor
         {
             var before = Time.timeScale;
 
-            var response = TimeSettingsCommands.Set(
-                new TimeSettingsInput { TimeScale = before + 5f },
+            var response = CommandTest.Settings(cmd => TimeSettingsCommands.Set(cmd,                 new TimeSettingsInput { TimeScale = before + 5f },
                 confirm: true,
-                dryRun: true);
+                dryRun: true));
 
             Assert.IsTrue(response.Success);
             Assert.IsTrue(response.DryRun);
@@ -94,10 +93,9 @@ namespace Unity.Pipeline.Tests.Editor
         {
             var before = Time.timeScale;
 
-            var response = TimeSettingsCommands.Set(
-                new TimeSettingsInput { TimeScale = before + 5f },
+            var response = CommandTest.Settings(cmd => TimeSettingsCommands.Set(cmd,                 new TimeSettingsInput { TimeScale = before + 5f },
                 confirm: false,
-                dryRun: false);
+                dryRun: false));
 
             Assert.IsFalse(response.Success);
             Assert.IsFalse(response.Applied);

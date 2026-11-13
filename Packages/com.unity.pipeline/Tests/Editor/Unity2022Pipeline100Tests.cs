@@ -1,0 +1,92 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+using Unity.Pipeline.Commands;
+using Unity.Pipeline.Editor.Commands;
+using Unity.Pipeline.Runtime.Commands;
+
+namespace Unity.Pipeline.Tests.Editor
+{
+    class Unity2022Pipeline100Tests
+    {
+        [Test]
+        public void PackageVersion_ReportsStableRelease()
+        {
+            Assert.AreEqual("1.0.0", PipelinePackageVersion.Current);
+        }
+
+        [Test]
+        public void Eval_ViaClient_ReturnsScalarWithoutLegacyEnvelope()
+        {
+            using var server = new PipelineTestServer();
+            var response = server.Execute("script eval", new { code = "return 42;" });
+            Assert.IsTrue(response.IsSuccess, response.RawResponse);
+            Assert.AreEqual(JTokenType.Integer, response.JsonResponse["result"].Type);
+            Assert.AreEqual(42, response.JsonResponse["result"].Value<int>());
+        }
+
+        [Test]
+        public async Task Eval_DiagnosticsUseLogAndFailedExit()
+        {
+            var captured = await CommandTest.InvokeAsync(cmd => CodeEvalCommand.Eval(cmd, "return DoesNotExist;"));
+            Assert.AreEqual(ExitCode.Failed, captured.Code);
+            Assert.IsNull(captured.Value);
+            StringAssert.Contains("COMPILATION_ERROR", captured.Error);
+            StringAssert.Contains("CS0103", captured.Error);
+        }
+
+        [Test]
+        public async Task Eval_DryRunProducesNoValueOrSideEffect()
+        {
+            var captured = await CommandTest.InvokeAsync(cmd => CodeEvalCommand.Eval(cmd, "throw new Exception();", dryRun: true));
+            Assert.AreEqual(ExitCode.Success, captured.Code);
+            Assert.IsNull(captured.Value);
+        }
+
+        [Test]
+        public void Catalog_DeclaresEffectsWithoutContextParameter()
+        {
+            var commands = CommandRegistry.DiscoverCommands().ToArray();
+            var status = commands.Single(c => c.FullName == "editor status");
+            Assert.AreEqual(CommandEffect.ReadOnly, status.Effect);
+            Assert.IsEmpty(status.Parameters);
+            Assert.AreEqual(CommandEffect.Destructive, commands.Single(c => c.FullName == "script eval").Effect);
+            Assert.AreEqual(CommandEffect.Additive, commands.Single(c => c.FullName == "gameobject create").Effect);
+        }
+
+        [Test]
+        public void Context_ReturnsFailureSeparatelyFromOutput()
+        {
+            var capture = CommandTest.Invoke(cmd => { cmd.Log.Error("expected failure"); return ExitCode.InvalidUsage; });
+            Assert.AreEqual(ExitCode.InvalidUsage, capture.Code);
+            Assert.IsNull(capture.Value);
+            StringAssert.Contains("expected failure", capture.Error);
+        }
+
+        [Test]
+        public void TestStatus_InvalidDetailIsRejected()
+        {
+            var capture = CommandTest.Invoke(cmd => TestCommands.Status(cmd, "invalid"));
+            Assert.AreEqual(ExitCode.InvalidUsage, capture.Code);
+            Assert.IsNull(capture.Value);
+            StringAssert.Contains("detail", capture.Error);
+        }
+
+        [Test]
+        public void ScenePreview_Unity6ApisAreExcludedFromUnity2022()
+        {
+            Assert.IsFalse(AppDomain.CurrentDomain.GetAssemblies().Any(a =>
+                a.GetType("Unity.Pipeline.ScenePreview.ContentArchiveLoader", false) != null));
+            Assert.IsNull(typeof(Unity.Pipeline.Editor.EditorPipelineConfig).Assembly.GetType(
+                "Unity.Pipeline.Editor.Previews.PreviewSceneArtifactImporter", false));
+        }
+
+        [Test]
+        public void RetiredEvalFile_IsAbsent()
+        {
+            Assert.IsFalse(CommandRegistry.DiscoverCommands().Any(c => c.FullName == "script eval_file"));
+        }
+    }
+}

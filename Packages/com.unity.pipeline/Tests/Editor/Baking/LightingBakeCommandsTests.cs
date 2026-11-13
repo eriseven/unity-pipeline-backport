@@ -54,7 +54,7 @@ namespace Unity.Pipeline.Tests.Editor.Baking
         [Test]
         public void GetLightingSettings_ReturnsCoreFields()
         {
-            var settings = LightingBakeCommands.GetSettings();
+            var settings = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Baking.LightingSettingsResult>(cmd => LightingBakeCommands.GetSettings(cmd));
             if (!settings.Available)
             {
                 // No LightingSettings are exposed when no scene is open (e.g. batchmode test
@@ -77,7 +77,7 @@ namespace Unity.Pipeline.Tests.Editor.Baking
         [Test]
         public void SetLightingSettings_DirectionalMode_RoundTrips()
         {
-            var before = LightingBakeCommands.GetSettings();
+            var before = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Baking.LightingSettingsResult>(cmd => LightingBakeCommands.GetSettings(cmd));
             if (!before.Available)
             {
                 Assert.Pass("No active LightingSettings — skipping directionalMode round-trip test.");
@@ -87,25 +87,24 @@ namespace Unity.Pipeline.Tests.Editor.Baking
             var target = before.DirectionalMode == "NonDirectional" ? "Directional" : "NonDirectional";
             try
             {
-                var result = JObject.FromObject(LightingBakeCommands.SetSettings(
-                    new JObject { ["directionalMode"] = target }));
+                var result = JObject.FromObject(CommandTest.Run<global::System.Object>(cmd => LightingBakeCommands.SetSettings(cmd,                     new JObject { ["directionalMode"] = target })));
                 CollectionAssert.Contains(result["applied"].Select(t => t.Value<string>()).ToList(),
                     "directionalMode", "directionalMode should be in applied[]");
 
-                var after = LightingBakeCommands.GetSettings();
+                var after = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Baking.LightingSettingsResult>(cmd => LightingBakeCommands.GetSettings(cmd));
                 Assert.That(after.DirectionalMode, Is.EqualTo("NonDirectional").Or.EqualTo("Directional"),
                     "directionalMode must remain a spec-valid string after set");
             }
             finally
             {
-                LightingBakeCommands.SetSettings(new JObject { ["directionalMode"] = before.DirectionalMode });
+                CommandTest.Run<global::System.Object>(cmd => LightingBakeCommands.SetSettings(cmd, new JObject { ["directionalMode"] = before.DirectionalMode }));
             }
         }
 
         [Test]
         public void SetLightingSettings_RoundTrips_BouncesAndResolution()
         {
-            var before = LightingBakeCommands.GetSettings();
+            var before = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Baking.LightingSettingsResult>(cmd => LightingBakeCommands.GetSettings(cmd));
             var newBounces = before.Bounces == 3 ? 2 : 3;
             var newResolution = before.LightmapResolution >= 40f ? 20f : 50f;
 
@@ -116,9 +115,9 @@ namespace Unity.Pipeline.Tests.Editor.Baking
                     ["bounces"] = newBounces,
                     ["lightmapResolution"] = newResolution
                 };
-                LightingBakeCommands.SetSettings(settings);
+                CommandTest.Run<global::System.Object>(cmd => LightingBakeCommands.SetSettings(cmd, settings));
 
-                var after = LightingBakeCommands.GetSettings();
+                var after = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Baking.LightingSettingsResult>(cmd => LightingBakeCommands.GetSettings(cmd));
                 Assert.AreEqual(newBounces, after.Bounces, "bounces should round-trip");
                 Assert.AreEqual(newResolution, after.LightmapResolution, 0.001f, "lightmapResolution should round-trip");
             }
@@ -126,11 +125,11 @@ namespace Unity.Pipeline.Tests.Editor.Baking
             {
                 // Restore the prior values so the suite leaves no residue in the host project's
                 // lighting settings (the active settings may be a shared scene-default or asset).
-                LightingBakeCommands.SetSettings(new JObject
+                CommandTest.Run<global::System.Object>(cmd => LightingBakeCommands.SetSettings(cmd, new JObject
                 {
                     ["bounces"] = before.Bounces,
                     ["lightmapResolution"] = before.LightmapResolution
-                });
+                }));
             }
         }
 
@@ -142,7 +141,7 @@ namespace Unity.Pipeline.Tests.Editor.Baking
                 ["bounces"] = 2,
                 ["totallyNotARealKey"] = 5
             };
-            var result = JObject.FromObject(LightingBakeCommands.SetSettings(settings));
+            var result = JObject.FromObject(CommandTest.Run<global::System.Object>(cmd => LightingBakeCommands.SetSettings(cmd, settings)));
 
             var applied = result["applied"].Select(t => t.Value<string>()).ToList();
             var unknown = result["unknown"].Select(t => t.Value<string>()).ToList();
@@ -153,25 +152,25 @@ namespace Unity.Pipeline.Tests.Editor.Baking
         [Test]
         public void SetLightingSettings_DryRun_DoesNotChangeAnything()
         {
-            var before = LightingBakeCommands.GetSettings();
+            var before = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Baking.LightingSettingsResult>(cmd => LightingBakeCommands.GetSettings(cmd));
             var changed = before.Bounces == 1 ? 4 : 1;
 
-            LightingBakeCommands.SetSettings(new JObject { ["bounces"] = changed }, dryRun: true);
+            CommandTest.Run<global::System.Object>(cmd => LightingBakeCommands.SetSettings(cmd, new JObject { ["bounces"] = changed }, dryRun: true));
 
-            var after = LightingBakeCommands.GetSettings();
+            var after = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Baking.LightingSettingsResult>(cmd => LightingBakeCommands.GetSettings(cmd));
             Assert.AreEqual(before.Bounces, after.Bounces, "dry_run must not mutate settings");
         }
 
         [Test]
         public void ClearBakedLighting_WithoutConfirm_Throws()
         {
-            Assert.Throws<System.ArgumentException>(() => LightingBakeCommands.ClearBake());
+            Assert.Throws<System.ArgumentException>(() => CommandTest.Run<global::System.Object>(cmd => LightingBakeCommands.ClearBake(cmd)));
         }
 
         [Test]
         public void ClearBakedLighting_DryRun_DoesNotThrow_AndReportsWouldClear()
         {
-            var result = JObject.FromObject(LightingBakeCommands.ClearBake(confirm: true, dryRun: true));
+            var result = JObject.FromObject(CommandTest.Run<global::System.Object>(cmd => LightingBakeCommands.ClearBake(cmd, confirm: true, dryRun: true)));
             Assert.AreEqual("dry_run", result["status"].Value<string>());
             Assert.IsTrue(result["wouldClear"].Value<bool>());
         }
@@ -183,8 +182,9 @@ namespace Unity.Pipeline.Tests.Editor.Baking
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Assert.IsTrue(string.IsNullOrEmpty(SceneManager.GetActiveScene().path), "test precondition: untitled scene");
 
-            var result = JObject.FromObject(LightingBakeCommands.Bake());
-            Assert.AreEqual("no_scene", result["code"].Value<string>());
+            var result = CommandTest.Invoke(cmd => LightingBakeCommands.Bake(cmd));
+            Assert.IsFalse(result.Success);
+            StringAssert.Contains("saved scene", result.Error);
         }
 
         [Test]
@@ -192,7 +192,7 @@ namespace Unity.Pipeline.Tests.Editor.Baking
         {
             // The status reflects either a clean idle or the result of a prior (cancelled/completed)
             // bake from another test; in all cases it must be valid JSON carrying a "status" field.
-            var json = LightingBakeCommands.BakeStatus();
+            var json = CommandTest.Run<global::Newtonsoft.Json.Linq.JToken>(cmd => LightingBakeCommands.BakeStatus(cmd));
             Assert.IsNotNull(json["status"], "lighting_bake_status should always include a 'status' field");
         }
     }

@@ -289,12 +289,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterReloadProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterReloadProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload_file_editor_interpreter should succeed. Error: {response.ErrorDetails}");
 
@@ -342,12 +342,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterRandomProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterRandomProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success, $"reload should succeed. Error: {response.ErrorDetails}");
 
                 var probe = new IlInterpreterRandomProbe();
@@ -386,12 +386,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterEmptyBodyProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterEmptyBodyProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload of an emptied [MethodReload] body should succeed. Error: {response.ErrorDetails}");
 
@@ -430,12 +430,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterPrivateReloadProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterPrivateReloadProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload_file_editor_interpreter should succeed for private field access. Error: {response.ErrorDetails}");
 
@@ -476,12 +476,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterPrivateMethodProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterPrivateMethodProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload_file_editor_interpreter should succeed for a private method call. Error: {response.ErrorDetails}");
 
@@ -528,11 +528,11 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterEnumSwitchProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterEnumSwitchProbe_edit.cs");
             File.WriteAllText(path, editedSource);
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success, $"reload should succeed. Error: {response.ErrorDetails}");
                 var probe = new IlInterpreterEnumSwitchProbe();
                 probe.Compute();
@@ -569,11 +569,11 @@ namespace Unity.Pipeline.Tests.Editor
         public void Compute() { int a = 5; int b = 6; Inner(); result = a + b; }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterReentrancyProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterReentrancyProbe_edit.cs");
             File.WriteAllText(path, editedSource);
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success, $"reload should succeed. Error: {response.ErrorDetails}");
                 var probe = new IlInterpreterReentrancyProbe();
                 probe.Compute();
@@ -612,12 +612,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterNewobjReloadProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterNewobjReloadProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload_file_editor_interpreter should succeed for `new NavMeshPath()`. Error: {response.ErrorDetails}");
 
@@ -672,12 +672,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterNullableProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterNullableProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success, $"reload should succeed. Error: {response.ErrorDetails}");
 
                 var probe = new IlInterpreterNullableProbe();
@@ -721,12 +721,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterLineInfoProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterLineInfoProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success, $"reload should succeed. Error: {response.ErrorDetails}");
 
                 // The dispatch logs the interpreter error and falls back to the original body.
@@ -772,14 +772,14 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterLineInfoProbe_noinfo_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterLineInfoProbe_noinfo_edit.cs");
             File.WriteAllText(path, editedSource);
 
             var previous = MethodReloadCompiler.EmitSourceLineInfo;
             MethodReloadCompiler.EmitSourceLineInfo = false;
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success, $"reload should succeed. Error: {response.ErrorDetails}");
 
                 LogAssert.Expect(LogType.Error, new Regex(
@@ -823,12 +823,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = UnityEditor.FileUtil.GetUniqueTempPathInProject() + ".cs";
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "ExitGui_" + System.Guid.NewGuid().ToString("N") + ".cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success, $"reload should succeed. Error: {response.ErrorDetails}");
 
                 var probe = new IlInterpreterExitGuiProbe();
@@ -887,12 +887,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterNewMethodProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterNewMethodProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload with a live-added helper should succeed. Error: {response.ErrorDetails}");
 
@@ -941,12 +941,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterClickProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterClickProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload wiring a live-added Click method should succeed. Error: {response.ErrorDetails}");
 
@@ -994,12 +994,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterNewTaggedProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterNewTaggedProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload should succeed with the new method skipped, not poison the file. Error: {response.ErrorDetails}");
 
@@ -1041,12 +1041,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterVtArrayProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterVtArrayProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload_file_editor_interpreter should succeed for a host Vector3[] read. Error: {response.ErrorDetails}");
 

@@ -181,12 +181,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "CoroutineReloadProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "CoroutineReloadProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.Reload(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.Reload(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload_file should succeed for a coroutine-only file. Error: {response.ErrorDetails}");
 
@@ -237,7 +237,7 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "CoroutineReloadProbe_mixed_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "CoroutineReloadProbe_mixed_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
@@ -294,12 +294,12 @@ namespace Unity.Pipeline.Tests.Editor
         }
     }
 }";
-            var path = Path.Combine(Application.temporaryCachePath, "IlInterpreterCoroutineProbe_edit.cs");
+            var path = Path.Combine(CommandTest.ReloadSourceRoot, "IlInterpreterCoroutineProbe_edit.cs");
             File.WriteAllText(path, editedSource);
 
             try
             {
-                var response = MethodReloadCommands.ReloadEditor(path);
+                var response = CommandTest.Reload(cmd => MethodReloadCommands.ReloadEditor(cmd, path));
                 Assert.IsTrue(response.Success,
                     $"reload_file_editor_interpreter should succeed for a coroutine. Error: {response.ErrorDetails}");
 

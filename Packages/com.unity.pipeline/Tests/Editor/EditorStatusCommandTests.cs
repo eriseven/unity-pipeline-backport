@@ -15,7 +15,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void GetEditorStatus_ReturnsValidData()
         {
-            var status = EditorStatusCommand.Status();
+            var status = CommandTest.Run<global::Unity.Pipeline.Models.StatusResponse>(cmd => EditorStatusCommand.Status(cmd));
 
             Assert.IsNotNull(status);
             Assert.IsNotEmpty(status.Status, "Should report an overall status");
@@ -27,7 +27,7 @@ namespace Unity.Pipeline.Tests.Editor
         public void GetEditorStatus_NotPlaying_ReportsStopped()
         {
             // This suite runs in EditMode (not play mode).
-            var status = EditorStatusCommand.Status();
+            var status = CommandTest.Run<global::Unity.Pipeline.Models.StatusResponse>(cmd => EditorStatusCommand.Status(cmd));
             Assert.AreEqual("stopped", status.PlayMode);
         }
 

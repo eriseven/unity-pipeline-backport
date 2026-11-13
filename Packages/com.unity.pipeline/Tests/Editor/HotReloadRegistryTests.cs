@@ -41,7 +41,7 @@ namespace Unity.Pipeline.Tests.Editor
             // CRITICAL: First register the target method as reloadable (this was missing!)
             // Create a mock target method that matches the attribute's TargetMethodId
             var targetMethod = typeof(MockTargetClass1).GetMethod("TargetMethod1");
-            var reloadableAttr = new MethodReloadAttribute { Id = "TargetClass1.TargetMethod1" };
+            var reloadableAttr = new MethodReloadAttribute();
             MethodReloadRegistry.RegisterReloadableMethod(targetMethod, reloadableAttr);
 
             // Register the type and method override
@@ -67,11 +67,11 @@ namespace Unity.Pipeline.Tests.Editor
 
             // Register target methods as reloadable first (this was missing!)
             var targetMethod1 = typeof(MockTargetClass1).GetMethod("TargetMethod1");
-            var reloadableAttr1 = new MethodReloadAttribute { Id = "TargetClass1.TargetMethod1" };
+            var reloadableAttr1 = new MethodReloadAttribute();
             MethodReloadRegistry.RegisterReloadableMethod(targetMethod1, reloadableAttr1);
 
             var targetMethod2 = typeof(MockTargetClass2).GetMethod("TargetMethod2");
-            var reloadableAttr2 = new MethodReloadAttribute { Id = "TargetClass2.TargetMethod2" };
+            var reloadableAttr2 = new MethodReloadAttribute();
             MethodReloadRegistry.RegisterReloadableMethod(targetMethod2, reloadableAttr2);
 
             // Register multiple methods
@@ -97,7 +97,7 @@ namespace Unity.Pipeline.Tests.Editor
         {
             // Register target method as reloadable first (this was missing!)
             var targetMethod = typeof(MockTargetClass1).GetMethod("TargetMethod1");
-            var reloadableAttr = new MethodReloadAttribute { Id = "TargetClass1.TargetMethod1" };
+            var reloadableAttr = new MethodReloadAttribute();
             MethodReloadRegistry.RegisterReloadableMethod(targetMethod, reloadableAttr);
 
             // Register something first
@@ -124,7 +124,7 @@ namespace Unity.Pipeline.Tests.Editor
         /// </summary>
         public static class TestRegistryClass
         {
-            [MethodReloadOverrideMethod("TargetClass1.TargetMethod1")]
+            [MethodReloadOverrideMethod("MockTargetClass1.TargetMethod1")]
             public static void TestMethod(MockTargetClass1 instance)
             {
             }
@@ -135,7 +135,7 @@ namespace Unity.Pipeline.Tests.Editor
         /// </summary>
         public static class TestRegistryClass2
         {
-            [MethodReloadOverrideMethod("TargetClass2.TargetMethod2")]
+            [MethodReloadOverrideMethod("MockTargetClass2.TargetMethod2")]
             public static void AnotherTestMethod(MockTargetClass2 instance)
             {
             }
@@ -148,7 +148,7 @@ namespace Unity.Pipeline.Tests.Editor
         {
             public int value = 42;
 
-            [MethodReload(Id = "TargetClass1.TargetMethod1")]
+            [MethodReload]
             public void TargetMethod1()
             {
                 value = 123;
@@ -162,7 +162,7 @@ namespace Unity.Pipeline.Tests.Editor
         {
             public string text = "original";
 
-            [MethodReload(Id = "TargetClass2.TargetMethod2")]
+            [MethodReload]
             public void TargetMethod2()
             {
                 text = "modified";

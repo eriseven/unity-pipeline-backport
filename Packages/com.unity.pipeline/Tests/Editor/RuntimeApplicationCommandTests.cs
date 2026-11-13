@@ -19,8 +19,8 @@ namespace Unity.Pipeline.Tests.Editor
             var original = Application.targetFrameRate;
             try
             {
-                var result = RuntimeApplicationCommand.SetTargetFrameRate(60);
-                Assert.That(result, Does.Contain("60 FPS"));
+                var result = CommandTest.Invoke(cmd => RuntimeApplicationCommand.SetTargetFrameRate(cmd, 60));
+                Assert.That(result.Message, Does.Contain("60 FPS"));
                 Assert.AreEqual(60, Application.targetFrameRate);
             }
             finally { Application.targetFrameRate = original; }
@@ -32,8 +32,8 @@ namespace Unity.Pipeline.Tests.Editor
             var original = Application.targetFrameRate;
             try
             {
-                var result = RuntimeApplicationCommand.SetTargetFrameRate(0);
-                Assert.That(result, Does.Contain("unlimited"));
+                var result = CommandTest.Invoke(cmd => RuntimeApplicationCommand.SetTargetFrameRate(cmd, 0));
+                Assert.That(result.Message, Does.Contain("unlimited"));
                 Assert.AreEqual(0, Application.targetFrameRate);
             }
             finally { Application.targetFrameRate = original; }
@@ -49,8 +49,8 @@ namespace Unity.Pipeline.Tests.Editor
             var original = Time.timeScale;
             try
             {
-                var result = RuntimeApplicationCommand.SetTimeScale(0.5f);
-                Assert.That(result, Does.Contain("0.5"));
+                var result = CommandTest.Invoke(cmd => RuntimeApplicationCommand.SetTimeScale(cmd, 0.5f));
+                Assert.That(result.Message, Does.Contain("0.5"));
                 Assert.AreEqual(0.5f, Time.timeScale, 0.001f);
             }
             finally { Time.timeScale = original; }
@@ -62,8 +62,8 @@ namespace Unity.Pipeline.Tests.Editor
             var original = Time.timeScale;
             try
             {
-                var result = RuntimeApplicationCommand.SetTimeScale(0f);
-                Assert.That(result, Does.Contain("paused"));
+                var result = CommandTest.Invoke(cmd => RuntimeApplicationCommand.SetTimeScale(cmd, 0f));
+                Assert.That(result.Message, Does.Contain("paused"));
                 Assert.AreEqual(0f, Time.timeScale, 0.001f);
             }
             finally { Time.timeScale = original; }
@@ -72,7 +72,9 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void SetTimeScale_Negative_ReturnsError()
         {
-            Assert.AreEqual("Error: Time scale cannot be negative", RuntimeApplicationCommand.SetTimeScale(-1f));
+            var result = CommandTest.Invoke(cmd => RuntimeApplicationCommand.SetTimeScale(cmd, -1f));
+            Assert.IsFalse(result.Success);
+            StringAssert.Contains("cannot be negative", result.Error);
         }
 
         #endregion

@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using System;
 using System.IO;
@@ -51,7 +52,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async System.Threading.Tasks.Task EvaluateCode_SimpleArithmetic_ReturnsResult()
         {
-            var r = await CodeEvalCommand.Eval("return 2 + 2;");
+            var r = await CodeEvalCommand.EvaluateAsync("return 2 + 2;");
             Assert.IsTrue(r.Success, r.Error);
             Assert.AreEqual(4, r.Result);
         }
@@ -59,7 +60,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async System.Threading.Tasks.Task EvaluateCode_StringExpression_ReturnsString()
         {
-            var r = await CodeEvalCommand.Eval("return \"Hello World\";");
+            var r = await CodeEvalCommand.EvaluateAsync("return \"Hello World\";");
             Assert.IsTrue(r.Success, r.Error);
             Assert.AreEqual("Hello World", r.Result);
         }
@@ -67,7 +68,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async System.Threading.Tasks.Task EvaluateCode_UnityApi_ReturnsVersion()
         {
-            var r = await CodeEvalCommand.Eval("return Application.unityVersion;");
+            var r = await CodeEvalCommand.EvaluateAsync("return Application.unityVersion;");
             Assert.IsTrue(r.Success, r.Error);
             Assert.IsInstanceOf<string>(r.Result);
         }
@@ -75,7 +76,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async System.Threading.Tasks.Task EvaluateCode_DebugLog_ReturnsExplicitValue()
         {
-            var r = await CodeEvalCommand.Eval("Debug.Log(\"x\"); return \"logged\";");
+            var r = await CodeEvalCommand.EvaluateAsync("Debug.Log(\"x\"); return \"logged\";");
             Assert.IsTrue(r.Success, r.Error);
             Assert.AreEqual("logged", r.Result);
         }
@@ -83,7 +84,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async System.Threading.Tasks.Task EvaluateCode_EmptyCode_BadRequest()
         {
-            var r = await CodeEvalCommand.Eval("");
+            var r = await CodeEvalCommand.EvaluateAsync("");
             Assert.IsFalse(r.Success);
             Assert.AreEqual("Bad Request", r.Error);
         }
@@ -91,7 +92,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async System.Threading.Tasks.Task EvaluateCode_NullCode_BadRequest()
         {
-            var r = await CodeEvalCommand.Eval(null);
+            var r = await CodeEvalCommand.EvaluateAsync(null);
             Assert.IsFalse(r.Success);
             Assert.AreEqual("Bad Request", r.Error);
         }
@@ -99,7 +100,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async System.Threading.Tasks.Task EvaluateCode_SyntaxError_CompilationFailed()
         {
-            var r = await CodeEvalCommand.Eval("return 2 +;");
+            var r = await CodeEvalCommand.EvaluateAsync("return 2 +;");
             Assert.IsFalse(r.Success);
             Assert.AreEqual("Compilation Failed", r.Error);
             Assert.Greater(r.Diagnostics.Count, 0);
@@ -108,7 +109,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async System.Threading.Tasks.Task EvaluateCode_RuntimeException_Fails()
         {
-            var r = await CodeEvalCommand.Eval("throw new System.Exception(\"boom\");");
+            var r = await CodeEvalCommand.EvaluateAsync("throw new System.Exception(\"boom\");");
             Assert.IsFalse(r.Success);
             Assert.IsNotNull(r.ErrorDetails);
         }
@@ -123,28 +124,29 @@ namespace Unity.Pipeline.Tests.Editor
         }
 
         [Test]
-        public async System.Threading.Tasks.Task EvaluateCode_LongTimeout_IsAccepted()
+        public void EvaluateCode_LongTimeout_IsAccepted()
         {
-            // Cap raised to 24h (CLI-335): 40s is legal now; beyond the cap still rejects.
-            var r = await CodeEvalCommand.Eval("return 1;", timeoutInSeconds: 86400.001);
-            Assert.IsTrue(r.Success, r.Error);
+            // Timeout validation belongs to the executor, not EvaluateAsync's compiler helper.
+            using var server = new PipelineTestServer();
+            var r = server.Execute("script eval", new { code = "return 1;", timeout = 86400.001 });
+            Assert.IsTrue(r.IsSuccess, r.RawResponse);
+            Assert.AreEqual(1, r.JsonResponse["result"].Value<int>());
         }
 
         [Test]
-        public async System.Threading.Tasks.Task EvaluateCode_LongRunningTimeoutRequest_ShouldNotBeRejectedOutright()
+        public void EvaluateCode_LongRunningTimeoutRequest_ShouldNotBeRejectedOutright()
         {
-            // Repro for the reported bug (a legitimately slow eval needed a timeout above 30s):
-            // EvaluateSource's hardcoded ceiling rejects any `timeout` above 30000ms outright,
-            // before even attempting compilation, so a caller can't even ask for more time
-            // regardless of whether their code would actually need it.
-            var r = await CodeEvalCommand.Eval("return 1;", timeoutInSeconds: 35.0);
-            Assert.IsTrue(r.Success, $"Expected a timeout request above 30000ms to be accepted, got: {r.Error} / {r.ErrorDetails}");
+            // The old 30-second ceiling must not reject an explicit longer command budget.
+            using var server = new PipelineTestServer();
+            var r = server.Execute("script eval", new { code = "return 1;", timeout = 35.0 });
+            Assert.IsTrue(r.IsSuccess, r.RawResponse);
+            Assert.AreEqual(1, r.JsonResponse["result"].Value<int>());
         }
 
         [Test]
         public async System.Threading.Tasks.Task EvaluateCode_RecordsExecutionTime()
         {
-            var r = await CodeEvalCommand.Eval("return 42;", timeoutInSeconds: 5.0);
+            var r = await CodeEvalCommand.EvaluateAsync("return 42;");
             Assert.IsTrue(r.Success, r.Error);
             Assert.Greater(r.ExecutionTimeMs, 0);
         }
@@ -153,7 +155,7 @@ namespace Unity.Pipeline.Tests.Editor
         public async System.Threading.Tasks.Task EvaluateCode_Success_PopulatesEnvelopeMetadata()
         {
             var before = System.DateTime.UtcNow;
-            var r = await CodeEvalCommand.Eval("return 42;");
+            var r = await CodeEvalCommand.EvaluateAsync("return 42;");
             Assert.IsTrue(r.Success, r.Error);
             Assert.AreEqual("script eval", r.Command);
             Assert.AreNotEqual(default(System.DateTime), r.ExecutedAt, "executedAt must be a real timestamp");
@@ -164,7 +166,7 @@ namespace Unity.Pipeline.Tests.Editor
         public async System.Threading.Tasks.Task EvaluateCode_Failure_PopulatesEnvelopeMetadata()
         {
             var before = System.DateTime.UtcNow;
-            var r = await CodeEvalCommand.Eval("return 2 +;");
+            var r = await CodeEvalCommand.EvaluateAsync("return 2 +;");
             Assert.IsFalse(r.Success);
             Assert.AreEqual("script eval", r.Command);
             Assert.AreNotEqual(default(System.DateTime), r.ExecutedAt, "executedAt must be a real timestamp");
@@ -184,7 +186,7 @@ namespace Unity.Pipeline.Tests.Editor
             System.IO.File.WriteAllText(path, "return 2 + 2;");
             try
             {
-                var r = await CodeEvalCommand.EvalFile(path);
+                var r = await CodeEvalCommand.EvaluateAsync(file: path);
                 Assert.IsTrue(r.Success, r.Error);
                 Assert.AreEqual(4, r.Result);
             }
@@ -200,7 +202,7 @@ namespace Unity.Pipeline.Tests.Editor
             var path = System.IO.Path.Combine(
                 System.IO.Path.GetTempPath(),
                 "eval_missing_" + System.Guid.NewGuid().ToString("N") + ".cs");
-            var r = await CodeEvalCommand.EvalFile(path);
+            var r = await CodeEvalCommand.EvaluateAsync(file: path);
             Assert.IsFalse(r.Success);
             Assert.AreEqual("Bad Request", r.Error);
         }
@@ -214,7 +216,7 @@ namespace Unity.Pipeline.Tests.Editor
             System.IO.File.WriteAllText(path, "return 2 + 2;");
             try
             {
-                var r = await CodeEvalCommand.EvalFile(path);
+                var r = await CodeEvalCommand.EvaluateAsync(file: path);
                 Assert.IsFalse(r.Success);
                 Assert.AreEqual("Bad Request", r.Error);
             }
@@ -233,7 +235,7 @@ namespace Unity.Pipeline.Tests.Editor
             System.IO.File.WriteAllText(path, "   ");
             try
             {
-                var r = await CodeEvalCommand.EvalFile(path);
+                var r = await CodeEvalCommand.EvaluateAsync(file: path);
                 Assert.IsFalse(r.Success);
                 Assert.AreEqual("Bad Request", r.Error);
             }
@@ -246,7 +248,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async System.Threading.Tasks.Task EvaluateFile_NullFile_BadRequest()
         {
-            var r = await CodeEvalCommand.EvalFile(null);
+            var r = await CodeEvalCommand.EvaluateAsync(file: null);
             Assert.IsFalse(r.Success);
             Assert.AreEqual("Bad Request", r.Error);
         }
@@ -264,10 +266,7 @@ namespace Unity.Pipeline.Tests.Editor
                 var response = server.Execute("script eval", new { code = "return Application.platform.ToString();", timeout = 5 });
                 Assert.IsTrue(response.IsSuccess, response.Error);
 
-                var r = response.GetTypedResponse<EvalResponse>();
-                Assert.IsNotNull(r, "Should deserialize an EvalResponse");
-                Assert.IsTrue(r.Success, r.Error);
-                Assert.IsInstanceOf<string>(r.Result);
+                Assert.AreEqual(JTokenType.String, response.JsonResponse["result"].Type);
             }
         }
 
@@ -278,10 +277,8 @@ namespace Unity.Pipeline.Tests.Editor
             {
                 var response = server.Execute("script eval", new { code = "return 2 +;", timeout = 5 });
 
-                var r = response.GetTypedResponse<EvalResponse>();
-                Assert.IsNotNull(r, "Should deserialize an EvalResponse");
-                Assert.IsFalse(r.Success);
-                Assert.AreEqual("Compilation Failed", r.Error);
+                Assert.IsFalse(response.IsSuccess);
+                StringAssert.Contains("COMPILATION_ERROR", response.RawResponse);
             }
         }
 
@@ -321,13 +318,10 @@ namespace Unity.Pipeline.Tests.Editor
             {
                 using (var server = new PipelineTestServer())
                 {
-                    var response = server.Execute("script eval_file", new { file = path, timeout = 5 });
+                    var response = server.Execute("script eval", new { file = path, timeout = 5 });
                     Assert.IsTrue(response.IsSuccess, response.Error);
 
-                    var r = response.GetTypedResponse<EvalResponse>();
-                    Assert.IsNotNull(r, "Should deserialize an EvalResponse");
-                    Assert.IsTrue(r.Success, r.Error);
-                    Assert.AreEqual(42, r.Result);
+                    Assert.AreEqual(42, response.JsonResponse["result"].Value<int>());
                 }
             }
             finally

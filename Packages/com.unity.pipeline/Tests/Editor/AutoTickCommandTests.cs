@@ -30,7 +30,7 @@ namespace Unity.Pipeline.Tests.Editor
         {
             // persist:false so this only restores the live in-memory state, not SessionState -
             // the persisted baseline (or lack thereof) is restored/erased separately below.
-            AutoTickCommand.SetAutoTick(m_PrevEnabled, (int)m_PrevIntervalMs, persist: false);
+            CommandTest.Run<global::System.Object>(cmd => AutoTickCommand.SetAutoTick(cmd, m_PrevEnabled, (int)m_PrevIntervalMs, persist: false));
 
             if (m_HadPersisted)
                 AutoTickCommand.SetPersistedSessionForTests(m_PrevPersistedEnabled, m_PrevPersistedIntervalMs);
@@ -43,7 +43,7 @@ namespace Unity.Pipeline.Tests.Editor
         [TestCase(false, 40)]
         public void RestoreFromSession_AfterSimulatedReload_RestoresExactPriorState(bool enable, int intervalMs)
         {
-            AutoTickCommand.SetAutoTick(enable, intervalMs);
+            CommandTest.Run<global::System.Object>(cmd => AutoTickCommand.SetAutoTick(cmd, enable, intervalMs));
 
             // A domain reload clears the statics (and the update-loop subscription with them) but
             // leaves the SessionState copy this call just wrote intact.
@@ -84,11 +84,11 @@ namespace Unity.Pipeline.Tests.Editor
         public void SetAutoTick_WithPersistFalse_RevertsToPriorPersistedBaselineAfterSimulatedReload()
         {
             // Establish a persisted baseline, as if the user had configured a normal auto-tick rate.
-            AutoTickCommand.SetAutoTick(true, 200);
+            CommandTest.Run<global::System.Object>(cmd => AutoTickCommand.SetAutoTick(cmd, true, 200));
 
             // A temporary, expensive override (interval_ms=0 pegs a CPU core) that must not overwrite
             // the baseline above.
-            AutoTickCommand.SetAutoTick(true, 0, persist: false);
+            CommandTest.Run<global::System.Object>(cmd => AutoTickCommand.SetAutoTick(cmd, true, 0, persist: false));
             Assert.AreEqual(0, AutoTickCommand.CurrentIntervalMs, "The temporary override should still apply immediately.");
 
             AutoTickCommand.ResetForTests();
@@ -101,7 +101,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void SetAutoTick_WithPersistFalse_NoPriorBaseline_DoesNotSurviveSimulatedReload()
         {
-            AutoTickCommand.SetAutoTick(true, 0, persist: false);
+            CommandTest.Run<global::System.Object>(cmd => AutoTickCommand.SetAutoTick(cmd, true, 0, persist: false));
             Assert.IsTrue(AutoTickCommand.IsEnabled);
 
             AutoTickCommand.ResetForTests();

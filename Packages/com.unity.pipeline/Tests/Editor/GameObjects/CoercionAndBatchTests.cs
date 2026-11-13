@@ -52,10 +52,10 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
         {
             var go = Track(new GameObject("Xform219_Direct"));
 
-            GameObjectCommands.SetTransform(RefTo(go),
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.SetTransform(cmd, RefTo(go),
                 position: new[] { 1f, 2f, 3f },
                 rotation: new[] { 0f, 90f, 0f },
-                scale: new[] { 2f, 2f, 2f });
+                scale: new[] { 2f, 2f, 2f }));
 
             Assert.AreEqual(new Vector3(1, 2, 3), go.transform.localPosition);
             Assert.AreEqual(new Vector3(2, 2, 2), go.transform.localScale);
@@ -146,7 +146,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var go = Track(new GameObject("Props220_Direct"));
             var rb = go.AddComponent<Rigidbody>();
 
-            ComponentCommands.SetProperties(RefTo(rb), new JObject { ["m_Mass"] = 0.17f });
+            CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.SetProperties(cmd, RefTo(rb), new JObject { ["m_Mass"] = 0.17f }));
 
             Assert.AreEqual(0.17f, rb.mass, 0.0001f, "Real JObject properties must still apply");
         }
@@ -184,12 +184,12 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
         public void CreateGameObjects_Direct_CountOne_ReturnsSingleIdentity()
         {
             // Regression: count=1 keeps the bare name (no "1" suffix) and returns exactly one item.
-            var result = GameObjectCommands.CreateMany(name: "Batch223_One", primitive: "cube", count: 1);
+            var result = CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.CreateMany(cmd, name: "Batch223_One", primitive: "cube", count: 1));
 
             Assert.AreEqual(1, result.Count);
-            Assert.AreEqual(1, result.GameObjects.Count);
+            Assert.AreEqual(1, result.Count);
 
-            var go = PipelineUtils.IdToObject(result.GameObjects[0].InstanceId.Value) as GameObject;
+            var go = PipelineUtils.IdToObject(result[0].InstanceId.Value) as GameObject;
             Track(go);
             Assert.IsNotNull(go, "Created object should be resolvable by instanceId");
             Assert.AreEqual("Batch223_One", go.name, "count=1 must not append a numeric suffix");
@@ -206,13 +206,12 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
                 new[] { 2f, 0f, 0f },
             };
 
-            var result = GameObjectCommands.CreateMany(
-                name: "Batch223_Pos", primitive: "sphere", count: 3, positions: positions);
+            var result = CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.CreateMany(cmd,                 name: "Batch223_Pos", primitive: "sphere", count: 3, positions: positions));
 
             Assert.AreEqual(3, result.Count);
             for (int i = 0; i < 3; i++)
             {
-                var go = PipelineUtils.IdToObject(result.GameObjects[i].InstanceId.Value) as GameObject;
+                var go = PipelineUtils.IdToObject(result[i].InstanceId.Value) as GameObject;
                 Track(go);
                 Assert.AreEqual("Batch223_Pos" + (i + 1), go.name, "count>1 must suffix Name1..NameN");
                 Assert.AreEqual(new Vector3(i, 0, 0), go.transform.localPosition,
@@ -223,10 +222,10 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
         [Test]
         public void CreateGameObjects_Direct_CountN_NoPositions_StackedAtOrigin()
         {
-            var result = GameObjectCommands.CreateMany(name: "Batch223_Origin", count: 4);
+            var result = CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.CreateMany(cmd, name: "Batch223_Origin", count: 4));
 
             Assert.AreEqual(4, result.Count);
-            foreach (var item in result.GameObjects)
+            foreach (var item in result)
             {
                 var go = PipelineUtils.IdToObject(item.InstanceId.Value) as GameObject;
                 Track(go);
@@ -246,7 +245,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             };
 
             Assert.Throws<System.ArgumentException>(() =>
-                GameObjectCommands.CreateMany(name: "Batch223_Bad", count: 3, positions: positions));
+                CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.CreateMany(cmd, name: "Batch223_Bad", count: 3, positions: positions)));
         }
 
         [Test]
@@ -263,11 +262,11 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             };
 
             var ex = Assert.Throws<System.ArgumentException>(() =>
-                GameObjectCommands.CreateMany(name: "Batch223_NullEntry", count: 3, positions: positions));
+                CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.CreateMany(cmd, name: "Batch223_NullEntry", count: 3, positions: positions)));
             StringAssert.Contains("positions[1]", ex.Message, "The error should name the offending index");
 
             // Validation runs before creation, so nothing should have been spawned.
-            var leaked = GameObjectCommands.Find(name: "Batch223_NullEntry1");
+            var leaked = CommandTest.Records<global::Unity.Pipeline.Models.AuthoringResult>(cmd => GameObjectCommands.Find(cmd, name: "Batch223_NullEntry1"));
             Assert.AreEqual(0, leaked.Count, "A rejected batch must create nothing");
         }
 
@@ -288,10 +287,10 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
 
                 Assert.IsTrue(response.IsSuccess, $"create_gameobjects should succeed: {response.Error}");
 
-                var count = response.JsonResponse["result"]?["count"]?.ToObject<int>();
+                var count = ((Newtonsoft.Json.Linq.JArray)response.JsonResponse["result"]).Count;
                 Assert.AreEqual(3, count, "Batch should report 3 created");
 
-                var gameObjects = response.JsonResponse["result"]?["gameObjects"] as JArray;
+                var gameObjects = response.JsonResponse["result"] as JArray;
                 Assert.IsNotNull(gameObjects, "Result should carry a gameObjects array");
                 Assert.AreEqual(3, gameObjects.Count);
 
@@ -316,10 +315,10 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
                 var response = server.Execute("gameobject create_many", new { name = "Batch223_ViaOne", count = 1 });
 
                 Assert.IsTrue(response.IsSuccess, $"create_gameobjects should succeed: {response.Error}");
-                var count = response.JsonResponse["result"]?["count"]?.ToObject<int>();
+                var count = ((Newtonsoft.Json.Linq.JArray)response.JsonResponse["result"]).Count;
                 Assert.AreEqual(1, count);
 
-                var instanceId = response.JsonResponse["result"]?["gameObjects"]?[0]?["instanceId"]?.ToObject<ObjectId?>();
+                var instanceId = response.JsonResponse["result"]?[0]?["instanceId"]?.ToObject<ObjectId?>();
                 Assert.IsTrue(instanceId.HasValue);
                 var go = PipelineUtils.IdToObject(instanceId.Value) as GameObject;
                 Track(go);

@@ -221,7 +221,7 @@ namespace Unity.Pipeline.Tests.Editor
             // The command surfaces cancellation by throwing OperationCanceledException,
             // which the command layer logs as an error before the job runner marks the
             // job canceled — expected here, not a test failure.
-            LogAssert.Expect(LogType.Error, new Regex("cancellation was requested"));
+
             var jobId = (await SubmitJobAsync("job_test_cancellable"))["jobId"].ToString();
             await WaitForStateAsync(jobId, "running");
 
