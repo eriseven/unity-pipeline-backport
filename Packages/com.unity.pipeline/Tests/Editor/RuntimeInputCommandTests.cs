@@ -1,5 +1,6 @@
 #if ENABLE_INPUT_SYSTEM
 using NUnit.Framework;
+using Unity.Pipeline.Commands;
 using Unity.Pipeline.Runtime.Commands;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -19,7 +20,7 @@ namespace Unity.Pipeline.Tests.Editor
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
 
-            var result = RuntimeInputCommand.SimulateKey("A", "down");
+            var result = CommandTest.Invoke(cmd => RuntimeInputCommand.SimulateKey(cmd, "A", "down"));
 
             Assert.IsTrue(result.Success, result.Error);
             Assert.IsTrue(keyboard.aKey.isPressed, "key should be held after a 'down' action");
@@ -30,10 +31,11 @@ namespace Unity.Pipeline.Tests.Editor
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
 
-            RuntimeInputCommand.SimulateKey("A", "down");
+            var down = CommandTest.Invoke(cmd => RuntimeInputCommand.SimulateKey(cmd, "A", "down"));
+            Assert.IsTrue(down.Success, down.Error);
             Assert.IsTrue(keyboard.aKey.isPressed);
 
-            var result = RuntimeInputCommand.SimulateKey("A", "up");
+            var result = CommandTest.Invoke(cmd => RuntimeInputCommand.SimulateKey(cmd, "A", "up"));
 
             Assert.IsTrue(result.Success, result.Error);
             Assert.IsFalse(keyboard.aKey.isPressed, "key should be released after an 'up' action");
@@ -44,20 +46,20 @@ namespace Unity.Pipeline.Tests.Editor
         {
             InputSystem.AddDevice<Keyboard>();
 
-            var result = RuntimeInputCommand.SimulateKey("NotARealKey", "down");
+            var result = CommandTest.Invoke(cmd => RuntimeInputCommand.SimulateKey(cmd, "NotARealKey", "down"));
 
-            Assert.IsFalse(result.Success);
-            Assert.IsNotNull(result.Error);
+            Assert.AreEqual(ExitCode.InvalidUsage, result.Code);
+            StringAssert.Contains("Unknown key", result.Error);
         }
 
         [Test]
         public void SimulateKey_NoKeyboard_Fails()
         {
             // No keyboard device added in this isolated fixture state.
-            var result = RuntimeInputCommand.SimulateKey("A", "down");
+            var result = CommandTest.Invoke(cmd => RuntimeInputCommand.SimulateKey(cmd, "A", "down"));
 
-            Assert.IsFalse(result.Success);
-            Assert.IsNotNull(result.Error);
+            Assert.AreEqual(ExitCode.Failed, result.Code);
+            StringAssert.Contains("No keyboard device", result.Error);
         }
 
         [Test]
@@ -65,7 +67,7 @@ namespace Unity.Pipeline.Tests.Editor
         {
             var mouse = InputSystem.AddDevice<Mouse>();
 
-            var result = RuntimeInputCommand.SimulatePointer(123f, 456f, "move");
+            var result = CommandTest.Invoke(cmd => RuntimeInputCommand.SimulatePointer(cmd, 123f, 456f, "move"));
 
             Assert.IsTrue(result.Success, result.Error);
             var pos = mouse.position.ReadValue();
@@ -78,7 +80,7 @@ namespace Unity.Pipeline.Tests.Editor
         {
             var mouse = InputSystem.AddDevice<Mouse>();
 
-            var result = RuntimeInputCommand.SimulatePointer(10f, 20f, "down", "left");
+            var result = CommandTest.Invoke(cmd => RuntimeInputCommand.SimulatePointer(cmd, 10f, 20f, "down", "left"));
 
             Assert.IsTrue(result.Success, result.Error);
             Assert.IsTrue(mouse.leftButton.isPressed, "left button should be held after a 'down' action");
