@@ -1,5 +1,7 @@
 using NUnit.Framework;
 using Unity.Pipeline.Editor.Commands;
+using UnityEditor;
+using System;
 
 namespace Unity.Pipeline.Tests.Editor
 {
@@ -36,6 +38,112 @@ namespace Unity.Pipeline.Tests.Editor
                 AutoTickCommand.SetPersistedSessionForTests(m_PrevPersistedEnabled, m_PrevPersistedIntervalMs);
             else
                 AutoTickCommand.EraseSessionForTests();
+        }
+
+        [TestCase(false, false, false, false)]
+        [TestCase(false, false, true, false)]
+        [TestCase(false, true, false, true)]
+        [TestCase(false, true, true, false)]
+        [TestCase(true, false, false, true)]
+        [TestCase(true, false, true, true)]
+        [TestCase(true, true, false, true)]
+        [TestCase(true, true, true, true)]
+        public void DelayCalls_NativeOwnershipMatchesFocusAndPlayState(bool focused, bool playing, bool paused, bool nativeOwns)
+        {
+            Assert.AreEqual(nativeOwns, AutoTickCommand.IsEditorActive(focused, playing, paused));
+        }
+
+        // Synchronous tests isolate only the global callback list while exercising Unity's real
+        // Internal_CallDelayFunctions. Restore other callers' work even when an assertion fails.
+        private void WithIsolatedDelayCalls(Action<Action<long>> test)
+        {
+            var original = EditorApplication.delayCall;
+            EditorApplication.delayCall = null;
+            long now = 1000;
+            try
+            {
+                CommandTest.Run<object>(cmd => AutoTickCommand.SetAutoTick(cmd, false, persist: false));
+                CommandTest.Run<object>(cmd => AutoTickCommand.SetAutoTick(cmd, true, persist: false));
+                AutoTickCommand.SetDelayCallClockForTests(() => now);
+                AutoTickCommand.ExpireDelayCallFlushTimerForTests();
+                test(value => now = value);
+            }
+            finally
+            {
+                EditorApplication.delayCall = original;
+                AutoTickCommand.SetDelayCallClockForTests(null);
+                AutoTickCommand.ExpireDelayCallFlushTimerForTests();
+            }
+        }
+
+        [Test]
+        public void BackgroundDelayCalls_ExecuteOnceAndRespect150Milliseconds()
+        {
+            WithIsolatedDelayCalls(setTime =>
+            {
+                var calls = 0;
+                EditorApplication.delayCall += () => calls++;
+                AutoTickCommand.Pump(false);
+                Assert.AreEqual(1, calls, "Unity 2022 must bind and execute the real delayCall API.");
+                AutoTickCommand.Pump(false);
+                Assert.AreEqual(1, calls, "A consumed callback must not run twice.");
+                EditorApplication.delayCall += () => calls++;
+                setTime(1149);
+                AutoTickCommand.Pump(false);
+                Assert.AreEqual(1, calls);
+                setTime(1150);
+                AutoTickCommand.Pump(false);
+                Assert.AreEqual(2, calls);
+            });
+        }
+
+        [Test]
+        public void BackgroundDelayCalls_NestedCallbackWaitsForNextFlush()
+        {
+            WithIsolatedDelayCalls(setTime =>
+            {
+                var calls = 0;
+                EditorApplication.delayCall += () =>
+                {
+                    calls++;
+                    EditorApplication.delayCall += () => calls++;
+                };
+                AutoTickCommand.Pump(false);
+                Assert.AreEqual(1, calls);
+                setTime(1150);
+                AutoTickCommand.Pump(false);
+                Assert.AreEqual(2, calls);
+            });
+        }
+
+        [Test]
+        public void ForegroundDelayCalls_RemainQueuedForNativeTick()
+        {
+            WithIsolatedDelayCalls(setTime =>
+            {
+                var calls = 0;
+                EditorApplication.delayCall += () => calls++;
+                AutoTickCommand.Pump(true);
+                Assert.AreEqual(0, calls);
+                AutoTickCommand.Pump(false);
+                Assert.AreEqual(1, calls);
+            });
+        }
+
+        [Test]
+        public void DisabledAutoTick_DoesNotConsumeDelayedWork()
+        {
+            WithIsolatedDelayCalls(setTime =>
+            {
+                var calls = 0;
+                EditorApplication.delayCall += () => calls++;
+                CommandTest.Run<object>(cmd => AutoTickCommand.SetAutoTick(cmd, false, persist: false));
+                AutoTickCommand.Pump(false);
+                Assert.AreEqual(0, calls);
+                CommandTest.Run<object>(cmd => AutoTickCommand.SetAutoTick(cmd, true, persist: false));
+                AutoTickCommand.Pump(false);
+                Assert.AreEqual(1, calls);
+            });
         }
 
         [TestCase(true, 5)]

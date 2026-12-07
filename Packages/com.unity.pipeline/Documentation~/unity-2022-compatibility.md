@@ -1,7 +1,38 @@
 # Unity 2022.3.62f3 compatibility notes
 
-This embedded port is synchronized with official Unity Pipeline **1.0.0** and retains
+This embedded port is synchronized with official Unity Pipeline **1.0.1** and retains
 Unity **2022.3** as its minimum version. The Unity Editor itself was not upgraded.
+
+## 1.0.1 upstream synchronization — 2026-12-07
+
+Synchronized with the official 2026-11-19 release (UUM-161354), tarball SHA-1
+`c0af79690db1fdbc7076658c338a320f40a3b41d`, revision
+`512189c9769c868ce266139406f42112088a2673`. `AutoTickCommand.cs` matches upstream:
+auto-tick flushes pending `EditorApplication.delayCall` callbacks through Unity's internal
+`Internal_CallDelayFunctions` at a 150 ms cadence when Unity does not handle them natively.
+Foreground and unpaused Play Mode leave callback processing to Unity. Missing internal APIs
+produce a warning without disabling the existing tick mechanism.
+
+Keep the Unity 2022 manifest/dependencies, Roslyn compiler, existing compatibility adaptations
+and all script GUIDs. Official changelog, lifecycle documentation and signatures are synchronized.
+The stable-version regression expectation is updated to 1.0.1. The skills subtree is unchanged.
+
+Validation on Unity 2022.3.62f3: compilation passed, auto-tick **19/19** (12 new cases),
+stable API **9/9**, eval **23/23**, and PlayMode **15/15**. Auto-tick tests invoke the real
+Unity delay-call dispatcher with a controlled clock and background-state input, checking
+one-shot consumption, nested callbacks, throttling, disable/re-enable, and native ownership.
+Existing global callbacks and auto-tick settings are restored after each test.
+
+An additional live callback check completed, but Unity reported itself active throughout:
+window automation did not reliably establish minimization/background focus, so that check is
+not proof of real minimized-window behavior. The deterministic background-branch tests passed.
+The earlier Profiler recording limitation has not been retested or declared fixed by this patch.
+No full EditMode-suite rerun or Player build was performed for this single-file implementation change.
+
+Final Console errors are zero; Play Mode is stopped and the scene is clean. Auto-tick remains
+at its original enabled/16 ms setting. All 260 skills files, 571 existing package metadata files,
+and snapshotted project settings/manifest/lock files retain their pre-upgrade hashes.
+Detailed evidence is in [validation-1.0.1.json](validation-1.0.1.json).
 
 ## 1.0.0 upstream synchronization — 2026-11-13
 

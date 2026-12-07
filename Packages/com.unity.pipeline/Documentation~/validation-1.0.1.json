@@ -1,0 +1,138 @@
+{
+  "date": "2026-12-07",
+  "unity": "2022.3.62f3",
+  "pipeline": "1.0.1",
+  "mergeBase": "1.0.0",
+  "restorePointCommit": "1884b86",
+  "upstreamTarballSha1": "c0af79690db1fdbc7076658c338a320f40a3b41d",
+  "upstreamRevision": "512189c9769c868ce266139406f42112088a2673",
+  "tests": {
+    "autotick": {
+      "total": 19,
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "reportSha256": "0ce9978a6ac2f287ed9f258984b61e131eae9807afa1d090ba9833e30f10e984",
+      "cases": [
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.BackgroundDelayCalls_ExecuteOnceAndRespect150Milliseconds",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.BackgroundDelayCalls_NestedCallbackWaitsForNextFlush",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.DelayCalls_NativeOwnershipMatchesFocusAndPlayState(False,False,False,False)",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.DelayCalls_NativeOwnershipMatchesFocusAndPlayState(False,False,True,False)",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.DelayCalls_NativeOwnershipMatchesFocusAndPlayState(False,True,False,True)",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.DelayCalls_NativeOwnershipMatchesFocusAndPlayState(False,True,True,False)",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.DelayCalls_NativeOwnershipMatchesFocusAndPlayState(True,False,False,True)",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.DelayCalls_NativeOwnershipMatchesFocusAndPlayState(True,False,True,True)",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.DelayCalls_NativeOwnershipMatchesFocusAndPlayState(True,True,False,True)",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.DelayCalls_NativeOwnershipMatchesFocusAndPlayState(True,True,True,True)",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.DisabledAutoTick_DoesNotConsumeDelayedWork",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.ForegroundDelayCalls_RemainQueuedForNativeTick",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.RestoreFromSession_AfterSimulatedReload_RestoresExactPriorState(True,5)",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.RestoreFromSession_AfterSimulatedReload_RestoresExactPriorState(True,250)",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.RestoreFromSession_AfterSimulatedReload_RestoresExactPriorState(False,40)",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.RestoreFromSession_NoPriorExplicitCallThisSession_AppliesDefault(True)",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.RestoreFromSession_NoPriorExplicitCallThisSession_AppliesDefault(False)",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.SetAutoTick_WithPersistFalse_NoPriorBaseline_DoesNotSurviveSimulatedReload",
+        "Unity.Pipeline.Tests.Editor.AutoTickCommandTests.SetAutoTick_WithPersistFalse_RevertsToPriorPersistedBaselineAfterSimulatedReload"
+      ]
+    },
+    "stable-api": {
+      "total": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "reportSha256": "88660e013039e4bb71d8de6a6df6e6eb2ca8260a9821a005dbf047e770dc41d2",
+      "cases": [
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.Catalog_DeclaresEffectsWithoutContextParameter",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.Context_ReturnsFailureSeparatelyFromOutput",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.Eval_DiagnosticsUseLogAndFailedExit",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.Eval_DryRunProducesNoValueOrSideEffect",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.Eval_ViaClient_ReturnsScalarWithoutLegacyEnvelope",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.PackageVersion_ReportsStableRelease",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.RetiredEvalFile_IsAbsent",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.ScenePreview_Unity6ApisAreExcludedFromUnity2022",
+        "Unity.Pipeline.Tests.Editor.Unity2022Pipeline100Tests.TestStatus_InvalidDetailIsRejected"
+      ]
+    },
+    "eval": {
+      "total": 23,
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "reportSha256": "3f813e17d3208e0dae85e4927fd0f3f2825631ef9d85ec4ca75cad14e9c09bf0",
+      "cases": [
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.Eval_ViaClient_RequestedTimeoutBelowDispatcherDefault_TimesOutEarly",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.Eval_ViaClient_ReturnsResult",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.Eval_ViaClient_SyntaxError_CompilationFailed",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvalFile_ViaClient_ReturnsResult",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_DebugLog_ReturnsExplicitValue",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_EmptyCode_BadRequest",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_Failure_PopulatesEnvelopeMetadata",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_LongRunningTimeoutRequest_ShouldNotBeRejectedOutright",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_LongTimeout_IsAccepted",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_NullCode_BadRequest",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_RecordsExecutionTime",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_RuntimeException_Fails",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_SimpleArithmetic_ReturnsResult",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_StringExpression_ReturnsString",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_Success_PopulatesEnvelopeMetadata",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_SyntaxError_CompilationFailed",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_UnityApi_ReturnsVersion",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateCode_ZeroTimeout_BadRequest",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateFile_EmptyFile_BadRequest",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateFile_FileNotFound_BadRequest",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateFile_FromFile_ReturnsResult",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateFile_NonCsFile_BadRequest",
+        "Unity.Pipeline.Tests.Editor.CodeEvalCommandTests.EvaluateFile_NullFile_BadRequest"
+      ]
+    },
+    "playmode": {
+      "total": 15,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "nativeXmlSha256": "5626b40a319c7befc3b2f265b5312b4cd5c9633fc24a5f85b401a58974e7bde2"
+    }
+  },
+  "finalConsole": {
+    "sampledUtc": "2026-12-07T10:17:18.528801Z",
+    "ageMs": 146,
+    "compilationFailed": false,
+    "compiling": false,
+    "consoleErrors": 0,
+    "consoleWarnings": 0,
+    "consoleLogs": 3,
+    "seeded": true
+  },
+  "liveDelayCall": {
+    "completed": true,
+    "activeBefore": true,
+    "activeAtCallback": true,
+    "elapsedMs": 0
+  },
+  "limitations": [
+    "Actual minimized/background window verification was inconclusive: live probe reported activeBefore and activeAtCallback true. Deterministic tests cover the background branch using the real Unity dispatcher.",
+    "Profiler recording and analysis were not retested; the previously recorded limitation remains open.",
+    "Full EditMode suite and Player/IL2CPP builds were not rerun for this patch."
+  ],
+  "preservation": {
+    "skillsFiles": 260,
+    "existingMetaFiles": 571,
+    "changedSnapshottedFiles": [],
+    "newMetadataFiles": 0
+  },
+  "finalEditor": {
+    "isPlaying": false,
+    "paused": false,
+    "sceneDirty": false,
+    "autoTick": true,
+    "intervalMs": 16,
+    "testReportSessionKeyCleared": true
+  },
+  "docsRead": [
+    "commands/scripts.md",
+    "commands/build-and-compilation.md",
+    "commands/editor-lifecycle-and-observability.md",
+    "commands/runtime.md",
+    "testing.md"
+  ]
+}
