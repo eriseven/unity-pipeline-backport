@@ -731,9 +731,8 @@ namespace Unity.Pipeline.Tests.Editor
 
                 // The dispatch logs the interpreter error and falls back to the original body.
                 LogAssert.Expect(LogType.Error, new Regex(
-                    @"MethodReload: Error invoking override for 'IlInterpreterLineInfoProbe\.Compute':.*" +
+                    @"Method reload could not invoke the override for 'IlInterpreterLineInfoProbe\.Compute', so the original body ran:.*" +
                     @"NullReferenceException.* at line 13 \(IlInterpreterLineInfoProbe_edit\.cs\)"));
-                LogAssert.Expect(LogType.Error, new Regex("MethodReload: Stack trace:"));
 
                 var probe = new IlInterpreterLineInfoProbe();
                 probe.Compute();
@@ -783,9 +782,8 @@ namespace Unity.Pipeline.Tests.Editor
                 Assert.IsTrue(response.Success, $"reload should succeed. Error: {response.ErrorDetails}");
 
                 LogAssert.Expect(LogType.Error, new Regex(
-                    @"MethodReload: Error invoking override for 'IlInterpreterLineInfoProbe\.Compute':.*" +
+                    @"Method reload could not invoke the override for 'IlInterpreterLineInfoProbe\.Compute', so the original body ran:.*" +
                     @"NullReferenceException.* at IL\+0x"));
-                LogAssert.Expect(LogType.Error, new Regex("MethodReload: Stack trace:"));
 
                 var probe = new IlInterpreterLineInfoProbe();
                 probe.Compute();

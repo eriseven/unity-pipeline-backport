@@ -192,21 +192,13 @@ public static class TestClass
         }
 
         [Test]
-        public void GetMetadataReferences_WithAdditionalPrefixes_IncludesSpecifiedAssemblies()
+        public void GetMetadataReferences_IncludesLoadedProjectAndPackageAssemblies()
         {
-            // Arrange
-            var additionalPrefixes = new[] { "Microsoft.CodeAnalysis", "Newtonsoft.Json" };
-
-            // Act
-            var references = RoslynCompilationService.GetMetadataReferences(additionalPrefixes);
-
-            // Assert
-            Assert.IsNotNull(references, "Should return references list");
-            Assert.Greater(references.Count, 0, "Should have references");
-
-            // Should include additional prefixes if those assemblies are loaded
-            var hasCodeAnalysis = references.Any(r => r.Display?.Contains("Microsoft.CodeAnalysis") == true);
-            var hasNewtonsoft = references.Any(r => r.Display?.Contains("Newtonsoft.Json") == true);
+            var references = RoslynCompilationService.GetMetadataReferences();
+            foreach (var assembly in new[] { typeof(RoslynCompilationService).Assembly,
+                                               typeof(Newtonsoft.Json.JsonConvert).Assembly,
+                                               typeof(RoslynCompilationServiceTests).Assembly })
+                Assert.IsTrue(references.Any(r => r.Display == assembly.Location), assembly.FullName);
         }
 
         [Test]

@@ -101,7 +101,7 @@ public class CoDemo : MonoBehaviour
                 bodies, "CoDemo", new Dictionary<string, MethodSignatureInfo>(), coroutineSource);
 
             StringAssert.Contains("[MethodReloadOverrideMethod(\"CoDemo.Run\")]", output);
-            StringAssert.Contains("public static IEnumerator Run(CoDemo instance", output);
+            StringAssert.Contains("internal static IEnumerator Run(CoDemo instance", output);
             StringAssert.Contains("yield return null", output);
             StringAssert.Contains("instance.step", output);
         }

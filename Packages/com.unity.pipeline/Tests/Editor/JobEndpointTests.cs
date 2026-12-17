@@ -1,5 +1,4 @@
 using System;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
@@ -8,7 +7,6 @@ using Unity.Pipeline;
 using Unity.Pipeline.Commands;
 using Unity.Pipeline.Editor;
 using UnityEngine;
-using UnityEngine.TestTools;
 #if UNITY_6000_5_OR_NEWER
 using Unity.Scripting.LifecycleManagement;
 #endif
@@ -340,8 +338,6 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public async Task DetachedJob_UnconvertibleParameter_KeepsParameterValidationCategory()
         {
-            LogAssert.Expect(LogType.Error,
-                new Regex("^ExecuteCommandByName: Parameter conversion failed: Parameter 'tail'"));
             // The job path must classify an unconvertible argument the same way the synchronous
             // /api/exec path does; RunJobDetached's generic catch would say "Command Execution
             // Failed" instead. See the ArgumentException arm there.

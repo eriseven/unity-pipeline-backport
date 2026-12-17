@@ -14,7 +14,7 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void PackageVersion_ReportsStableRelease()
         {
-            Assert.AreEqual("1.0.1", PipelinePackageVersion.Current);
+            Assert.AreEqual("1.1.0", PipelinePackageVersion.Current);
         }
 
         [Test]

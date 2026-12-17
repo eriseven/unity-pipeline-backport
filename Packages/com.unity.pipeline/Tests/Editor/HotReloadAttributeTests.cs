@@ -88,7 +88,7 @@ public static class CompiledMethodReloadClass
         {
             // Verify that Unity.Pipeline assemblies are included in metadata references
 
-            var references = RoslynCompilationService.GetMetadataReferences(new[] { "Unity.Pipeline" });
+            var references = RoslynCompilationService.GetMetadataReferences();
 
             var pipelineReferences = references.Where(r => r.Display?.Contains("Unity.Pipeline") == true).ToList();
 

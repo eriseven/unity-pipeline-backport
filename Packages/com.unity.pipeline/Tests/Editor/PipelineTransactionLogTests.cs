@@ -7,7 +7,7 @@ using Unity.Pipeline.Editor;
 namespace Unity.Pipeline.Tests.Editor
 {
     /// <summary>
-    /// Tests for <see cref="PipelineTransactionLog"/>: the JSON-array transaction log and its
+    /// Tests for <see cref="PipelineTransactionLog"/>: the JSON Lines command log and its
     /// session rotation. Exercises the directory-parameterized seams against an isolated temp
     /// directory so the real project Logs folder and the global SessionState gate are untouched.
     /// </summary>
@@ -36,97 +36,75 @@ namespace Unity.Pipeline.Tests.Editor
         }
 
         [Test]
-        public void Append_WritesJsonArray_WithRequestResponseTimeFields()
+        public void Append_WritesTimestampedCommandAndOmitsUnsetFields()
         {
-            PipelineTransactionLog.Append(m_LogsDir, "{\"command\":\"ping\"}", "{\"success\":true}");
-
-            var array = JArray.Parse(File.ReadAllText(LogPath));
-            Assert.AreEqual(1, array.Count, "Log should contain exactly one entry");
-
-            var entry = (JObject)array[0];
-            Assert.IsTrue(entry.ContainsKey("request"), "Entry must have a 'request' field");
-            Assert.IsTrue(entry.ContainsKey("response"), "Entry must have a 'response' field");
-            Assert.IsTrue(entry.ContainsKey("time"), "Entry must have a 'time' field");
-
-            // time must be a parseable ISO-8601 timestamp. Use InvariantCulture so the assertion
-            // is not sensitive to the host machine's locale (DateTime.Parse is culture-aware by
-            // default and fails on some Mono versions when the "o" format string contains 'Z').
-            Assert.DoesNotThrow(() => DateTime.Parse((string)entry["time"],
-                System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.RoundtripKind));
+            var entry = new CommandLogEntry { Command = "ping", Success = true };
+            PipelineTransactionLog.Append(m_LogsDir, entry);
+            var line = JObject.Parse(File.ReadAllText(LogPath));
+            Assert.AreEqual("ping", (string)line["command"]);
+            Assert.IsTrue((bool)line["success"]);
+            Assert.IsNull(line["error"]);
+            Assert.AreEqual(JTokenType.Date, line["time"].Type);
         }
 
         [Test]
-        public void Append_StoresRequestResponseAsEmbeddedJson()
+        public void Append_StoresParametersAsEmbeddedJson()
         {
-            const string request = "{\"command\":\"eval\",\"parameters\":{\"code\":\"return 1;\"}}";
-            const string response = "{\"success\":true,\"result\":1}";
-
-            PipelineTransactionLog.Append(m_LogsDir, request, response);
-
-            var entry = (JObject)JArray.Parse(File.ReadAllText(LogPath))[0];
-
-            // The raw JSON is embedded as real JSON objects, not stringified blobs.
-            Assert.AreEqual(JTokenType.Object, entry["request"].Type);
-            Assert.AreEqual(JTokenType.Object, entry["response"].Type);
-            Assert.IsTrue(JToken.DeepEquals(JToken.Parse(request), entry["request"]));
-            Assert.IsTrue(JToken.DeepEquals(JToken.Parse(response), entry["response"]));
+            var parameters = new JObject { ["mode"] = "editor" };
+            PipelineTransactionLog.Append(m_LogsDir, new CommandLogEntry { Parameters = parameters });
+            Assert.IsTrue(JToken.DeepEquals(parameters, JObject.Parse(File.ReadAllText(LogPath))["parameters"]));
         }
 
         [Test]
-        public void Append_NonJsonPayload_FallsBackToString_KeepsFileValid()
+        public void Append_MultilineOutputStaysOnOneLine()
         {
-            PipelineTransactionLog.Append(m_LogsDir, "not json", "{\"ok\":true}");
+            const string output = "first\nsecond";
+            PipelineTransactionLog.Append(m_LogsDir, new CommandLogEntry { Output = output });
+            var lines = File.ReadAllLines(LogPath);
+            Assert.AreEqual(1, lines.Length);
+            Assert.AreEqual(output, (string)JObject.Parse(lines[0])["output"]);
+        }
 
-            // File must remain a valid JSON array; the non-JSON request degrades to a string value.
-            var entry = (JObject)JArray.Parse(File.ReadAllText(LogPath))[0];
-            Assert.AreEqual(JTokenType.String, entry["request"].Type);
-            Assert.AreEqual("not json", (string)entry["request"]);
-            Assert.AreEqual(JTokenType.Object, entry["response"].Type);
+        [Test]
+        public void Append_RotatesLegacyArrayBeforeFirstEntry()
+        {
+            File.WriteAllText(LogPath, "[{}]");
+            PipelineTransactionLog.Append(m_LogsDir, new CommandLogEntry { Command = "ping" });
+            Assert.AreEqual("[{}]", File.ReadAllText(OldLogPath));
+            Assert.AreEqual("ping", (string)JObject.Parse(File.ReadAllText(LogPath))["command"]);
         }
 
         [Test]
         public void Append_Accumulates_PreservingOrder()
         {
-            PipelineTransactionLog.Append(m_LogsDir, "{\"n\":1}", "{\"r\":1}");
-            PipelineTransactionLog.Append(m_LogsDir, "{\"n\":2}", "{\"r\":2}");
-            PipelineTransactionLog.Append(m_LogsDir, "{\"n\":3}", "{\"r\":3}");
-
-            var array = JArray.Parse(File.ReadAllText(LogPath));
-            Assert.AreEqual(3, array.Count);
-            Assert.AreEqual(1, (int)array[0]["request"]["n"]);
-            Assert.AreEqual(2, (int)array[1]["request"]["n"]);
-            Assert.AreEqual(3, (int)array[2]["request"]["n"]);
+            for (int i = 1; i <= 3; i++)
+                PipelineTransactionLog.Append(m_LogsDir, new CommandLogEntry { CommandId = i });
+            var lines = File.ReadAllLines(LogPath);
+            Assert.AreEqual(3, lines.Length);
+            for (int i = 0; i < lines.Length; i++)
+                Assert.AreEqual(i + 1, (int)JObject.Parse(lines[i])["commandId"]);
         }
 
         [Test]
         public void Rotate_ExistingLog_MovedToOldLog_AndFreshStart()
         {
-            PipelineTransactionLog.Append(m_LogsDir, "{\"n\":1}", "{\"r\":1}");
-            Assert.IsTrue(File.Exists(LogPath));
-
+            PipelineTransactionLog.Append(m_LogsDir, new CommandLogEntry { CommandId = 1 });
             PipelineTransactionLog.Rotate(m_LogsDir);
-
-            Assert.IsFalse(File.Exists(LogPath), "Active log should be moved away (fresh start)");
-            Assert.IsTrue(File.Exists(OldLogPath), "Previous log should be backed up to pipeline_old.log");
-            Assert.AreEqual(1, JArray.Parse(File.ReadAllText(OldLogPath)).Count);
+            Assert.IsFalse(File.Exists(LogPath));
+            Assert.AreEqual(1, (int)JObject.Parse(File.ReadAllText(OldLogPath))["commandId"]);
         }
 
         [Test]
         public void Rotate_ReplacesPreviousOldLog()
         {
-            // First session: one entry, then rotate -> pipeline_old.log holds it.
-            PipelineTransactionLog.Append(m_LogsDir, "{\"session\":\"A\"}", "{}");
+            PipelineTransactionLog.Append(m_LogsDir, new CommandLogEntry { Command = "A" });
             PipelineTransactionLog.Rotate(m_LogsDir);
-
-            // Second session: two entries, then rotate -> pipeline_old.log is replaced by these.
-            PipelineTransactionLog.Append(m_LogsDir, "{\"session\":\"B\"}", "{}");
-            PipelineTransactionLog.Append(m_LogsDir, "{\"session\":\"B\"}", "{}");
+            PipelineTransactionLog.Append(m_LogsDir, new CommandLogEntry { Command = "B" });
+            PipelineTransactionLog.Append(m_LogsDir, new CommandLogEntry { Command = "B" });
             PipelineTransactionLog.Rotate(m_LogsDir);
-
-            var oldArray = JArray.Parse(File.ReadAllText(OldLogPath));
-            Assert.AreEqual(2, oldArray.Count, "Old log should be replaced by the most recent session");
-            Assert.AreEqual("B", (string)oldArray[0]["request"]["session"]);
+            var lines = File.ReadAllLines(OldLogPath);
+            Assert.AreEqual(2, lines.Length);
+            Assert.AreEqual("B", (string)JObject.Parse(lines[0])["command"]);
         }
 
         [Test]

@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-17",
+  "unity": "2022.3.62f3",
+  "pipeline": "1.1.0",
+  "unityCli": "1.3.0",
+  "mergeBase": "1.0.1",
+  "restorePointCommit": "da526aa",
+  "upstreamTarballSha1": "5d81101b72287fa047ebad31da47575e02b92568",
+  "upstreamRevision": "ebe5da6f85f22046543c35a34b0517428ecfc743",
+  "compilationFailed": false,
+  "finalConsoleErrors": 0,
+  "finalConsoleWarnings": 2,
+  "reports": {
+    "editmode": {
+      "total": 1133,
+      "passed": 1131,
+      "failed": 0,
+      "skipped": 2,
+      "inconclusive": 0,
+      "endTimeUtc": "2026-12-17 12:10:10Z",
+      "nativeXmlSha256": "7a7b9e98a9b29071868dd701329df96a52ead01063cb798fce029f67bc9b3091",
+      "nonPassingCases": [
+        {
+          "name": "Unity.Pipeline.Tests.Editor.E2E.AgentAuthoringE2ETests.FullAuthoringLoop_CreatesAssetsSceneAndPrefab_AndSerializedReferenceReadsBack",
+          "result": "Skipped",
+          "message": "CLI-196 blocked on CLI-191..195: authoring commands not yet implemented"
+        },
+        {
+          "name": "Unity.Pipeline.Tests.Editor.ServerAuthTests.Request_WithOriginHeader_Returns403",
+          "result": "Skipped",
+          "message": "6.0 Issues"
+        }
+      ]
+    },
+    "playmode": {
+      "total": 15,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "endTimeUtc": "2026-12-17 12:11:05Z",
+      "nativeXmlSha256": "c96c913c18387ca40924014420625d3ec438c37c2641f199bd9e9b1cc4f8b1b2",
+      "nonPassingCases": []
+    }
+  },
+  "filter": "Unity.Pipeline",
+  "includeExplicit": false,
+  "verifiedCommands": [
+    "script recompile",
+    "script recompile_status --id",
+    "test run",
+    "test status --id",
+    "asset refresh",
+    "editor save_project",
+    "editor skill_info",
+    "scene get_hierarchy --depth 1 --include-components true",
+    "diagnostics profiler_record_status"
+  ],
+  "preservation": {
+    "projectSkillsFiles": 260,
+    "projectSettingsFiles": 22,
+    "unchangedManifestAndLock": true,
+    "movedScriptsWithOriginalGuid": [
+      "CommandNotFoundException.cs",
+      "ArgProblem.cs"
+    ]
+  },
+  "finalEditor": {
+    "isPlaying": false,
+    "sceneDirty": false,
+    "autoTick": true,
+    "intervalMs": 16,
+    "testReportSessionKeyCleared": true
+  },
+  "limitations": [
+    "Profiler stall handling and temporary auto-tick tested without starting a native capture.",
+    "No Player builds, IL2CPP run or optional glTFast export.",
+    "Poll the returned operation ID on CLI 1.3.0."
+  ]
+}

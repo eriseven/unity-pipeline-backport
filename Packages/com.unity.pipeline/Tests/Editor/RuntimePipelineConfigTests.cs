@@ -116,7 +116,7 @@ namespace Unity.Pipeline.Tests.Editor
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllText(path, "{ not valid json");
 
-            LogAssert.Expect(LogType.Warning, new Regex("Pipeline: could not read runtime settings.*"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"\[Pipeline\] could not read runtime settings.*"));
             var loaded = RuntimePipelineConfig.Load();
 
             Assert.IsNull(loaded);

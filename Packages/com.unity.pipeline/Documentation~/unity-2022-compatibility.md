@@ -1,7 +1,46 @@
 # Unity 2022.3.62f3 compatibility notes
 
-This embedded port is synchronized with official Unity Pipeline **1.0.1** and retains
+This embedded port is synchronized with official Unity Pipeline **1.1.0** and retains
 Unity **2022.3** as its minimum version. The Unity Editor itself was not upgraded.
+
+## 1.1.0 upstream synchronization — 2026-12-17
+
+Merged the [Unity 1.1.0 release](https://download.packages.unity.com/com.unity.pipeline/-/com.unity.pipeline-1.1.0.tgz)
+against official 1.0.1. The release tarball SHA-1 is
+`5d81101b72287fa047ebad31da47575e02b92568` and the upstream revision is
+`ebe5da6f85f22046543c35a34b0517428ecfc743`. The upstream signatures describe the
+original distribution. The embedded port includes local compatibility changes.
+
+- Retain Test Framework 1.4.6, AI Navigation 1.1.7, Roslyn 3.11, the analytics adapter,
+  Console fallback, material aliases and TestRunner cancellation handling. Roslyn compiler
+  plugins now exclude IL2CPP players through Unity's plugin import settings.
+- Keep the Unity 6 Scene Preview guards. Terrain editing requires 7000.0.0a12 or newer.
+  The new GLB importer is conditional on glTFast 6 or newer. The package includes its own
+  upstream skill. Installing or updating the project's separate skills subtree is independent.
+- Project settings setters leave unsaved changes. Use `editor save_project` to write all
+  dirty assets and settings. Save scenes separately. Build and test automation must handle
+  unsaved scenes and Prefab Mode before starting a run.
+- Auto-tick defaults to off. Test runs and Profiler recordings can temporarily keep the
+  Editor ticking. Command logs now contain one JSON object per line. The old local
+  eval telemetry store, report command and their dedicated tests have been retired.
+- Unity CLI 1.3.0 rejects the generic `--wait` flag on `script recompile`. Use the operation
+  ID returned by the command with `script recompile_status --id <id>`. For async tests,
+  use `test status --id <id>` after domain reload.
+
+### Validation on Unity 2022.3.62f3
+
+The non-explicit Unity.Pipeline selection passed with **1,131 EditMode passes, 2 inherited
+skips and 15 PlayMode passes**. Verified command-log migration, scene overwrite and unsaved
+scene guards, recompile IDs, background ticking and analytics coverage. The live Editor
+loaded 1.1.0 and finished with zero Console errors. Two existing compiler warnings come
+from the enum switch probe and the intentionally unrelated reload attribute fixture.
+Play Mode stopped with the scene clean and auto-tick enabled at 16 ms.
+
+The Profiler tests exercise the frame stall deadline and restoration of auto-tick. A native
+capture was not started because stopping it previously hung this Editor. The Unity 2022
+native recording limitation remains unverified. No Player build, IL2CPP run or optional GLB
+export was performed. The project settings, manifest, lock file and 260 project skill files
+match their pre-upgrade hashes. See [validation-1.1.0.json](validation-1.1.0.json).
 
 ## 1.0.1 upstream synchronization — 2026-12-07
 

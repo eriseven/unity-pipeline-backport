@@ -189,7 +189,7 @@ namespace Unity.Pipeline.Editor.Console
             catch (Exception ex)
             {
                 s_Disabled = true;
-                Debug.LogWarning($"[Pipeline] Cannot read the Editor console store; console entries logged before capture started will not be reported: {ex.Message}");
+                PipelineLog.Warning($"Cannot read the Editor console store; console entries logged before capture started will not be reported: {ex.Message}");
                 return false;
             }
             finally
@@ -238,7 +238,7 @@ namespace Unity.Pipeline.Editor.Console
             }
             catch (Exception ex)
             {
-                Debug.LogWarning($"[Pipeline] Failed to restore Editor console filtering state: {ex.Message}");
+                PipelineLog.Warning($"Failed to restore Editor console filtering state: {ex.Message}");
             }
         }
     }

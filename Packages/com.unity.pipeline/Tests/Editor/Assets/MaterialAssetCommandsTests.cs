@@ -1,10 +1,8 @@
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Unity.Pipeline.Editor.Authoring;
 using Unity.Pipeline.Editor.Commands.Assets;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.TestTools;
 
 namespace Unity.Pipeline.Tests.Editor.Assets
 {
@@ -165,14 +163,11 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         {
             using (var server = new PipelineTestServer())
             {
-                // The server logs the failure as a Unity [Error]; expect it so the test does not fail on
-                // the unexpected log. Matches the message thrown by ResolveShader ("Shader '...' not found.").
-                LogAssert.Expect(LogType.Error, new Regex("not found"));
-
                 var path = Root + "/ViaClient/Broken.mat";
                 var response = server.Execute("asset create", new { path, type = "Material", shader = "No/Such/Shader__CLI221" });
 
                 Assert.IsFalse(response.IsSuccess, "An unknown shader should fail over the wire");
+                StringAssert.Contains("not found", response.RawResponse);
                 Assert.IsNull(AssetDatabase.LoadMainAssetAtPath(path), "No asset should be written on a shader failure");
             }
         }

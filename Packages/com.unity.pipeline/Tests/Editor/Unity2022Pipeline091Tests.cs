@@ -94,14 +94,17 @@ namespace Unity.Pipeline.Tests.Editor
         }
 
         [Test]
-        public void CompilerPlugins_UseSameBuildGatesAsRuntimeAssembly()
+        public void CompilerPlugins_RespectRuntimeBuildGatesAndExcludeRoslynOnIl2Cpp()
         {
             const string root = "Packages/com.unity.pipeline/Runtime/";
             var constraints = JObject.Parse(File.ReadAllText(root + "Unity.Pipeline.asmdef"))["defineConstraints"].Values<string>().ToArray();
             foreach (var file in Directory.GetFiles(root + "Plugins/CodeAnalysis", "*.dll"))
             {
                 var importer = (PluginImporter)AssetImporter.GetAtPath(file.Replace('\\', '/'));
-                CollectionAssert.AreEquivalent(constraints, importer.DefineConstraints, file);
+                var expected = Path.GetFileName(file).StartsWith("Microsoft.CodeAnalysis")
+                    ? constraints.Concat(new[] { "UNITY_EDITOR || !ENABLE_IL2CPP" }).ToArray()
+                    : constraints;
+                CollectionAssert.AreEquivalent(expected, importer.DefineConstraints, file);
             }
         }
 
@@ -109,8 +112,6 @@ namespace Unity.Pipeline.Tests.Editor
         public void ObsoleteCommand_ReturnsMigrationGuidance()
         {
             using var server = new PipelineTestServer();
-            UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error,
-                new System.Text.RegularExpressions.Regex("ExecuteCommandByName: No command named 'get_scene_hierarchy'"));
             var response = server.Execute("get_scene_hierarchy");
             Assert.IsFalse(response.IsSuccess);
             StringAssert.Contains("scene", response.RawResponse);

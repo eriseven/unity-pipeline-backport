@@ -34,6 +34,9 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         [SetUp]
         public void SetUp()
         {
+            // The Test Runner may leave a dirty, untitled scratch scene between tests.
+            // Start each round trip with a clean test scene.
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // ViaClient tests need discovery wired up for the isolated test server.
             CommandRegistry.SetDiscovery(new TypeCacheCommandDiscovery());
         }
@@ -88,6 +91,30 @@ namespace Unity.Pipeline.Tests.Editor.Scenes
         }
 
         #region Direct
+
+        [Test]
+        public void CreateScene_RefusesToCloseDirtySceneByDefault()
+        {
+            var scene = SceneManager.GetActiveScene();
+            EditorSceneManager.MarkSceneDirty(scene);
+            var refusal = CommandTest.Invoke(cmd => SceneCommands.Create(cmd, ScenePath));
+            Assert.IsFalse(refusal.Success);
+            StringAssert.Contains("--discard", refusal.Error);
+            Assert.AreEqual(scene, SceneManager.GetActiveScene());
+            Assert.IsTrue(scene.isDirty);
+            Assert.IsFalse(System.IO.File.Exists(ScenePath));
+        }
+
+        [Test]
+        public void CreateScene_OverwriteRequiresConfirmation()
+        {
+            CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SceneCommands.Create(cmd, ScenePath));
+            var refusal = CommandTest.Invoke(cmd => SceneCommands.Create(cmd, ScenePath));
+            Assert.AreEqual(ExitCode.InvalidUsage, refusal.Code);
+            StringAssert.Contains("confirm", refusal.Error);
+            var preview = CommandTest.Invoke(cmd => SceneCommands.Create(cmd, ScenePath, dryRun: true));
+            Assert.IsTrue(preview.Success);
+        }
 
         [Test]
         public void CreateScene_CreatesAssetAndReturnsIdentity()

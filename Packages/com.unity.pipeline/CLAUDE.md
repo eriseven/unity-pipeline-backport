@@ -1,6 +1,6 @@
 # com.unity.pipeline — Unity 2022 port
 
-This embedded package tracks upstream 0.8.0-exp.1. Read
+This embedded package tracks upstream 1.1.0. Read
 `Documentation~/unity-2022-compatibility.md` for retained compatibility changes and validation.
 
 ## Layout

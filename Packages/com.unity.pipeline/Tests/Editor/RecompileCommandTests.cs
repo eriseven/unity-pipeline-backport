@@ -46,7 +46,8 @@ namespace Unity.Pipeline.Tests.Editor
 
             var status = commands.FirstOrDefault(c => c.FullName == "script recompile_status");
             Assert.IsNotNull(status, "Should discover recompile_status");
-            Assert.AreEqual(0, status.Parameters.Count, "recompile_status takes no parameters");
+            Assert.AreEqual("id", status.Parameters.Single().Name);
+            Assert.IsFalse(status.Parameters.Single().Required);
         }
 
         [Test]

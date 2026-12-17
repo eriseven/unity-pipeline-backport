@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Unity.Pipeline.Editor.Commands;
 using UnityEditor;
+using Unity.Pipeline.Editor.Commands.Profiling;
 using System;
 
 namespace Unity.Pipeline.Tests.Editor
@@ -21,6 +22,7 @@ namespace Unity.Pipeline.Tests.Editor
         [SetUp]
         public void SetUp()
         {
+            AutoTickCommand.SetTestRunInProgressForTests(() => false);
             m_PrevEnabled = AutoTickCommand.IsEnabled;
             m_PrevIntervalMs = AutoTickCommand.CurrentIntervalMs;
             m_HadPersisted = AutoTickCommand.TryGetPersistedSessionForTests(out m_PrevPersistedEnabled, out m_PrevPersistedIntervalMs);
@@ -30,6 +32,7 @@ namespace Unity.Pipeline.Tests.Editor
         [TearDown]
         public void TearDown()
         {
+            AutoTickCommand.SetTestRunInProgressForTests(null);
             // persist:false so this only restores the live in-memory state, not SessionState -
             // the persisted baseline (or lack thereof) is restored/erased separately below.
             CommandTest.Run<global::System.Object>(cmd => AutoTickCommand.SetAutoTick(cmd, m_PrevEnabled, (int)m_PrevIntervalMs, persist: false));
@@ -146,6 +149,38 @@ namespace Unity.Pipeline.Tests.Editor
             });
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void RecordingAutoTick_RestoresPreviousChoice(bool alreadyOn)
+        {
+            Assert.IsTrue(AutoTickCommand.Set(alreadyOn, 42, false, out _));
+            var recording = RecordingAutoTick.Acquire();
+            try
+            {
+                Assert.IsTrue(AutoTickCommand.IsEnabled);
+                Assert.AreEqual(alreadyOn ? 42 : AutoTickCommand.DefaultIntervalMs, AutoTickCommand.CurrentIntervalMs);
+                Assert.IsFalse(AutoTickCommand.TryGetPersistedSessionForTests(out _, out _));
+            }
+            finally
+            {
+                recording.Restore();
+            }
+            Assert.AreEqual(alreadyOn, AutoTickCommand.IsEnabled);
+        }
+
+        [Test]
+        public void Recording_OnlyNewFramesResetStallDeadline()
+        {
+            var arrival = new FrameArrival(10, 0);
+            arrival.Observe(10, 20);
+            Assert.IsTrue(arrival.IsStalled(30, 30));
+            Assert.IsFalse(arrival.IsStalled(30, 0));
+            arrival.Observe(11, 31);
+            arrival.Observe(10, 50);
+            Assert.IsFalse(arrival.IsStalled(60, 30));
+            Assert.IsTrue(arrival.IsStalled(61, 30));
+        }
+
         [TestCase(true, 5)]
         [TestCase(true, 250)]
         [TestCase(false, 40)]
@@ -157,9 +192,7 @@ namespace Unity.Pipeline.Tests.Editor
             // leaves the SessionState copy this call just wrote intact.
             AutoTickCommand.ResetForTests();
 
-            // Pass the opposite of the persisted value as the default, so a passing assertion proves
-            // the persisted state won, not the default falling through by coincidence.
-            AutoTickCommand.RestoreFromSession(defaultEnabled: !enable);
+            AutoTickCommand.RestoreFromSession();
 
             Assert.AreEqual(enable, AutoTickCommand.IsEnabled,
                 "Restore must bring back the exact enabled state set via SetAutoTick, not the startup default.");
@@ -170,22 +203,27 @@ namespace Unity.Pipeline.Tests.Editor
             }
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void RestoreFromSession_NoPriorExplicitCallThisSession_AppliesDefault(bool defaultEnabled)
+        [Test]
+        public void RestoreFromSession_NoPersistedChoice_DefaultsToOff()
         {
-            // SetUp already erased SessionState and this simulates a reload on top of that, so there
-            // is no persisted choice for RestoreFromSession to find.
             AutoTickCommand.ResetForTests();
+            AutoTickCommand.RestoreFromSession();
+            Assert.IsFalse(AutoTickCommand.IsEnabled);
+            Assert.IsFalse(AutoTickCommand.IsTicking);
+        }
 
-            AutoTickCommand.RestoreFromSession(defaultEnabled);
-
-            Assert.AreEqual(defaultEnabled, AutoTickCommand.IsEnabled);
-            if (defaultEnabled)
-            {
-                Assert.AreEqual(AutoTickCommand.DefaultIntervalMs, AutoTickCommand.CurrentIntervalMs,
-                    "With no explicit prior choice, restoring 'enabled' must use the default interval.");
-            }
+        [Test]
+        public void TestRun_KeepsTickingWithoutEnablingAutoTick()
+        {
+            AutoTickCommand.ResetForTests();
+            AutoTickCommand.SetTestRunInProgressForTests(() => true);
+            AutoTickCommand.KeepTickingForTestRun();
+            Assert.IsTrue(AutoTickCommand.IsTicking);
+            Assert.IsFalse(AutoTickCommand.IsEnabled);
+            Assert.AreEqual(AutoTickCommand.DefaultIntervalMs, AutoTickCommand.EffectiveIntervalMs);
+            AutoTickCommand.SetTestRunInProgressForTests(() => false);
+            AutoTickCommand.Pump(true);
+            Assert.IsFalse(AutoTickCommand.IsTicking);
         }
 
         [Test]
@@ -200,7 +238,7 @@ namespace Unity.Pipeline.Tests.Editor
             Assert.AreEqual(0, AutoTickCommand.CurrentIntervalMs, "The temporary override should still apply immediately.");
 
             AutoTickCommand.ResetForTests();
-            AutoTickCommand.RestoreFromSession(defaultEnabled: false);
+            AutoTickCommand.RestoreFromSession();
 
             Assert.AreEqual(200, AutoTickCommand.CurrentIntervalMs,
                 "persist:false must not clobber the previously persisted baseline.");
@@ -213,7 +251,7 @@ namespace Unity.Pipeline.Tests.Editor
             Assert.IsTrue(AutoTickCommand.IsEnabled);
 
             AutoTickCommand.ResetForTests();
-            AutoTickCommand.RestoreFromSession(defaultEnabled: false);
+            AutoTickCommand.RestoreFromSession();
 
             Assert.IsFalse(AutoTickCommand.IsEnabled,
                 "With no persisted baseline, a session-only (persist:false) call must not survive a reload.");

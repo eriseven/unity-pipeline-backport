@@ -47,7 +47,7 @@ namespace Unity.Pipeline.Tests.Editor
             var result = CommandTest.Invoke(cmd => RuntimeLogCommand.Write(cmd, "default msg", "bogus"));
             Assert.IsTrue(result.Success);
             Assert.AreEqual("info", (string)Newtonsoft.Json.Linq.JObject.FromObject(result.Value)["level"]);
-            LogAssert.Expect(LogType.Warning, new Regex(".*Unknown log level.*"));
+            StringAssert.Contains("Unknown log level", result.Message);
             LogAssert.Expect(LogType.Log, new Regex(".*default msg.*"));
         }
 

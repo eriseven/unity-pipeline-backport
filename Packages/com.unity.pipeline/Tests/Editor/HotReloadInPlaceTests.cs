@@ -458,7 +458,7 @@ public class Typed : MonoBehaviour
                 Bodies("Tick"), "Demo", new Dictionary<string, MethodSignatureInfo>(), PublicSource);
 
             StringAssert.Contains("[MethodReloadOverrideMethod(\"Demo.Tick\")]", output);
-            StringAssert.Contains("public static void Tick(Demo instance", output);
+            StringAssert.Contains("internal static void Tick(Demo instance", output);
 
             // Instance members are qualified.
             StringAssert.Contains("instance.transform", output);

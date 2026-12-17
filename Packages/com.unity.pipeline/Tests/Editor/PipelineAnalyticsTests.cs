@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using Unity.Pipeline.Commands;
@@ -11,7 +10,6 @@ using Unity.Pipeline.Models;
 using UnityEngine;
 using UnityEditor;
 using UnityEngine.Analytics;
-using UnityEngine.TestTools;
 
 namespace Unity.Pipeline.Tests.Editor
 {
@@ -177,19 +175,13 @@ namespace Unity.Pipeline.Tests.Editor
                 "An eval touching no mapped API has no existing command to point at");
         }
 
-        [Test]
-        public void RecordCommandExecuted_WithEvalMappedToAnAbsentCommand_ReportsItAsNotAvoidable()
+        [TestCase("AssetDatabase.Refresh();", "asset refresh")]
+        [TestCase("AssetDatabase.SaveAssets();", "editor save_project")]
+        public void RecordCommandExecuted_AssetApisHaveShippedCommands(string code, string command)
         {
-            // AssetDatabase.Refresh is mapped to refresh_assets, which is deliberately NOT shipped:
-            // the map is a hint layer, so a mapping alone is not coverage. That is a gap for
-            // report_evals to surface, not an avoidable eval.
-            Assert.IsFalse(CommandRegistry.DiscoverCommands().Any(c => c.Name == "refresh_assets"),
-                "Precondition: refresh_assets is still an unbuilt command");
-
-            PipelineAnalytics.RecordCommandExecuted(EvalInfo("AssetDatabase.Refresh();"));
-
-            Assert.IsFalse(CommandData().isEvalWithExistingCommandAvailable,
-                "A mapping to a command that does not exist is a gap, not an avoidable eval");
+            Assert.IsTrue(CommandRegistry.DiscoverCommands().Any(c => c.FullName == command));
+            PipelineAnalytics.RecordCommandExecuted(EvalInfo(code));
+            Assert.IsTrue(CommandData().isEvalWithExistingCommandAvailable);
         }
 
         [Test]
@@ -386,8 +378,6 @@ namespace Unity.Pipeline.Tests.Editor
                 Assert.IsEmpty(server.ReportedOnMainThread,
                     "With no command there is nothing for analytics to say, so it is not queued at all");
             }
-
-            LogAssert.Expect(LogType.Error, new Regex("^ExecuteCommandByName: No command named"));
         }
 
         [Test]

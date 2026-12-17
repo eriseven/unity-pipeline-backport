@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Newtonsoft.Json.Linq;
 using Unity.Pipeline;
@@ -9,7 +8,6 @@ using Unity.Pipeline.Editor.Commands.Batch;
 using Unity.Pipeline.Editor.Commands.GameObjects;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace Unity.Pipeline.Tests.Editor.Batch
@@ -129,9 +127,6 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     // Fails: unknown component type -> add_component throws before mutating.
                     Op("component add", new JObject { ["target"] = "$0.instanceId", ["type"] = "NoSuchTypeXYZ" }),
                 };
-
-                // The failing sub-op logs an error through the shared command-dispatch path (batch
-                // reuses it); the batch surfaces the failure structurally, but the log still fires.
 
                 var response = server.Execute("job batch", new JObject { ["operations"] = operations });
                 Assert.IsFalse(response.IsSuccess, $"batch itself should return HTTP success: {response.RawResponse}");
@@ -657,8 +652,6 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                 {
                     Op("gameobject create", new JObject { ["name"] = "BatchId_A" }, id: "0"),
                 };
-
-                LogAssert.Expect(LogType.Error, new Regex("ids must match"));
 
                 var response = server.Execute("job batch", new JObject
                 {
