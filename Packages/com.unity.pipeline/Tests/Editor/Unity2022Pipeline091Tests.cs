@@ -96,11 +96,16 @@ namespace Unity.Pipeline.Tests.Editor
         [Test]
         public void CompilerPlugins_RespectRuntimeBuildGatesAndExcludeRoslynOnIl2Cpp()
         {
-            const string root = "Packages/com.unity.pipeline/Runtime/";
-            var constraints = JObject.Parse(File.ReadAllText(root + "Unity.Pipeline.asmdef"))["defineConstraints"].Values<string>().ToArray();
-            foreach (var file in Directory.GetFiles(root + "Plugins/CodeAnalysis", "*.dll"))
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(Unity2022Pipeline091Tests).Assembly);
+            Assert.IsNotNull(package);
+            var root = Path.Combine(package.resolvedPath, "Runtime");
+            var constraints = JObject.Parse(File.ReadAllText(Path.Combine(root, "Unity.Pipeline.asmdef")))["defineConstraints"].Values<string>().ToArray();
+            var plugins = Directory.GetFiles(Path.Combine(root, "Plugins/CodeAnalysis"), "*.dll");
+            Assert.IsNotEmpty(plugins);
+            foreach (var file in plugins)
             {
-                var importer = (PluginImporter)AssetImporter.GetAtPath(file.Replace('\\', '/'));
+                var importer = (PluginImporter)AssetImporter.GetAtPath($"{package.assetPath}/Runtime/Plugins/CodeAnalysis/{Path.GetFileName(file)}");
+                Assert.IsNotNull(importer, file);
                 var expected = Path.GetFileName(file).StartsWith("Microsoft.CodeAnalysis")
                     ? constraints.Concat(new[] { "UNITY_EDITOR || !ENABLE_IL2CPP" }).ToArray()
                     : constraints;

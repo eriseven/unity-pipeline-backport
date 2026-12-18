@@ -2,14 +2,27 @@
 
 [![Unity Version](https://img.shields.io/badge/Unity-2022.3-blue.svg)](Documentation~/unity-2022-compatibility.md)
 
-This embedded Unity 2022.3 port is synchronized with upstream **1.1.0**. See the
+This unofficial Unity 2022.3 port is synchronized with upstream **1.1.0**. See the
 [compatibility and validation notes](Documentation~/unity-2022-compatibility.md) for retained
-APIs, runtime migration, version-specific limitations, and test results. This project already
-contains the port in `Packages/`. For AI assistance, install Unity's official
-[unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install)
-in your AI client. This port does not bundle agent skills.
+APIs, runtime migration, version-specific limitations, and test results.
 
-Transform Unity Editor into a programmable automation element for CI/CD pipelines and development workflows. The package exposes a running Unity Editor (or development Player) over a local HTTP API so external tools, scripts, or agents can execute commands remotely.
+## Install with Unity Package Manager
+
+In a Unity 2022.3 project, choose **Window > Package Manager > + > Add package from git URL**.
+For the development version, enter the URL below after the port has landed on main.
+
+```text
+https://github.com/eriseven/unity-cli-2022-mod.git?path=/Packages/com.unity.pipeline#main
+```
+
+For reproducible builds replace main with a published release tag or full commit SHA.
+Alternatively, use **Add package from tarball** with the .tgz from a release.
+This port keeps the upstream package ID. Remove any previous embedded copy before
+switching to a Git or tarball dependency. The development project in this repository
+already embeds the package.
+
+For AI assistance, install [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install)
+in your AI client. This port does not bundle agent skills.
 
 ## Install the Unity CLI
 
@@ -84,6 +97,7 @@ For the full command reference, connectivity details, runtime setup, and method-
 
 com.unity.pipeline is made available under the [Unity Terms of Service](https://unity.com/legal/terms-of-service). See [LICENSE.md](LICENSE.md) for more legal information.
 
-## Contributions to this repository
+## Support
 
-We are not accepting pull requests at this time. If you find an issue with the package or would like to request a new feature, please submit a [GitHub issue](https://github.com/Unity-Technologies/com.unity.pipeline/issues).
+Report port-specific issues in the [Unity 2022 port repository](https://github.com/eriseven/unity-cli-2022-mod/issues).
+Include the Editor, CLI and package versions and the install method.

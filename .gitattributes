@@ -16,6 +16,9 @@
 *.unity text eol=lf
 *.uss text eol=lf
 *.uxml text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.p7m binary
 
 # Common binary assets
 *.a binary

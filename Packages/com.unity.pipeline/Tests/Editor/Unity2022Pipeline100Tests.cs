@@ -12,9 +12,13 @@ namespace Unity.Pipeline.Tests.Editor
     class Unity2022Pipeline100Tests
     {
         [Test]
-        public void PackageVersion_ReportsStableRelease()
+        public void PackageVersion_MatchesInstalledManifest()
         {
-            Assert.AreEqual("1.1.0", PipelinePackageVersion.Current);
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(PipelinePackageVersion).Assembly);
+            Assert.IsNotNull(package);
+            var manifest = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(package.resolvedPath, "package.json")));
+            Assert.AreEqual("com.unity.pipeline", (string)manifest["name"]);
+            Assert.AreEqual((string)manifest["version"], PipelinePackageVersion.Current);
         }
 
         [Test]

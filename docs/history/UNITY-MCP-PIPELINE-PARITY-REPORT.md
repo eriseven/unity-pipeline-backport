@@ -1,6 +1,6 @@
 # Unity-MCP 与 Unity Pipeline 技能能力对比报告
 
-> 本报告记录历史迁移结果。文中的本地 Skills 目录已移除，当前项目请按 [README](README.md) 安装 Unity 官方插件。
+> 本报告记录历史迁移结果。文中的本地 Skills 目录已移除，当前项目请按 [README](../../README.md) 安装 Unity 官方插件。
 
 更新日期：2026-08-03  
 目标工程：`E:\source\unity-cli-test`  

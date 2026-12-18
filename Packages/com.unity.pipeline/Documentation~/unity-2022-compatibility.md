@@ -24,7 +24,8 @@ original distribution. The embedded port includes local compatibility changes.
 - Auto-tick defaults to off. Test runs and Profiler recordings can temporarily keep the
   Editor ticking. Command logs now contain one JSON object per line. The old local
   eval telemetry store, report command and their dedicated tests have been retired.
-- Unity CLI 1.3.0 rejects the generic `--wait` flag on `script recompile`. Use the operation
+- Unity CLI 1.4.0 supports `--wait` with this port for recompiles and async tests.
+  Unity CLI 1.3.0 rejects the generic `--wait` flag on `script recompile`. Use the operation
   ID returned by the command with `script recompile_status --id <id>`. For async tests,
   use `test status --id <id>` after domain reload.
 
@@ -41,7 +42,7 @@ The Profiler tests exercise the frame stall deadline and restoration of auto-tic
 capture was not started because stopping it previously hung this Editor. The Unity 2022
 native recording limitation remains unverified. No Player build, IL2CPP run or optional GLB
 export was performed. The project settings, manifest, lock file and 260 project skill files
-match their pre-upgrade hashes. See [validation-1.1.0.json](validation-1.1.0.json).
+match their pre-upgrade hashes. See [validation-1.1.0.json](https://github.com/eriseven/unity-cli-2022-mod/blob/main/docs/validation/validation-1.1.0.json).
 
 ## 1.0.1 upstream synchronization — 2026-12-07
 
@@ -72,7 +73,7 @@ No full EditMode-suite rerun or Player build was performed for this single-file 
 Final Console errors are zero; Play Mode is stopped and the scene is clean. Auto-tick remains
 at its original enabled/16 ms setting. All 260 skills files, 571 existing package metadata files,
 and snapshotted project settings/manifest/lock files retain their pre-upgrade hashes.
-Detailed evidence is in [validation-1.0.1.json](validation-1.0.1.json).
+Detailed evidence is in [validation-1.0.1.json](https://github.com/eriseven/unity-cli-2022-mod/blob/main/docs/validation/validation-1.0.1.json).
 
 ## 1.0.0 upstream synchronization — 2026-11-13
 
@@ -129,7 +130,7 @@ Unity 2022.3.62f3 compiled successfully. EditMode passed **1146 tests**, with **
 and **2 existing skips**; all **15 PlayMode tests passed**. All 9 new 1.0 regression cases
 passed. Follow-up eval (23) and batch (28) tests also passed. Native TestRunner XML is the
 authority for the full self-hosted suite because its CLI status can outlive native completion.
-Detailed results and report hashes are in [validation-1.0.0.json](validation-1.0.0.json).
+Detailed results and report hashes are in [validation-1.0.0.json](https://github.com/eriseven/unity-cli-2022-mod/blob/main/docs/validation/validation-1.0.0.json).
 
 Profiler live verification did **not** pass: Editor recordings produced no frames despite
 auto-tick, and ending the recording blocked Unity in native `Profiling Progress`. A clean
@@ -194,7 +195,7 @@ against the official 0.9.1-exp.1 tarball, preserving the existing Unity 2022 por
 Unity 2022.3.62f3 compiled successfully. The final EditMode run passed **1150 tests**, with
 **0 failures** and **2 existing skips**; all **15 PlayMode tests passed**. All 10 new 0.10
 regression cases passed. The Editor Profiler recording smoke check saved all 5 requested frames.
-Detailed results and report hashes are in [validation-0.10.0.json](validation-0.10.0.json).
+Detailed results and report hashes are in [validation-0.10.0.json](https://github.com/eriseven/unity-cli-2022-mod/blob/main/docs/validation/validation-0.10.0.json).
 
 Unity rebuilt a corrupted Library with user authorization. The final EditMode run temporarily
 disabled external-editor integration to avoid VS Code project-generation sharing violations;
@@ -255,7 +256,7 @@ tag was `0.9.1-exp.1` at the time of this upgrade. The official tarball SHA-1 is
 Validation: Unity 2022.3.62f3 compiles successfully. The full EditMode run passes 1140 tests with
 0 failures and 2 existing skips; all 15 PlayMode tests pass. Script creation uses a dedicated compilation fixture and verifies
 the generated `MonoScript` resolves to its compiled type after domain reload. Detailed counts,
-report hashes, GUID checks, and validation boundaries are recorded in `validation-0.9.1.json`.
+report hashes, GUID checks, and validation boundaries are recorded in [validation-0.9.1.json](https://github.com/eriseven/unity-cli-2022-mod/blob/main/docs/validation/validation-0.9.1.json).
 
 ## 0.8.0 upstream synchronization — 2026-10-15
 
@@ -337,7 +338,7 @@ against upstream changes rather than replacing the package wholesale.
 - Test-created assets and settings were cleaned through Pipeline. The Editor is stopped in a clean
   unnamed scene, original Enter Play Mode settings are restored, and watchdog/auto-tick are enabled.
   Machine-readable counts, skipped cases, and native-report hashes are in
-  [validation-0.8.0.json](validation-0.8.0.json).
+  [validation-0.8.0.json](https://github.com/eriseven/unity-cli-2022-mod/blob/main/docs/validation/validation-0.8.0.json).
 
 Broad and self-hosted tests should be run asynchronously. On Unity 2022, a native unsaved-scene
 prompt can block a test launch while `/api/status` remains ready; the 6000.7-only native-dialog
