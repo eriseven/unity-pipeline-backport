@@ -4,8 +4,10 @@
 
 This embedded Unity 2022.3 port is synchronized with upstream **1.1.0**. See the
 [compatibility and validation notes](Documentation~/unity-2022-compatibility.md) for retained
-APIs, runtime migration, version-specific limitations, and test results. The installation commands
-below describe the upstream distribution; this project uses the embedded package in `Packages/`.
+APIs, runtime migration, version-specific limitations, and test results. This project already
+contains the port in `Packages/`. For AI assistance, install Unity's official
+[unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install)
+in your AI client. This port does not bundle agent skills.
 
 Transform Unity Editor into a programmable automation element for CI/CD pipelines and development workflows. The package exposes a running Unity Editor (or development Player) over a local HTTP API so external tools, scripts, or agents can execute commands remotely.
 
@@ -25,21 +27,10 @@ $env:UNITY_CLI_CHANNEL='beta'; irm https://public-cdn.cloud.unity3d.com/hub/prod
 
 For more details, see the [CLI documentation](https://github.com/Unity-Technologies/unity-hub/tree/dev/src/cli).
 
-## Install the Pipeline package
+## Open the Unity 2022 project
 
-Install the package into a Unity project with:
-
-```bash
-unity pipeline install
-```
-
-By default it targets the current directory (or the running Unity instance). Use `--project-path` to target a specific project:
-
-```bash
-unity pipeline install --project-path /path/to/your/unity/project
-```
-
-Then open the project in the Unity Editor. The package automatically starts its HTTP server and registers the built-in commands.
+Open this project in Unity 2022.3. The embedded package automatically starts its HTTP server
+and registers the built-in commands. Keep the embedded port when updating the agent plugin.
 
 ## Connect to a running Editor
 

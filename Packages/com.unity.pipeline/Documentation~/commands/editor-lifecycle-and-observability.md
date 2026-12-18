@@ -123,7 +123,9 @@ Keep the editor ticking while unfocused by forcing EditorApplication.SignalTick 
 Use `persist=false` for a change you only want in effect until the next unrelated recompile — for example, a short profiling run at `interval-ms=0` (pegs a CPU core) or a one-off test/CI script — so it can't outlive its purpose and silently burn CPU for the rest of the session. Leave `persist` at its default `true` for a setting you want to remain in effect across recompiles, such as a 16ms tick you want for the whole session.
 
 ### `editor skill_info`
-Check whether the `unity-pipeline` agent skill is installed for an AI agent client, and get the Unity CLI command that installs it. It looks for the skill's `SKILL.md` in each client's skills folder: in your home folder, and in the project and each folder above it up to the repository root.
+List standalone `unity-pipeline` files and show the [official plugin setup guide](https://github.com/Unity-Technologies/unity-agent-plugin#install).
+The file scan covers each client's user and project skills folders up to the repository root.
+Check the `using-unity` plugin entry in your AI client even when the scan returns `installed: false`.
 
 ```bash
 unity command editor skill_info
@@ -131,7 +133,9 @@ unity command editor skill_info
 
 No parameters.
 
-**Returns:** `object` — `{"installed","locations":[{"clients","scope","path"}],"installCommand","packageInstallCommand","message"}`. `clients` lists every client that reads the copy: `codex` and `antigravity` share `.agents/skills`. `scope` is `user` or `project`; `installCommand` is `unity skill install <client> --skill unity-pipeline`. The human format prints where the skill is installed, or how to install it.
+The JSON fields `installed` and `locations` describe standalone skill files. Each location lists
+`clients`, `scope` and `path`. The `message` field points to the plugin guide. The response keeps
+`installCommand` and `packageInstallCommand` for compatibility with older clients.
 **Notes:** Editor only. Not immediate: it waits while another command runs.
 
 ### `diagnostics get_performance`

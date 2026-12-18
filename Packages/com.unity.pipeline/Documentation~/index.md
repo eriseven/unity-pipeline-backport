@@ -9,14 +9,9 @@ development Player) over a local HTTP API by executing registered commands.
 
 ## Use with an AI agent
 
-An AI agent drives the Editor through `unity command`. Install the `unity-pipeline` agent skill so the agent knows the command set and the workflows:
-
-```bash
-unity pipeline install                                    # adds the package and the skill
-unity skill install claude-code --skill unity-pipeline    # the skill only; name your own client
-```
-
-`unity pipeline upgrade` and `unity skill sync <client>` keep the skill current. `unity command editor skill_info` reports where it is installed.
+Install Unity's official [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install)
+in your AI client. Its `using-unity` skill includes the Unity CLI and Pipeline guides.
+This project already embeds the Unity 2022 port. Check plugin status in the client.
 
 ## Guides
 
@@ -268,7 +263,7 @@ Unity 7000.0.0a12 and later, with the Terrain module enabled.
 | [`editor invoke_menu`](commands/editor-lifecycle-and-observability.md#editor-invoke_menu) | Execute (or list) Editor menu items. |
 | [`editor quit`](commands/editor-lifecycle-and-observability.md#editor-quit) | Quit the Editor, saving or discarding unsaved changes. |
 | [`editor set_auto_tick`](commands/editor-lifecycle-and-observability.md#editor-set_auto_tick) | Keep the editor ticking while unfocused. |
-| [`editor skill_info`](commands/editor-lifecycle-and-observability.md#editor-skill_info) | Whether the `unity-pipeline` agent skill is installed, and how to install it. |
+| [`editor skill_info`](commands/editor-lifecycle-and-observability.md#editor-skill_info) | Standalone skill locations and official agent plugin setup. |
 | [`diagnostics get_performance`](commands/editor-lifecycle-and-observability.md#diagnostics-get_performance) | Read render / memory / frame stats. |
 | [`diagnostics run_audit`](commands/editor-lifecycle-and-observability.md#diagnostics-run_audit) | Run a Project Auditor scan, producing a CSV of issues. |
 | [`diagnostics audit_status`](commands/editor-lifecycle-and-observability.md#diagnostics-audit_status) | Poll the audit scan; returns the CSV path + issue count. |

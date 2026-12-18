@@ -21,6 +21,8 @@ namespace Unity.Pipeline.Editor.Commands
         const string k_SkillFile = "SKILL.md";
         const string k_InstallCommand = "unity skill install <client> --skill " + SkillName;
         const string k_PackageInstallCommand = "unity pipeline install";
+        const string k_PluginGuide = "For this Unity 2022 port, install or enable Unity's official unity-agent-plugin " +
+            "in your AI client and use the using-unity skill. https://github.com/Unity-Technologies/unity-agent-plugin#install";
 
         /// <summary>
         /// Each client's skills folders, as the Unity CLI's <c>skill install</c> writes them: under the
@@ -40,7 +42,7 @@ namespace Unity.Pipeline.Editor.Commands
             ("qwen", new[] { ".qwen", "skills" }, new[] { ".qwen", "skills" }),
         };
 
-        [CliGroupCommand(Group, "Check whether the unity-pipeline agent skill, which teaches AI agents these commands and their workflows, is installed for an AI agent client, and get the Unity CLI command that installs it",
+        [CliGroupCommand(Group, "List standalone unity-pipeline skill files and show how to install Unity's official agent plugin. Plugin status is checked in your AI client.",
             Tags = new[] { "editor" }, Effect = CommandEffect.ReadOnly)]
         internal static ExitCode SkillInfo(CommandContext cmd)
         {
@@ -81,9 +83,10 @@ namespace Unity.Pipeline.Editor.Commands
             }
 
             response.Installed = response.Locations.Count > 0;
-            response.Message = response.Installed
-                ? $"The {SkillName} skill is installed. Load it before driving the Editor with unity command."
-                : $"The {SkillName} skill is not installed. Ask the user, then run {k_InstallCommand} (or {k_PackageInstallCommand}).";
+            // The plugin exposes using-unity. Its installation is independent of this file scan.
+            response.Message = (response.Installed
+                ? $"Found standalone {SkillName} skill files. "
+                : $"No standalone {SkillName} skill files found. ") + k_PluginGuide;
             return response;
         }
 
@@ -93,22 +96,9 @@ namespace Unity.Pipeline.Editor.Commands
         /// </summary>
         internal static string HumanText(SkillInfoResponse info)
         {
-            var text = new StringBuilder();
-            if (info.Installed)
-            {
-                text.AppendLine($"The {SkillName} agent skill is installed:");
-                foreach (var location in info.Locations)
-                    text.AppendLine($"  {string.Join(", ", location.Clients)} ({location.Scope}): {location.Path}");
-                return text.ToString();
-            }
-
-            text.AppendLine($"The {SkillName} agent skill is not installed for any AI agent client.");
-            text.AppendLine("It teaches AI agents the Pipeline commands and how to drive the Editor with them.");
-            text.AppendLine("To install it, ask the user, then run one of:");
-            text.AppendLine($"  {info.InstallCommand}");
-            text.AppendLine("      <client> is your agent: claude-code, cursor, codex, vscode, windsurf, ...");
-            text.AppendLine($"  {info.PackageInstallCommand}");
-            text.AppendLine("      installs it for the agent running the command, with the package.");
+            var text = new StringBuilder().AppendLine(info.Message);
+            foreach (var location in info.Locations)
+                text.AppendLine($"  {string.Join(", ", location.Clients)} ({location.Scope}): {location.Path}");
             return text.ToString();
         }
 

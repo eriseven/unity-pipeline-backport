@@ -57,7 +57,7 @@ To rename a command or parameter:
 
 1. Add a changelog entry to the pull request description.
 1. Check whether the `unity` CLI calls the command or passes the parameter by name, and update the CLI if it does.
-1. Update any example that uses the old name in `packages/com.unity.pipeline/.claude/skills/unity-pipeline/SKILL.md` and in the documentation. For a command, `CommandNamesTests` fails if the skill shows a command that doesn't exist.
+1. Update examples in this port's documentation. Report outdated agent examples to the [Unity agent plugin project](https://github.com/Unity-Technologies/unity-agent-plugin).
 
 ## Additional resources
 

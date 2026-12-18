@@ -27,7 +27,10 @@ references and avoid widening internal APIs merely for extension access.
 
 ## Working and verifying
 
-Follow the project `UNITY-GUIDE.md` and use the `unity-pipeline` skill via Unity CLI. Discover the
+Follow the project `UNITY-GUIDE.md`. Use `using-unity` to find the `unity-pipeline` guidance.
+If unavailable, ask the user to install or enable Unity's official
+[unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install).
+Keep skills outside this repository when merging upstream packages. Discover the
 live command catalog and explicitly target the project. Keep auto-tick enabled, batch source
 changes, recompile, then poll `recompile_status`. Use asynchronous execution for broad/self-hosted
 test runs and the optional native XML callback described in the compatibility notes.

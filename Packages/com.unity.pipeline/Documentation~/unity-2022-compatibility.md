@@ -15,8 +15,9 @@ original distribution. The embedded port includes local compatibility changes.
   Console fallback, material aliases and TestRunner cancellation handling. Roslyn compiler
   plugins now exclude IL2CPP players through Unity's plugin import settings.
 - Keep the Unity 6 Scene Preview guards. Terrain editing requires 7000.0.0a12 or newer.
-  The new GLB importer is conditional on glTFast 6 or newer. The package includes its own
-  upstream skill. Installing or updating the project's separate skills subtree is independent.
+  The new GLB importer is conditional on glTFast 6 or newer. This port omits the upstream
+  skill copy. Install [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install)
+  in your AI client for Unity guidance.
 - Project settings setters leave unsaved changes. Use `editor save_project` to write all
   dirty assets and settings. Save scenes separately. Build and test automation must handle
   unsaved scenes and Prefab Mode before starting a run.

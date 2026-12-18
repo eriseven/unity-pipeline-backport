@@ -84,3 +84,9 @@ crashlytics-build.properties
 Thumbs.db
 
 /[Aa]ssets/DevLocker*
+
+# Unity agent skills are provided by unity-agent-plugin.
+/.agents/skills/
+/.claude/skills/
+/mcp/skills/
+/Packages/com.unity.pipeline/.claude/skills/

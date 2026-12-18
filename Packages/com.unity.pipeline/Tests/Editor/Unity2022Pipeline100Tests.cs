@@ -18,6 +18,19 @@ namespace Unity.Pipeline.Tests.Editor
         }
 
         [Test]
+        public void SkillInfo_NoStandaloneFiles_RecommendsOfficialPlugin()
+        {
+            var emptyRoot = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            var info = SkillInfoCommand.Describe(emptyRoot, null, emptyRoot);
+            Assert.IsFalse(info.Installed);
+            Assert.IsEmpty(info.Locations);
+            StringAssert.Contains("Unity-Technologies/unity-agent-plugin#install", info.Message);
+            var text = SkillInfoCommand.HumanText(info);
+            StringAssert.Contains("using-unity", text);
+            StringAssert.DoesNotContain("unity pipeline install", text);
+        }
+
+        [Test]
         public void Eval_ViaClient_ReturnsScalarWithoutLegacyEnvelope()
         {
             using var server = new PipelineTestServer();
