@@ -1,11 +1,13 @@
 # Changelog
 
-All notable changes to this package will be documented in this file.
+The Unreleased section tracks the backport. Entries dated 2026-12-09 and earlier record upstream releases. An upstream version alone does not imply that a backport tag or release exists. See the [compatibility guide](Documentation~/unity-2022-compatibility.md) for local differences.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Add English and Chinese installation guides and document the Unity 6 Editor checks.
+- Update repository, manual and changelog URLs for `eriseven/unity-pipeline-backport`.
 - Prepare the Unity 2022.3 port for Git subfolder and local tarball installation.
 - Keep the upstream package ID for CLI discovery. Use the port repository for documentation
   and issues. Upstream signatures and test reports are archived outside the package.

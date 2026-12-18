@@ -3,11 +3,11 @@ uid: connect-to-unity
 ---
 # Connect to Unity from the command line
 
-Connect the unity CLI to an open Unity Editor or a running development Player, so you can run Pipeline commands against it.
+Connect the Unity CLI to an open Unity Editor or a running development Player, so you can run Pipeline commands against it.
 
 ## Prerequisites
 
-- An installed `unity` CLI. For more information, refer to [Unity Pipeline package](https://docs.unity.com/en-us/unity-cli/unity-pipeline/unity-pipeline-package).
+- Install [Unity CLI](https://docs.unity.com/en-us/unity-cli) on the host and [the backport](../README.md#install) in the project. These examples were checked with CLI 1.4.0.
 - To connect to the Editor: a project open in the Unity Editor, with the Pipeline server running. The server starts with the Editor by default. To start it manually, refer to [Manage the Editor server](#manage-the-editor-server).
 
 ## Connect to the Editor
@@ -74,7 +74,7 @@ Use `unity command <group>` to list the available commands in a group.
 
 ## Manage the Editor server
 
-The Editor server starts when the Editor opens, unless you disable **Auto Start**. You can start and stop the server in three ways: from **Project Settings**, from the **Window** menu, or from the **Pipeline Server** toggle on the main toolbar. All three always show the same server state.
+The Editor server starts when the Editor opens, unless you disable **Auto Start**. Use **Project Settings** or the **Window** menu on Unity 2022.3. Unity 6.3+ also has a toolbar toggle.
 
 To manage the server from Project Settings:
 
@@ -95,6 +95,15 @@ In Unity 6.3 and later, you can also start or stop the server from the **Pipelin
 To start or stop the server, select the **Pipeline Server** toggle.
 
 A green dot means the server is running and a red dot means the server is stopped. To view the port, hover over the toggle.
+
+## Troubleshooting
+
+| Symptom | First checks |
+| --- | --- |
+| The CLI cannot find an Editor | Check the project path, wait for compilation, inspect Console errors, then check the server in **Window → Pipeline**. |
+| The version matches but behavior differs | Run `unity command package list --offline true`. Check the source of `com.unity.pipeline` and look for an embedded copy overriding the dependency. |
+| A command is missing | Run `unity command` on the intended Editor or Player. Check [feature requirements](unity-2022-compatibility.md) before changing packages. |
+| Connection drops during compilation | A domain reload can restart the server. Use `unity command script recompile --wait` with CLI 1.4.0, then check `editor status`. |
 
 ## Additional resources
 

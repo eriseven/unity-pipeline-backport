@@ -4,7 +4,7 @@ uid: samples
 
 # Import the Pipeline samples
 
-Add the Unity Pipeline samples package, and import a sample into your project.
+> These instructions cover the separate upstream samples. The backport does not ship or validate that package on Unity 2022.3. Check its Editor and package requirements first. After installation, verify that `com.unity.pipeline` still resolves to your intended source.
 
 The Pipeline samples ship in a separate package, `com.unity.pipeline.samples`, so that `com.unity.pipeline` contains only the code that runs in your project. Import the Pipeline samples to view the **Method Reload Examples** sample, which contains two scenes that demonstrate [`[MethodReload]`](method-reload.md) method editing: `MethodReload_InPlace` and `MethodReload_Minics`.
 

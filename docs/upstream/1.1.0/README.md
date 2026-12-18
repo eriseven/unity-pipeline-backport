@@ -1,8 +1,20 @@
-# 上游基线 1.1.0
+# Unity Pipeline 1.1.0 upstream archive
 
-- [Unity 包注册表](https://packages.unity.com/com.unity.pipeline)
-- [官方原始包](https://download.packages.unity.com/com.unity.pipeline/-/com.unity.pipeline-1.1.0.tgz)
-- 原始压缩包 SHA-1 为 `5d81101b72287fa047ebad31da47575e02b92568`
-- 上游修订号为 `ebe5da6f85f22046543c35a34b0517428ecfc743`
+**English** · [简体中文](#简体中文)
 
-本目录保留上游随包分发的 `.signature` 和 `.attestation.p7m`。本地改动后的移植版不使用这些签名。比较版本时参阅[原迁移验证记录](../../validation/validation-1.1.0.json)。
+This directory preserves `.signature` and `.attestation.p7m` from Unity's original distribution. They apply only to the original files. Use the SHA-256 file generated alongside each backport tarball to check that artifact.
+
+| Source | Value |
+| --- | --- |
+| Registry | [com.unity.pipeline](https://packages.unity.com/com.unity.pipeline) |
+| Original archive | [com.unity.pipeline-1.1.0.tgz](https://download.packages.unity.com/com.unity.pipeline/-/com.unity.pipeline-1.1.0.tgz) |
+| Upstream tarball SHA-1 | `5d81101b72287fa047ebad31da47575e02b92568` |
+| Upstream revision | `ebe5da6f85f22046543c35a34b0517428ecfc743` |
+
+[Migration record](../../history/porting-notes.md) · [Regression report](../../validation/validation-1.1.0.json) · [Installation tests](../../validation/upm-1.1.0.md)
+
+## 简体中文
+
+上表列出 Unity 官方原始包的下载地址、SHA-1 和上游修订号。本目录归档的 `.signature` 与 `.attestation.p7m` 仅对应原始分发文件。验证移植版时，请使用与目标压缩包一起生成的 SHA-256 文件。
+
+[移植记录](../../history/porting-notes.md) · [回归报告](../../validation/validation-1.1.0.json) · [安装验证](../../validation/upm-1.1.0.md)

@@ -1,7 +1,6 @@
 # com.unity.pipeline — Unity 2022 port
 
-This embedded package tracks upstream 1.1.0. Read
-`Documentation~/unity-2022-compatibility.md` for retained compatibility changes and validation.
+This package tracks upstream 1.1.0. Read the [compatibility guide](Documentation~/unity-2022-compatibility.md) for version gates and the [package README](README.md) for installation.
 
 ## Layout
 
@@ -22,18 +21,15 @@ Runtime settings remain in Project Settings > Pipeline > Runtime. The legacy Edi
 Use `[MethodReload]`, `methodreload_status` and `cleanup_methodreload`; the override-file helper workflow
 and generated link.xml no longer exist. Samples are distributed separately upstream.
 
-Extensions compile into the host Editor/test assemblies through `.asmref`; retain AI Navigation
-references and avoid widening internal APIs merely for extension access.
+Keep the AI Navigation reference in the Editor assembly. Preserve existing assembly boundaries and test visibility when integrating upstream changes.
 
 ## Working and verifying
 
-Follow the project `UNITY-GUIDE.md`. Use `using-unity` to find the `unity-pipeline` guidance.
+When working in the development repository, follow the root `AGENTS.md` and `UNITY-GUIDE.md`. Use `using-unity` to find the `unity-pipeline` guidance.
 If unavailable, ask the user to install or enable Unity's official
 [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install).
 Keep skills outside this repository when merging upstream packages. Discover the
-live command catalog and explicitly target the project. Keep auto-tick enabled, batch source
-changes, recompile, then poll `recompile_status`. Use asynchronous execution for broad/self-hosted
-test runs and the optional native XML callback described in the compatibility notes.
+live command catalog and explicitly target the project. Batch source changes, then use `unity command script recompile --wait` with CLI 1.4.0. Use asynchronous test runs with `--wait`. Restore the previous auto-tick setting if you change it.
 
 `console` replaces `get_console_logs`. Check native ground truth as well as buffered historical
 logs. Both listeners accept IPv4 loopback (`127.0.0.1`).

@@ -5,6 +5,19 @@ uid: testing
 
 How the package's tests exercise commands. There are two complementary styles — **ViaClient** (over real HTTP, end-to-end) and **CommandDirect** (calling the static command method straight) — backed by a small set of shared test helpers.
 
+## Run the backport tests
+
+Use the repository's embedded package in an isolated Unity 2022.3 checkout. Save scenes, exit Prefab Mode and run from the root with Unity CLI 1.4.0.
+
+```sh
+unity command console status
+unity command test run --mode editor --filter Unity2022Pipeline --async-tests true --wait
+unity command test run --mode playmode --filter Unity.Pipeline --async-tests true --wait
+unity command console status
+```
+
+The first filter selects the port regression tests. Use `Unity.Pipeline` in EditMode for the broader suite. Check the test summary and the native Console counts. The Console recovery test deliberately logs an error. The test framework version in the 2022 project predates the per-test assembly guard fix described below.
+
 ## Two test styles
 
 ### ViaClient — exercise the full HTTP path

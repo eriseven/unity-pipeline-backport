@@ -1,103 +1,53 @@
-# Unity Pipeline Package
+# Unity Pipeline Backport
 
-[![Unity Version](https://img.shields.io/badge/Unity-2022.3-blue.svg)](Documentation~/unity-2022-compatibility.md)
+**English** · [简体中文](#简体中文)
 
-This unofficial Unity 2022.3 port is synchronized with upstream **1.1.0**. See the
-[compatibility and validation notes](Documentation~/unity-2022-compatibility.md) for retained
-APIs, runtime migration, version-specific limitations, and test results.
+An unofficial Unity 2022.3 port of `com.unity.pipeline` 1.1.0. Use [Unity CLI](https://docs.unity.com/en-us/unity-cli) to inspect a scene, edit assets, compile C# or run tests in an open Editor.
 
-## Install with Unity Package Manager
+## Install
 
-In a Unity 2022.3 project, choose **Window > Package Manager > + > Add package from git URL**.
-For the development version, enter the URL below after the port has landed on main.
+In **Window → Package Manager → +**, choose **Add package from git URL** once the package is on `main`. Pin a published tag or full commit SHA for reproducible installs.
 
 ```text
-https://github.com/eriseven/unity-cli-2022-mod.git?path=/Packages/com.unity.pipeline#main
+https://github.com/eriseven/unity-pipeline-backport.git?path=/Packages/com.unity.pipeline#main
 ```
 
-For reproducible builds replace main with a published release tag or full commit SHA.
-Alternatively, use **Add package from tarball** with the .tgz from a release.
-This port keeps the upstream package ID. Remove any previous embedded copy before
-switching to a Git or tarball dependency. The development project in this repository
-already embeds the package.
+For a local install, use **Add package from disk** with this folder's `package.json` or **Add package from tarball** with the backport's `.tgz`. Keep only one copy of `com.unity.pipeline`. The development repository already embeds it.
 
-For AI assistance, install [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install)
-in your AI client. This port does not bundle agent skills.
+## Connect
 
-## Install the Unity CLI
+From the project directory, wait for compilation to finish and check for `ready`. Use `--project-path` after `command` to select a specific project.
 
-The Pipeline package is driven through the `unity` CLI.
-
-macOS / Linux
-```
-curl -fsSL https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.sh | UNITY_CLI_CHANNEL=beta bash
+```sh
+unity command editor status
+unity command package list --offline true
+unity command scene get_hierarchy --depth 1
 ```
 
-Windows (PowerShell)
-```
-$env:UNITY_CLI_CHANNEL='beta'; irm https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.ps1 | iex
-```
+Verify the package source as well as its version. Run `unity command` to list available groups. For AI workflows, install [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install) in the client. Keep the backport installed when updating the plugin.
 
-For more details, see the [CLI documentation](https://github.com/Unity-Technologies/unity-hub/tree/dev/src/cli).
+## Guides
 
-## Open the Unity 2022 project
+- [Manual](Documentation~/index.md) · [Command reference](Documentation~/command-reference.md) · [Troubleshooting](Documentation~/connect-to-unity.md)
+- [Compatibility and known limitations](Documentation~/unity-2022-compatibility.md) · [Development Players](Documentation~/run-in-development-build.md)
+- [Repository](https://github.com/eriseven/unity-pipeline-backport) · [Changelog](CHANGELOG.md) · [License](LICENSE.md) · [Third-party notices](Third%20Party%20Notices.md)
 
-Open this project in Unity 2022.3. The embedded package automatically starts its HTTP server
-and registers the built-in commands. Keep the embedded port when updating the agent plugin.
+## 简体中文
 
-## Connect to a running Editor
+[English](#unity-pipeline-backport) · **简体中文**
 
-Run `unity command` with no group or command name to connect to a Unity instance and list its command groups:
+本包将 `com.unity.pipeline` 1.1.0 移植到 Unity 2022.3。通过 [Unity CLI](https://docs.unity.com/en-us/unity-cli) 可以查看场景、编辑资源、编译脚本和运行测试。
 
-```bash
-# Auto-discover a Unity instance from the current directory and list its command groups
-unity command
+### 安装与连接
 
-# Connect to a specific project
-unity command --project-path /path/to/your/unity/project
-```
+在 **Window → Package Manager → +** 下任选一种安装方式。
 
-Commands are organized in groups. Run one with `unity command <group> <name>`, for example `unity command editor status`, and list a group's commands with `unity command <group>`. For a list of command groups, refer to [Command reference](Documentation~/command-reference.md).
+- **Add package from git URL** 用于[上方的 Git 地址](#install)。包目录合入 `main` 后即可使用，建议固定到已发布的标签或完整提交 SHA。
+- **Add package from disk** 用于本目录的 `package.json`。
+- **Add package from tarball** 用于移植版的 `.tgz`。
 
-For more information about connection problems, refer to [Connectivity](Documentation~/connectivity.md).
+同一工程只保留一个 `com.unity.pipeline` 来源。开发仓库已经内嵌此包。编译结束后，在工程根目录运行[连接检查命令](#connect)，确认返回 `ready`，并核对包版本、来源和场景层级。多工程环境请在 `command` 后添加 `--project-path` 指定路径。
 
-## Connect to a running Player (Runtime)
+使用 AI 助手时，在客户端安装 [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install)。更新插件时保留本移植包。
 
-To target a running development Player instead of the Editor, use `--runtime` (by process name) or `--runtime-path` (by the location of the runtime port file). These options go **after** `command` and **before** the group.
-
-```bash
-# By Player process/executable name
-unity command --runtime MyGame.exe runtime status
-
-# By the path where the runtime port file is located
-unity command --runtime-path <path> runtime status
-```
-
-`--runtime-path` points to where the `.unity-pipeline-runtime-port` file lives:
-
-- **Windows** — the port file sits next to the Player executable:
-
-  ```bash
-  unity command --runtime-path "C:\Builds\MyGame" runtime status
-  ```
-
-- **macOS** — pass the path to the `.app` bundle:
-
-  ```bash
-  unity command --runtime-path "/Users/me/Builds/MyGame.app" runtime status
-  ```
-
-For more information about connection problems, refer to [Connectivity](Documentation~/connectivity.md).
-
-## Documentation
-
-For the full command reference, connectivity details, runtime setup, and method-reload guides, see the [Pipeline documentation](Documentation~/index.md).
-
-## License
-
-com.unity.pipeline is made available under the [Unity Terms of Service](https://unity.com/legal/terms-of-service). See [LICENSE.md](LICENSE.md) for more legal information.
-
-## Support
-
-Report port-specific issues in the [Unity 2022 port repository](https://github.com/eriseven/unity-cli-2022-mod/issues).
-Include the Editor, CLI and package versions and the install method.
+[中文项目说明](https://github.com/eriseven/unity-pipeline-backport/blob/main/README.zh-CN.md) · [命令参考](Documentation~/command-reference.md) · [兼容性与已知限制](Documentation~/unity-2022-compatibility.md) · [连接排查](Documentation~/connect-to-unity.md) · [开发版 Player](Documentation~/run-in-development-build.md) · [许可](LICENSE.md) · [第三方声明](Third%20Party%20Notices.md)

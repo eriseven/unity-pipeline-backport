@@ -3,7 +3,7 @@ uid: capture
 ---
 # Capture commands
 
-Explore commands to capture the **Game** view, **Scene** view, or a UI Toolkit element as a PNG image.
+Capture the **Game** view or **Scene** view on Unity 2022.3. Capturing a specific UI Toolkit element requires Unity 6.7 or later.
 
 Commands that render a camera, the Scene View, or a UI Toolkit element to a PNG and return it base64-encoded so an agent can "see" the editor (or a running player) without a display.
 

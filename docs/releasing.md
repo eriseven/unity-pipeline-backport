@@ -1,4 +1,17 @@
-# 维护与发布 Unity 2022 移植包
+# Maintaining and releasing Unity Pipeline Backport
+
+[English checklist](#release-checklist) · [中文维护流程](#目录与职责)
+
+## Release checklist
+
+1. Branch from `main`. Use `feat/`, `fix/`, `chore/` or `sync/upstream-<version>`. Keep `Packages/com.unity.pipeline/` as the only release source. The project at the repository root exercises the embedded package.
+2. For an upstream sync, compare both original tarballs, preserve the Unity 2022 changes and record the [upstream revision and checksum](upstream/1.1.0/README.md). Exclude bundled skills and original signatures. Review licensing and redistribution rights before publishing.
+3. Update [package.json](../Packages/com.unity.pipeline/package.json), the [changelog](../Packages/com.unity.pipeline/CHANGELOG.md), [compatibility notes](../Packages/com.unity.pipeline/Documentation~/unity-2022-compatibility.md) and both [English](../README.md) and [Chinese](../README.zh-CN.md) instructions. Record the port release date separately from the upstream date.
+4. Run the [package and Editor checks](#验证). Test the Git subfolder and tarball in a clean consumer project. Record the exact artifact hash and test coverage in [validation](validation/).
+5. Merge the reviewed change to `main`. From a clean checkout tag the tested commit as `v<package version>`. Run `python tools/upm.py pack --tag v<package version>` with the real tag, then push that tag. The Git URL becomes usable immediately.
+6. Inspect the [workflow](../.github/workflows/upm.yml) output and draft release. Verify the checksum, installation instructions and release notes before publishing. If a release fails, pin the last working commit and prepare a new version. Never move a published tag.
+
+The workflow runs Python checks and builds artifacts. Unity compilation and test runs are separate checks.
 
 ## 目录与职责
 
@@ -19,6 +32,17 @@
 | `v<version>` | 不可移动的发布标签，必须与 package.json 的版本相同 |
 
 例如，开始一次修复时使用 `git switch -c fix/compile-status main`。无须额外维护 develop 分支、复制包内容的 upm 分支或用 subtree 同步发布目录。
+
+### 从旧仓库地址迁移
+
+旧克隆可先运行 `git remote -v` 检查远端。如果 `origin` 仍指向本项目改名前的地址，请按使用的协议更新。个人 Fork 应保留自己的 `origin`。
+
+```sh
+# SSH
+git remote set-url origin git@github.com:eriseven/unity-pipeline-backport.git
+# HTTPS alternative
+# git remote set-url origin https://github.com/eriseven/unity-pipeline-backport.git
+```
 
 ### 首次迁移
 
@@ -48,6 +72,7 @@ git push --dry-run origin main
 先将准备发布的新增文件纳入 Git。开发预览包含已跟踪文件的本地编辑。检查工具会拒绝未跟踪的包内文件、丢失或重复的 GUID、孤立元数据、缺失的核心程序集、Roslyn 校验值不一致及不匹配的发布标签。
 
 ```sh
+python -m unittest discover -s tools
 python tools/upm.py check
 python tools/upm.py pack
 ```
@@ -61,7 +86,7 @@ unity command test run --mode playmode --filter Unity.Pipeline --async-tests tru
 unity command console status
 ```
 
-上述命令按 Unity CLI 1.4.0 验证。检查最终汇总和原生控制台错误。测试在嵌入式包中运行，普通用户项目不需要启用包测试。另用空白 Unity 2022.3 项目通过 Package Manager 安装生成的 tgz，确认 `unity command package list --offline true` 的来源为 `LocalTarball`、版本正确，且 `unity command editor status` 就绪。再从 Git 子目录安装，核对来源为 `Git`，确认不存在同名嵌入副本。CI 的静态检查不能替代编辑器验证。
+命令示例使用 Unity CLI 1.4.0。启动前先保存场景并退出 Prefab Mode。如果有多个编辑器，在 `unity command` 后追加 `--project-path` 和工程路径。检查最终汇总和原生控制台错误。测试在嵌入式包中运行，普通用户项目不需要启用包测试。另用空白 Unity 2022.3 项目通过 Package Manager 安装生成的 tgz，确认 `unity command package list --offline true` 的来源为 `LocalTarball`、版本正确，且 `unity command editor status` 就绪。再从 Git 子目录安装，核对来源为 `Git`，确认不存在同名嵌入副本。CI 的静态检查不能替代编辑器验证。
 
 ## 发布
 
@@ -72,7 +97,7 @@ git switch main
 git pull --ff-only
 git status --short
 python tools/upm.py check
-git tag -a v1.1.0 -m "Unity Pipeline for Unity 2022.3 v1.1.0"
+git tag -a v1.1.0 -m "Unity Pipeline Backport v1.1.0"
 python tools/upm.py pack --tag v1.1.0
 git push origin v1.1.0
 ```
@@ -80,6 +105,18 @@ git push origin v1.1.0
 推送标签会让 Git 依赖立即可用。Actions 在 PR、main、标签和手动触发时构建并校验产物。只有推送匹配的版本标签才创建 **GitHub Release 草稿**，附带 tgz 和 SHA-256 文件。检查标签、发布说明和安装结果后再手动公开草稿。草稿任务需要仓库允许 Actions 写入 Releases。若未启用，下载 verify 任务的产物手动创建草稿即可。
 
 出现问题时，让消费者固定到上一个已验证的标签或提交，修复后发布新版本。不要移动已有标签。
+
+### 核对发布文件
+
+在 `dist/` 下用同一版本的校验文件核对下载内容。Linux 可运行 `sha256sum --check com.unity.pipeline-1.1.0.tgz.sha256`。Windows PowerShell 示例会输出 `True` 或 `False`。
+
+```powershell
+$archive = 'com.unity.pipeline-1.1.0.tgz'
+$expected = (Get-Content -LiteralPath "$archive.sha256" -Raw).Split(' ')[0]
+(Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -eq $expected
+```
+
+如果校验不一致，停止安装，重新获取同一发布版本的压缩包与校验文件。不要用[历史验证记录](validation/upm-1.1.0.md)中的样本哈希校验后续构建。
 
 ## 参考
 

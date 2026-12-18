@@ -3,6 +3,8 @@ uid: scene-preview
 ---
 # Scene Preview
 
+> Requires Unity 6 or later. Unity 2022.3 can still generate [asset previews](asset-previews.md). The backport excludes the archive producer and loader on 2022.3.
+
 Build a content archive (`.ca`) for any asset on demand, and load it into a running player. A preview player built from your project can then show an asset an artist just pushed, inside a scene you control, without a full game build. The **Scene Preview** sample in `com.unity.pipeline.samples` is a complete preview player that uses this through Project Service.
 
 The package provides three pieces:

@@ -3,7 +3,7 @@ uid: profiling-and-memory
 ---
 # Profiling and memory capture commands
 
-Explore commands to record a Profiler capture or take a memory snapshot.
+> **Unity 2022.3.62f3:** A previous native recording stalled at zero frames and the Editor hung on stop. Save work before recording. See [known limitations](../unity-2022-compatibility.md). You can analyze an existing `.data` file without starting a recording.
 
 Record a Profiler capture (`.data`) or take a memory snapshot (`.snap`) from a running Editor or a
 connected development Player, then read a capture's CPU timings back without opening a window. Both

@@ -35,7 +35,7 @@ own `Library`, port, and Pipeline server).
 
 Where either condition fails, these commands are **absent from `/api/commands`** and calling one
 fails as an unknown command. Probe `/api/commands` rather than branching on an `available` field.
-The package as a whole still supports 6000.0 — only this command group is gated.
+The [backport](../unity-2022-compatibility.md) can run on Unity 2022.3 without the scenario commands.
 
 `editor.playmode list_instances` is available on **every** supported version and needs no MPPM: it works off the
 port descriptor files, so it lists whatever clones happen to be running.

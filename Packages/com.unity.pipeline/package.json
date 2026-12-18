@@ -24,14 +24,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/eriseven/unity-cli-2022-mod.git",
+    "url": "https://github.com/eriseven/unity-pipeline-backport.git",
     "directory": "Packages/com.unity.pipeline"
   },
-  "documentationUrl": "https://github.com/eriseven/unity-cli-2022-mod/blob/main/Packages/com.unity.pipeline/Documentation~/index.md",
+  "documentationUrl": "https://github.com/eriseven/unity-pipeline-backport/blob/main/Packages/com.unity.pipeline/Documentation~/index.md",
   "license": "SEE LICENSE IN LICENSE.md",
-  "changelogUrl": "https://github.com/eriseven/unity-cli-2022-mod/blob/main/Packages/com.unity.pipeline/CHANGELOG.md",
-  "licensesUrl": "https://github.com/eriseven/unity-cli-2022-mod/blob/main/Packages/com.unity.pipeline/LICENSE.md",
+  "changelogUrl": "https://github.com/eriseven/unity-pipeline-backport/blob/main/Packages/com.unity.pipeline/CHANGELOG.md",
+  "licensesUrl": "https://github.com/eriseven/unity-pipeline-backport/blob/main/Packages/com.unity.pipeline/LICENSE.md",
   "bugs": {
-    "url": "https://github.com/eriseven/unity-cli-2022-mod/issues"
+    "url": "https://github.com/eriseven/unity-pipeline-backport/issues"
   }
 }

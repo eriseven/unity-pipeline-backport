@@ -1,15 +1,17 @@
-# Unity 操作规范
+# Unity Pipeline Backport 操作规范
+
+本文用于仓库根目录的 Unity 2022.3 验证工程。使用方工程的安装方法见[中文快速入门](README.zh-CN.md)，包维护与验证见[发布流程](docs/releasing.md)。
 
 本文规定 Agent 进行 Unity 开发时的工具选择、内容操作边界与验证要求。
 
 ## 1. 核心工具
 
 - 统一通过 Unity CLI/Pipeline 与 Unity 交互，不使用 Unity MCP。
-- 使用 Unity 官方插件 [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install) 提供的 `using-unity` 技能索引。通过索引查阅 `unity-cli` 和 `unity-pipeline` 指引。若索引不可用，提示用户按 [README](README.md) 安装或启用插件。
+- 使用 Unity 官方插件 [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install) 提供的 `using-unity` 技能索引。通过索引查阅 `unity-cli` 和 `unity-pipeline` 指引。若索引不可用，提示用户按[插件安装指引](README.zh-CN.md#使用-ai-编程助手) 安装或启用插件。
 - 本仓库不再维护 Skills 副本。保留 `Packages/com.unity.pipeline` 中的 Unity 2022 移植包，升级移植包时跳过上游附带的 Skills。不要为获取技能执行 `unity pipeline install`、`unity pipeline upgrade` 或向项目目录安装 Skills。
 - 在 AI 客户端中确认插件已启用。`unity command editor skill_info` 仅检查独立安装的 `unity-pipeline` 技能文件，无法判断插件是否可用。
 - 存在多个可连接的 Unity Editor 或开发版 Player 时，必须显式指定目标，避免误操作。
-- 使用 `unity command` 查看当前实例支持的命令，不假定所有实例或 Pipeline 版本能力相同。
+- 使用 `unity command` 查看当前实例支持的命令。先执行 `unity command editor status` 和 `unity command console status`，记录当前工程、编译状态和日志游标。参阅[版本限制](Packages/com.unity.pipeline/Documentation~/unity-2022-compatibility.md)。
 
 ## 2. 操作边界
 
@@ -31,7 +33,6 @@
 
 ### 禁止直接操作
 
-
 - 禁止手动创建、复制、修改或删除 `.meta` 文件，尤其不得改写其中的 GUID。
 - 禁止使用文件系统工具复制、移动、重命名或删除 `Assets/` 下的既有资源。
 
@@ -50,5 +51,6 @@
 ## 4. 验证与收尾
 
 - 修改代码或资源后，必须通过相关测试或最小场景验证；涉及视觉改动时，还须检查实际画面。
+- 如临时开启 Auto-tick，完成后恢复原设置。保存工程设置前注意 `editor save_project` 会写入所有已修改的资源与设置，场景需单独保存。
 - 验证时区分历史 Console 日志与本轮新增错误，避免将历史错误归因于当前改动。
 - Scene、Prefab 编辑和 Play Mode 等临时状态结束后，必须按意图保存或放弃修改，并恢复 Editor 状态。

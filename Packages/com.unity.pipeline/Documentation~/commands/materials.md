@@ -21,6 +21,8 @@ Read a material's shader, render queue, enabled keywords, and all shader propert
 
 **Returns:** `MaterialPropertiesResult`: `{ assetPath, shader, renderQueue, enabledKeywords, properties: [{ name, type, value, range? }] }`.
 
+On Unity 2022.3, `renderQueue` reports the effective queue. Unity 6 returns the raw value, including `-1` for shader inheritance. On either version, set `render-queue` to `-1` to restore inheritance.
+
 ### `material set_properties`
 Set shader properties on a material (Float/Range/Int=number; Color=[r,g,b,a] or "#RRGGBBAA" hex; Vector=[x,y,z,w]; Texture=an object reference or null to clear), optionally reassign the shader, set the render queue, and toggle keywords. Unknown names / type mismatches are reported in `unknown[]`.
 

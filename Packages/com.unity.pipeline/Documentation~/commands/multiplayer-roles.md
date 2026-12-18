@@ -22,8 +22,7 @@ These commands work on one Editor. To run a client and a server side by side, gi
 `UnityEditor.MultiplayerModule`, which is internal to the engine before 6000.6.
 
 On older Editors the commands are **absent from `/api/commands`** and calling one fails as an unknown
-command. Probe `/api/commands` rather than branching on an `available` field. The package as a whole
-still supports 6000.0; only this command group is gated.
+command. Probe `/api/commands` rather than branching on an `available` field. The [backport](../unity-2022-compatibility.md) can run on Unity 2022.3 without these commands.
 
 ## Roles
 

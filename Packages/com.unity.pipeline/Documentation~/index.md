@@ -2,16 +2,24 @@
 uid: index
 ---
 
-# Pipeline Documentation
+# Unity Pipeline Backport manual
 
 `com.unity.pipeline` lets a client — CLI, CI, or an agent — drive a running Unity Editor (or a
 development Player) over a local HTTP API by executing registered commands.
+
+## Start here
+
+1. [Install the backport](../README.md) or read the [中文安装说明](../README.md#简体中文).
+2. [Connect to an open Editor](connect-to-unity.md) and check `unity command editor status`.
+3. Run `unity command` to list groups and `unity command scene` to inspect scene commands. Read [safety conventions](safety-and-mutations.md) before changing project content.
+
+The reference covers multiple Unity versions. Check [feature availability and known issues](unity-2022-compatibility.md) before automating a command on Unity 2022.3.
 
 ## Use with an AI agent
 
 Install Unity's official [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install)
 in your AI client. Its `using-unity` skill includes the Unity CLI and Pipeline guides.
-This project already embeds the Unity 2022 port. Check plugin status in the client.
+The development project already embeds the package. Verify plugin status in the AI client.
 
 ## Guides
 
@@ -25,16 +33,16 @@ This project already embeds the Unity 2022 port. Check plugin status in the clie
 | [Introduction to the runtime Pipeline](runtime-setup.md) | Understand how the runtime server runs inside a built Player, which builds include it, and how to configure it. |
 | [Run Pipeline in a development build](run-in-development-build.md) | Build a Player with the Pipeline runtime server enabled, then connect a client to control the Player. |
 | [Reloading code](method-reload.md) | Updating `[MethodReload]` methods in a running game: the `Assembly.Load` and interpreter backends, supported changes, the watcher, and how the woven dispatch works. |
-| [Scene Preview](scene-preview.md) | Building a content archive for any asset on demand and loading it in a player: the preview build profile and preview assemblies settings, `PreviewSceneArtifactImporter`, and `ContentArchiveLoader`. |
+| [Scene Preview](scene-preview.md) | Unity 6+. Building a content archive for any asset on demand and loading it in a player: the preview build profile and preview assemblies settings, `PreviewSceneArtifactImporter`, and `ContentArchiveLoader`. |
 | [Tests architecture](testing.md) | Writing command tests via `PipelineClient` (over HTTP) and via direct command calls. |
-| [Asset previews](asset-previews.md) | On-demand PNG previews produced by the preview artifact importer. |
+| [Asset previews](asset-previews.md) | PNG previews and optional GLB export with glTFast 6+. |
 | [Command reference](command-reference.md) | Current commands, parameter names, and output formats. |
 | [Unity 2022 compatibility notes](unity-2022-compatibility.md) | Local changes required to compile `com.unity.pipeline` in Unity 2022.3.62f3, including Roslyn, asmdef, and API compatibility notes. |
-| [Import the Pipeline samples](samples.md) | Where the samples live (`com.unity.pipeline.samples`), how to add the package and import a sample, and what each one demonstrates. |
+| [Import the Pipeline samples](samples.md) | Separate upstream sample package. Compatibility with Unity 2022.3 has not been verified. |
 
 ## Command index
 
-Every available command, grouped by area. Each entry is the command as typed on the command line, `unity command <group> <name>`, and links to its full reference (parameters + return type). In a JSON request, a batch operation or an MCP-style call, the command is named the same way, `<group> <name>`.
+Commands are grouped by area. The active catalog depends on the Editor version, target and installed packages. Each entry is the command as typed on the command line, `unity command <group> <name>`, and links to its full reference (parameters + return type). In a JSON request, a batch operation or an MCP-style call, the command is named the same way, `<group> <name>`.
 
 ### Asset & file commands
 
@@ -358,5 +366,5 @@ Unity 7000.0.0a12 and later, with the Terrain module enabled.
 ## Additional resources
 
 - [Command reference](command-reference.md)
-- [Install a package by name](https://docs.unity3d.com/Manual/upm-ui-quick.html)
+- [Install the backport](../README.md#install)
 - [Import the Pipeline samples](samples.md)

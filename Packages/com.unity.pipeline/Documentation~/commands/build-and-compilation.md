@@ -7,8 +7,10 @@ Explore commands to build the Player, switch the build target, edit build settin
 
 These commands drive the build/compile/test dev loop, plus build configuration: triggering Player builds and reading the resulting BuildReport, switching the active build target, enumerating targets, reading/writing EditorUserBuildSettings, and listing, creating and editing Build Profiles. Several commands are asynchronous: trigger the operation, then poll the matching status command (`build status`, `build.target switch_status`, `script recompile_status`, `test status`) until it reports completion. The client must tolerate connection errors during a domain reload (recompile, target switch) or a long blocking build.
 
+> **Unity 2022.3** uses Build Settings. Build Profile operations require Unity 6. Save scenes and exit Prefab Mode before starting a build or test run.
+
 ### `build run`
-Trigger an async Player build and report the full BuildReport. Returns immediately (queued) with an operation handle to wait on; poll `build status` until status is 'completed'. DetailedBuildReport is included by default unless 'options' is supplied. Use dry-run to validate without building.
+Queue a Player build. On completion, `build status` returns a summary and the full report path. Use `build export_status` to copy the report. Returns immediately (queued) with an operation handle to wait on; poll `build status` until status is 'completed'. DetailedBuildReport is included by default unless 'options' is supplied. Use dry-run to validate without building.
 
 To build and wait for the result in one call, pass the CLI's `--wait`. It exits non-zero when the build fails:
 

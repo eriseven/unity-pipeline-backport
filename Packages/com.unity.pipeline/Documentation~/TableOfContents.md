@@ -1,4 +1,5 @@
 * [Home](index.md)
+* [Compatibility and known issues](unity-2022-compatibility.md)
 * Guides
   * [Safety conventions for mutating commands](safety-and-mutations.md)
   * [Connect to Unity from the command line](connect-to-unity.md)
@@ -10,7 +11,6 @@
   * [Scene Preview](scene-preview.md)
   * [Tests architecture](testing.md)
   * [Asset previews](asset-previews.md)
-  * [Unity 2022 compatibility notes](unity-2022-compatibility.md)
   * [Samples](samples.md)
 * [Custom commands](creating-commands.md)
   * [Introduction to custom commands](introduction-custom-commands.md)
