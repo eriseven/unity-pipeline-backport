@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME = "com.unity.pipeline"
 PACKAGE = ROOT / "Packages" / NAME
 DIST = ROOT / "dist"
+# Sync this file and hash together from the verified upstream tarball.
+BUNDLED_SKILL = ".claude/skills/unity-pipeline/SKILL.md"
+BUNDLED_SKILL_SHA256 = "e2a3609f08a1604c14a644f7385f75234d5d53b5c7bf033620aee5f6b4cdc902"
 VERSION = r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
 
 
@@ -37,9 +40,6 @@ def package_files():
         path = PACKAGE / name
         require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(PACKAGE),
                 f"Missing or linked file: {name}")
-        parts = PurePosixPath(name).parts
-        require(not any(part.startswith(".") or part.lower() == "skills" for part in parts),
-                f"Unexpected hidden file or skills directory: {name}")
         data = path.read_bytes()
         if path.suffix in {".cs", ".asmdef", ".json", ".md", ".meta", ".yml"} or path.name in {"CHECKSUMS", "CODEOWNERS"}:
             data = data.replace(b"\r\n", b"\n")
@@ -48,13 +48,15 @@ def package_files():
 
 
 def validate(files, tag=None):
-    required = ["package.json", "README.md", "CHANGELOG.md", "LICENSE.md",
+    required = ["package.json", "README.md", "CHANGELOG.md", "LICENSE.md", BUNDLED_SKILL,
                 "Third Party Notices.md", "Documentation~/index.md",
                 "Runtime/Unity.Pipeline.asmdef", "Editor/Unity.Pipeline.Editor.asmdef",
                 "CodeGen/Unity.Pipeline.CodeGen.asmdef", "Tests/Editor/Unity.Pipeline.Tests.Editor.asmdef",
                 "Tests/Runtime/Unity.Pipeline.Tests.Runtime.asmdef", "Runtime/Analyzers/IlInterpreterAnalyzer.dll"]
     for name in required:
         require(name in files and files[name], f"Missing required file: {name}")
+    require(hashlib.sha256(files[BUNDLED_SKILL]).hexdigest() == BUNDLED_SKILL_SHA256,
+            f"Upstream skill checksum mismatch: {BUNDLED_SKILL}")
     manifest = json.loads(files["package.json"])
     version = manifest["version"]
     require(manifest["name"] == NAME and manifest["unity"] == "2022.3", "Unexpected package ID or Editor baseline")
@@ -71,6 +73,12 @@ def validate(files, tag=None):
 
     assets, metas, guids, assemblies = set(), set(), set(), set()
     for name, data in files.items():
+        # Unity ignores dot directories. Only the upstream CLI payload bypasses asset metadata.
+        if name == BUNDLED_SKILL:
+            continue
+        parts = PurePosixPath(name).parts
+        require(not any(part.startswith(".") or part.lower() in {"skills", "skill.md"} for part in parts),
+                f"Unexpected hidden file or skill: {name}")
         if name.startswith(("Documentation~/", "Samples~/")):
             continue
         if name.endswith(".meta"):

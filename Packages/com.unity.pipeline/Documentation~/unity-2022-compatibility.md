@@ -37,7 +37,7 @@ Run `unity command` against your project to see which groups are registered. A c
 - The [manifest](../package.json) requests Test Framework 1.4.6 and AI Navigation 1.1.7. UPM can resolve different versions in other projects. Check the project's lock file.
 - Both distributions use Roslyn 3.11. The port bundles eight unprefixed assemblies in [CodeAnalysis](../Runtime/Plugins/CodeAnalysis/CHECKSUMS). Unity's distribution isolates its compiler dependencies with a `UnityPipeline.` prefix. Check for other Roslyn copies if assembly loading, script evaluation or method reload fails.
 - The test runner observes cancellation even when Unity omits the completion callback. Older serialized runtime manager data remains readable. Configure new projects under **Project Settings → Pipeline → Runtime**.
-- Install [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install) in your AI client. The package omits the upstream skill copy. `editor skill_info` scans standalone files only.
+- Install [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install) in your AI client. The package retains the [upstream skill](../.claude/skills/unity-pipeline/SKILL.md) for Unity CLI. `editor skill_info` scans standalone client installations only.
 
 ## Automation on 2022.3
 

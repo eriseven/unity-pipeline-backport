@@ -28,7 +28,7 @@ Keep the AI Navigation reference in the Editor assembly. Preserve existing assem
 When working in the development repository, follow the root `AGENTS.md` and `UNITY-GUIDE.md`. Use `using-unity` to find the `unity-pipeline` guidance.
 If unavailable, ask the user to install or enable Unity's official
 [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install).
-Keep skills outside this repository when merging upstream packages. Discover the
+Keep the upstream `.claude/skills/unity-pipeline/SKILL.md` inside this package when syncing. Do not install project-level skills. Discover the
 live command catalog and explicitly target the project. Batch source changes, then use `unity command script recompile --wait` with CLI 1.4.0. Use asynchronous test runs with `--wait`. Restore the previous auto-tick setting if you change it.
 
 `console` replaces `get_console_logs`. Check native ground truth as well as buffered historical

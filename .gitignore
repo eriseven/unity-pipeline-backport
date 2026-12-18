@@ -88,8 +88,7 @@ Thumbs.db
 
 /[Aa]ssets/DevLocker*
 
-# Unity agent skills are provided by unity-agent-plugin.
+# Ignore client installations at project level. Track the upstream skill inside the UPM package.
 /.agents/skills/
 /.claude/skills/
 /mcp/skills/
-/Packages/com.unity.pipeline/.claude/skills/

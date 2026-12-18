@@ -24,7 +24,7 @@ unity command package list --offline true
 unity command scene get_hierarchy --depth 1
 ```
 
-Verify the package source as well as its version. Run `unity command` to list available groups. For AI workflows, install [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install) in the client. Keep the backport installed when updating the plugin.
+Verify the package source as well as its version. Run `unity command` to list available groups. The package ships the matching [upstream skill](.claude/skills/unity-pipeline/SKILL.md) for Unity CLI. `editor skill_info` lists standalone client installations only. For AI workflows, install [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install) in the client. Keep the backport installed when updating the plugin.
 
 ## Guides
 
@@ -48,6 +48,6 @@ Verify the package source as well as its version. Run `unity command` to list av
 
 同一工程只保留一个 `com.unity.pipeline` 来源。开发仓库已经内嵌此包。编译结束后，在工程根目录运行[连接检查命令](#connect)，确认返回 `ready`，并核对包版本、来源和场景层级。多工程环境请在 `command` 后添加 `--project-path` 指定路径。
 
-使用 AI 助手时，在客户端安装 [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install)。更新插件时保留本移植包。
+包内保留了与上游版本匹配的 [Skill](.claude/skills/unity-pipeline/SKILL.md)，供 Unity CLI 使用。`editor skill_info` 只列出客户端独立安装的技能。使用 AI 助手时，在客户端安装 [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install)。更新插件时保留本移植包。
 
 [中文项目说明](https://github.com/eriseven/unity-pipeline-backport/blob/main/README.zh-CN.md) · [命令参考](Documentation~/command-reference.md) · [兼容性与已知限制](Documentation~/unity-2022-compatibility.md) · [连接排查](Documentation~/connect-to-unity.md) · [开发版 Player](Documentation~/run-in-development-build.md) · [许可](LICENSE.md) · [第三方声明](Third%20Party%20Notices.md)

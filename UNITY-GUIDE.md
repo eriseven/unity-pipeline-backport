@@ -8,8 +8,8 @@
 
 - 统一通过 Unity CLI/Pipeline 与 Unity 交互，不使用 Unity MCP。
 - 使用 Unity 官方插件 [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install) 提供的 `using-unity` 技能索引。通过索引查阅 `unity-cli` 和 `unity-pipeline` 指引。若索引不可用，提示用户按[插件安装指引](README.zh-CN.md#使用-ai-编程助手) 安装或启用插件。
-- 本仓库不再维护 Skills 副本。保留 `Packages/com.unity.pipeline` 中的 Unity 2022 移植包，升级移植包时跳过上游附带的 Skills。不要为获取技能执行 `unity pipeline install`、`unity pipeline upgrade` 或向项目目录安装 Skills。
-- 在 AI 客户端中确认插件已启用。`unity command editor skill_info` 仅检查独立安装的 `unity-pipeline` 技能文件，无法判断插件是否可用。
+- 升级移植包时保留上游包内的 `.claude/skills/unity-pipeline/SKILL.md`，按[发布流程](docs/releasing.md)核对原文件和校验值。该文件供 Unity CLI 使用。不要向项目根目录安装 Skills、恢复旧 Subtree 或为获取技能执行 `unity pipeline install`、`unity pipeline upgrade`。
+- 在 AI 客户端中确认插件已启用。`unity command editor skill_info` 仅检查独立安装的 `unity-pipeline` 技能文件，不统计包内文件，也无法判断插件是否可用。
 - 存在多个可连接的 Unity Editor 或开发版 Player 时，必须显式指定目标，避免误操作。
 - 使用 `unity command` 查看当前实例支持的命令。先执行 `unity command editor status` 和 `unity command console status`，记录当前工程、编译状态和日志游标。参阅[版本限制](Packages/com.unity.pipeline/Documentation~/unity-2022-compatibility.md)。
 

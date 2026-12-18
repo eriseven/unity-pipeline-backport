@@ -11,7 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - Prepare the Unity 2022.3 port for Git subfolder and local tarball installation.
 - Keep the upstream package ID for CLI discovery. Use the port repository for documentation
   and issues. Upstream signatures and test reports are archived outside the package.
-- Use the official Unity agent plugin instead of project-local skill copies.
+- Preserve Unity’s version-matched `.claude/skills/unity-pipeline/SKILL.md` in Git and tarball installs. Verify its checksum when packaging.
+- Recommend the official Unity agent plugin for AI clients. Clarify that `editor skill_info` counts independent client installations only.
 
 ## [1.1.0] - 2026-12-09
 

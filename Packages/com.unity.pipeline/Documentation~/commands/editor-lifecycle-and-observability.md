@@ -124,7 +124,7 @@ Use `persist=false` for a change you only want in effect until the next unrelate
 
 ### `editor skill_info`
 List standalone `unity-pipeline` files and show the [official plugin setup guide](https://github.com/Unity-Technologies/unity-agent-plugin#install).
-The file scan covers each client's user and project skills folders up to the repository root.
+The file scan covers client skill folders under the user profile and in project ancestors up to the repository root. The [file bundled with this package](../../.claude/skills/unity-pipeline/SKILL.md) is available to Unity CLI and does not count as a standalone installation.
 Check the `using-unity` plugin entry in your AI client even when the scan returns `installed: false`.
 
 ```bash

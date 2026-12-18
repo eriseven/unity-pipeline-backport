@@ -45,12 +45,14 @@ If multiple Editors are running, use `unity command --project-path "/path/to/pro
 ## Compatibility
 
 - **Unity 2022.3** is the target. Scene Preview needs Unity 6. Native Profiler recording has previously stalled on 2022.3.62f3. Save your work before trying it.
-- **Unity 6.6 and 6.7** passed [basic Editor checks](docs/validation/upm-1.1.0.md) on two specific builds. Prefer the official package for Unity 6 projects. This port retains different Roslyn dependencies and has no bundled agent skills.
+- **Unity 6.6 and 6.7** passed [basic Editor checks](docs/validation/upm-1.1.0.md) on two specific builds. Prefer the official package for Unity 6 projects. This port retains different Roslyn dependencies.
 - **Development Players** require [separate configuration](Packages/com.unity.pipeline/Documentation~/run-in-development-build.md). The Editor checks do not cover Player builds or IL2CPP.
 
 ## AI assistants
 
-Optional. Install Unity's official [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install) in your AI client. Use `using-unity` to find the CLI and Pipeline guides. Skip the marketplace step if already configured.
+The UPM package includes the [upstream `unity-pipeline` skill](Packages/com.unity.pipeline/.claude/skills/unity-pipeline/SKILL.md) for Unity CLI. Installing the package alone does not install a skill in your AI client.
+
+For AI assistance, install Unity's official [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install) in your AI client. Use `using-unity` to find the CLI and Pipeline guides. Skip the marketplace step if already configured.
 
 ### Codex
 
@@ -69,7 +71,7 @@ Verify that `unity@unity-agent-plugin` is installed and enabled.
 /plugin install unity@unity-agent-plugin
 ```
 
-Type `/unity:` and look for `/unity:using-unity`. The `editor skill_info` command checks standalone files only. Keep skills outside the repository. Avoid `unity pipeline install` and `unity pipeline upgrade` for this port because they can change the package source or install project files.
+Type `/unity:` and look for `/unity:using-unity`. The `editor skill_info` command counts standalone client installations only. It excludes the bundled file and does not detect the plugin. Keep project-level skill folders out of this repository. Avoid `unity pipeline install` and `unity pipeline upgrade` for this port because they can change the package source or install project files.
 
 ## Develop and package
 

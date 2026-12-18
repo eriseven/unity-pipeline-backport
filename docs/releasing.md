@@ -5,7 +5,7 @@
 ## Release checklist
 
 1. Branch from `main`. Use `feat/`, `fix/`, `chore/` or `sync/upstream-<version>`. Keep `Packages/com.unity.pipeline/` as the only release source. The project at the repository root exercises the embedded package.
-2. For an upstream sync, compare both original tarballs, preserve the Unity 2022 changes and record the [upstream revision and checksum](upstream/1.1.0/README.md). Exclude bundled skills and original signatures. Review licensing and redistribution rights before publishing.
+2. For an upstream sync, compare both original tarballs, preserve the Unity 2022 changes and record the [upstream revision and checksum](upstream/1.1.0/README.md). Keep only the original `.claude/skills/unity-pipeline/SKILL.md` inside the UPM package. Verify its bytes against the upstream tarball and update `BUNDLED_SKILL_SHA256` in [tools/upm.py](../tools/upm.py). Exclude project-level skills and original signatures. Review licensing and redistribution rights before publishing.
 3. Update [package.json](../Packages/com.unity.pipeline/package.json), the [changelog](../Packages/com.unity.pipeline/CHANGELOG.md), [compatibility notes](../Packages/com.unity.pipeline/Documentation~/unity-2022-compatibility.md) and both [English](../README.md) and [Chinese](../README.zh-CN.md) instructions. Record the port release date separately from the upstream date.
 4. Run the [package and Editor checks](#验证). Test the Git subfolder and tarball in a clean consumer project. Record the exact artifact hash and test coverage in [validation](validation/).
 5. Merge the reviewed change to `main`. From a clean checkout tag the tested commit as `v<package version>`. Run `python tools/upm.py pack --tag v<package version>` with the real tag, then push that tag. The Git URL becomes usable immediately.
@@ -63,13 +63,13 @@ git push --dry-run origin main
 移植版版本以 [package.json](../Packages/com.unity.pipeline/package.json) 为准。当前为 1.1.0。使用 SemVer，移植修复也要递增版本。上游版本与移植版版本分别记录，后续同步不能覆盖已发布的同名标签。
 
 1. 对比前后两个官方包，按上次上游版本做三方合并。记录来源、修订号和校验值。将原包签名归档在 docs/upstream/，签名不适用于修改后的发布包。
-2. 延续 Unity 2022 兼容层，跳过上游 Skills、内部仓库地址和注册表生成字段。复核原许可证、第三方声明及二进制来源。保留 `com.unity.pipeline` 是为了兼容既有 CLI 与项目引用。此流程使用 Git 和压缩包分发，不向公共 npm 注册表发布 Unity 命名空间。
+2. 延续 Unity 2022 兼容层，跳过内部仓库地址和注册表生成字段。仅同步官方原包中 `package/.claude/skills/unity-pipeline/SKILL.md` 到移植包的相同相对路径，核对官方原文件的 SHA-256，并同步更新 `tools/upm.py` 中的 `BUNDLED_SKILL_SHA256`。不要把技能复制到工程根目录。复核原许可证、第三方声明及二进制来源。保留 `com.unity.pipeline` 是为了兼容既有 CLI 与项目引用。此流程使用 Git 和压缩包分发，不向公共 npm 注册表发布 Unity 命名空间。
 3. 更新包清单、CHANGELOG、兼容性说明和回归记录。将待发布变更移入对应版本的章节，注明移植版的发布日期和上游基线。版本相同时也要区分上游发布记录与本项目记录。
 4. 公开推送代码或分发前，确认 Unity 条款和第三方授权覆盖预定用途。仓库保留的上游授权说明不能替代再分发许可。
 
 ## 验证
 
-先将准备发布的新增文件纳入 Git。开发预览包含已跟踪文件的本地编辑。检查工具会拒绝未跟踪的包内文件、丢失或重复的 GUID、孤立元数据、缺失的核心程序集、Roslyn 校验值不一致及不匹配的发布标签。
+先将准备发布的新增文件纳入 Git。开发预览包含已跟踪文件的本地编辑。检查工具会拒绝未跟踪的包内文件、丢失或重复的 GUID、孤立元数据、缺失的核心程序集、包内 Skill 缺失或与上游不符、额外隐藏文件或 Skills、Roslyn 校验值不一致及不匹配的发布标签。
 
 ```sh
 python -m unittest discover -s tools

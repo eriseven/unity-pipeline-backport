@@ -9,6 +9,26 @@ class PackageChecks(unittest.TestCase):
     def setUpClass(cls):
         cls.files = upm.package_files()
 
+    def test_bundled_skill_is_required(self):
+        files = self.files.copy()
+        del files[upm.BUNDLED_SKILL]
+        with self.assertRaisesRegex(ValueError, "Missing required file: .*SKILL.md"):
+            upm.validate(files)
+
+    def test_bundled_skill_matches_upstream(self):
+        files = self.files.copy()
+        files[upm.BUNDLED_SKILL] += b"local edit"
+        with self.assertRaisesRegex(ValueError, "Upstream skill checksum mismatch"):
+            upm.validate(files)
+
+    def test_no_other_hidden_files_or_skills(self):
+        for path in (".claude/skills/unity-pipeline/extra.md", ".claude/skills/other/SKILL.md",
+                     ".agents/skills/unity-pipeline/SKILL.md", ".signature",
+                     "Documentation~/Skills/extra.md", "Samples~/SKILL.md"):
+            with self.subTest(path=path):
+                with self.assertRaisesRegex(ValueError, "Unexpected hidden file or skill"):
+                    upm.validate({**self.files, path: b"unexpected"})
+
     def test_missing_assembly(self):
         files = self.files.copy()
         del files["Runtime/Unity.Pipeline.asmdef"]

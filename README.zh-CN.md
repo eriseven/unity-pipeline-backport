@@ -45,12 +45,14 @@ unity command scene get_hierarchy --depth 1
 ## 兼容性
 
 - **Unity 2022.3** 是主要目标。Scene Preview 需要 Unity 6。2022.3.62f3 上曾出现原生 Profiler 录制卡住的情况，尝试前请保存工作。
-- **Unity 6.6 和 6.7** 各有一个具体版本通过了[编辑器基础验证](docs/validation/upm-1.1.0.md)。Unity 6 项目优先使用官方包。移植版仍使用不同的 Roslyn 依赖，也不内置 Skills。
+- **Unity 6.6 和 6.7** 各有一个具体版本通过了[编辑器基础验证](docs/validation/upm-1.1.0.md)。Unity 6 项目优先使用官方包。移植版仍使用不同的 Roslyn 依赖。
 - **开发版 Player** 需要[单独配置](Packages/com.unity.pipeline/Documentation~/run-in-development-build.md)。编辑器验证不覆盖 Player 构建和 IL2CPP。
 
 ## 使用 AI 编程助手
 
-仅使用编辑器和 CLI 时可以跳过。请在 AI 客户端安装 Unity 官方 [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install)，通过 `using-unity` 查找 CLI 和 Pipeline 指引。已添加插件市场时跳过第一行。
+UPM 包保留了官方随版本发布的 [`unity-pipeline` 技能文件](Packages/com.unity.pipeline/.claude/skills/unity-pipeline/SKILL.md)，供 Unity CLI 使用。仅安装 UPM 包不会向 AI 客户端安装技能。
+
+仅使用编辑器和 CLI 时可以跳过插件配置。请在 AI 客户端安装 Unity 官方 [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install)，通过 `using-unity` 查找 CLI 和 Pipeline 指引。已添加插件市场时跳过第一行。
 
 ### Codex
 
@@ -69,7 +71,7 @@ codex plugin list
 /plugin install unity@unity-agent-plugin
 ```
 
-输入 `/unity:`，确认出现 `/unity:using-unity`。`editor skill_info` 只检查独立安装的技能文件。请将 Skills 放在仓库之外，避免对本移植版执行 `unity pipeline install` 或 `unity pipeline upgrade`，以免改变包来源或写入项目文件。
+输入 `/unity:`，确认出现 `/unity:using-unity`。`editor skill_info` 只统计客户端独立安装的技能，不统计包内文件，也不检测插件状态。请勿在仓库根目录安装项目级 Skills，避免对本移植版执行 `unity pipeline install` 或 `unity pipeline upgrade`，以免改变包来源或写入项目文件。
 
 ## 开发与打包
 

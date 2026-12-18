@@ -19,6 +19,7 @@
 *.py text eol=lf
 *.yml text eol=lf
 *.p7m binary
+Packages/com.unity.pipeline/.claude/skills/unity-pipeline/SKILL.md text eol=lf
 
 # Common binary assets
 *.a binary

@@ -22,6 +22,16 @@ namespace Unity.Pipeline.Tests.Editor
         }
 
         [Test]
+        public void SkillInfo_PackageContainsUpstreamSkill()
+        {
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(SkillInfoCommand).Assembly);
+            Assert.IsNotNull(package);
+            var skill = System.IO.Path.Combine(package.resolvedPath, SkillInfoCommand.BundledSkillPath);
+            Assert.IsTrue(System.IO.File.Exists(skill), skill);
+            StringAssert.Contains("name: unity-pipeline", System.IO.File.ReadAllText(skill));
+        }
+
+        [Test]
         public void SkillInfo_NoStandaloneFiles_RecommendsOfficialPlugin()
         {
             var emptyRoot = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N"));
@@ -30,6 +40,8 @@ namespace Unity.Pipeline.Tests.Editor
             Assert.IsEmpty(info.Locations);
             StringAssert.Contains("Unity-Technologies/unity-agent-plugin#install", info.Message);
             var text = SkillInfoCommand.HumanText(info);
+            StringAssert.Contains(".claude/skills/unity-pipeline/SKILL.md", text);
+            StringAssert.Contains("only standalone client installations", text);
             StringAssert.Contains("using-unity", text);
             StringAssert.DoesNotContain("unity pipeline install", text);
         }

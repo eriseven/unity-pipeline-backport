@@ -21,8 +21,11 @@ namespace Unity.Pipeline.Editor.Commands
         const string k_SkillFile = "SKILL.md";
         const string k_InstallCommand = "unity skill install <client> --skill " + SkillName;
         const string k_PackageInstallCommand = "unity pipeline install";
-        const string k_PluginGuide = "For this Unity 2022 port, install or enable Unity's official unity-agent-plugin " +
-            "in your AI client and use the using-unity skill. https://github.com/Unity-Technologies/unity-agent-plugin#install";
+        internal const string BundledSkillPath = ".claude/skills/" + SkillName + "/" + k_SkillFile;
+        const string k_PluginGuide = "The package bundles " + BundledSkillPath +
+            " for Unity CLI. This scan counts only standalone client installations. " +
+            "For AI assistance, enable Unity's official unity-agent-plugin in your client and use using-unity. " +
+            "https://github.com/Unity-Technologies/unity-agent-plugin#install";
 
         /// <summary>
         /// Each client's skills folders, as the Unity CLI's <c>skill install</c> writes them: under the
@@ -42,7 +45,7 @@ namespace Unity.Pipeline.Editor.Commands
             ("qwen", new[] { ".qwen", "skills" }, new[] { ".qwen", "skills" }),
         };
 
-        [CliGroupCommand(Group, "List standalone unity-pipeline skill files and show how to install Unity's official agent plugin. Plugin status is checked in your AI client.",
+        [CliGroupCommand(Group, "List standalone unity-pipeline skill files. The bundled skill and agent plugin are separate from this scan.",
             Tags = new[] { "editor" }, Effect = CommandEffect.ReadOnly)]
         internal static ExitCode SkillInfo(CommandContext cmd)
         {

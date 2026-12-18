@@ -19,7 +19,7 @@ The reference covers multiple Unity versions. Check [feature availability and kn
 
 Install Unity's official [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin#install)
 in your AI client. Its `using-unity` skill includes the Unity CLI and Pipeline guides.
-The development project already embeds the package. Verify plugin status in the AI client.
+The package includes the [upstream skill](../.claude/skills/unity-pipeline/SKILL.md) for Unity CLI. `editor skill_info` reports standalone client installations only. Verify plugin status in the AI client.
 
 ## Guides
 
