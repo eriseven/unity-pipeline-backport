@@ -16,7 +16,7 @@
 
 - [Development and packaging](../README.md#develop-and-package) · [Release checklist](releasing.md#release-checklist) · [分支、验证与发布](releasing.md) · [Unity 操作规范](../UNITY-GUIDE.md)
 - [Source and checksums](upstream/1.1.0/README.md) · [更新记录](../Packages/com.unity.pipeline/CHANGELOG.md) · [CI workflow](../.github/workflows/upm.yml)
-- [Test architecture](../Packages/com.unity.pipeline/Documentation~/testing.md) · [Unity 2022 regression results](validation/validation-1.1.0.json) · [安装与跨版本测试](validation/upm-1.1.0.md)
+- [Test architecture](../Packages/com.unity.pipeline/Documentation~/testing.md) · [Unity 2022 regression results](validation/validation-1.1.0.json) · [Windows 安装与跨版本测试](validation/upm-1.1.0.md) · [macOS 候选包验证](validation/macos-1.1.0.md) · [1.1.0 发布说明](releases/1.1.0.md)
 
 ## Historical records · 历史资料
 

@@ -6,7 +6,7 @@
 
 | 包名 | 上游基线 | 主要验证环境 |
 | --- | --- | --- |
-| `com.unity.pipeline` | 1.1.0 | Unity 2022.3.62f3 · Unity CLI 1.4.0 · Windows |
+| `com.unity.pipeline` | 1.1.0 | Unity 2022.3.62f3 · Unity CLI 1.4.0 · Windows / macOS arm64 |
 
 [包手册](Packages/com.unity.pipeline/Documentation~/index.md) · [命令参考](Packages/com.unity.pipeline/Documentation~/command-reference.md) · [兼容性](Packages/com.unity.pipeline/Documentation~/unity-2022-compatibility.md) · [更新记录](Packages/com.unity.pipeline/CHANGELOG.md)
 
@@ -26,7 +26,7 @@
 https://github.com/eriseven/unity-pipeline-backport.git?path=/Packages/com.unity.pipeline#main
 ```
 
-GitHub 的 `main` 分支包含包目录后，上述地址才生效。仓库根目录是验证工程，请保留 `?path=`。团队项目建议将 `#main` 换成[已发布的标签](https://github.com/eriseven/unity-pipeline-backport/tags)或完整提交 SHA，并提交使用方工程的 `Packages/manifest.json` 和 `Packages/packages-lock.json`。使用本地依赖时，每台机器都要能访问相应文件。
+上述地址跟随 GitHub 的 `main` 分支。仓库根目录是验证工程，请保留 `?path=`。团队项目建议将 `#main` 换成[已发布的标签](https://github.com/eriseven/unity-pipeline-backport/tags)或完整提交 SHA，并提交使用方工程的 `Packages/manifest.json` 和 `Packages/packages-lock.json`。使用本地依赖时，每台机器都要能访问相应文件。
 
 ## 验证连接
 
@@ -43,6 +43,8 @@ unity command scene get_hierarchy --depth 1
 打开多个编辑器时，用 `unity command --project-path "/path/to/project" editor status` 指定工程。连接失败时先检查编译错误，再查看 **Window → Pipeline → Start Server**。详见[连接排查](Packages/com.unity.pipeline/Documentation~/connect-to-unity.md)。
 
 ## 兼容性
+
+具体提交和测试范围见 [macOS 候选包验证](docs/validation/macos-1.1.0.md)和[此前的 Windows 验证](docs/validation/upm-1.1.0.md)。
 
 - **Unity 2022.3** 是主要目标。Scene Preview 需要 Unity 6。2022.3.62f3 上曾出现原生 Profiler 录制卡住的情况，尝试前请保存工作。
 - **Unity 6.6 和 6.7** 各有一个具体版本通过了[编辑器基础验证](docs/validation/upm-1.1.0.md)。Unity 6 项目优先使用官方包。移植版仍使用不同的 Roslyn 依赖。

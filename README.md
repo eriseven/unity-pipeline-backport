@@ -6,7 +6,7 @@ Control the Unity 2022.3 Editor from a terminal, CI job or AI assistant. This un
 
 | Package | Upstream baseline | Primary test environment |
 | --- | --- | --- |
-| `com.unity.pipeline` | 1.1.0 | Unity 2022.3.62f3 · Unity CLI 1.4.0 · Windows |
+| `com.unity.pipeline` | 1.1.0 | Unity 2022.3.62f3 · Unity CLI 1.4.0 · Windows / macOS arm64 |
 
 [Package manual](Packages/com.unity.pipeline/Documentation~/index.md) · [Commands](Packages/com.unity.pipeline/Documentation~/command-reference.md) · [Compatibility](Packages/com.unity.pipeline/Documentation~/unity-2022-compatibility.md) · [Changelog](Packages/com.unity.pipeline/CHANGELOG.md)
 
@@ -26,7 +26,7 @@ In Unity 2022.3, open **Window → Package Manager → +** and choose one source
 https://github.com/eriseven/unity-pipeline-backport.git?path=/Packages/com.unity.pipeline#main
 ```
 
-The Git URL works once the package directory is on GitHub's `main` branch. Keep `?path=` because the repository root is a test project. For team builds, replace `#main` with a [published tag](https://github.com/eriseven/unity-pipeline-backport/tags) or full commit SHA and commit the consuming project's `Packages/manifest.json` and `Packages/packages-lock.json`. Local dependencies require the same files on each machine.
+The URL tracks the latest commit on `main`. Keep `?path=` because the repository root is a test project. For team builds, replace `#main` with a [published tag](https://github.com/eriseven/unity-pipeline-backport/tags) or full commit SHA and commit the consuming project's `Packages/manifest.json` and `Packages/packages-lock.json`. Local dependencies require the same files on each machine.
 
 ## Verify the connection
 
@@ -43,6 +43,8 @@ Look for `ready`, confirm the package version **and source**, then check the act
 If multiple Editors are running, use `unity command --project-path "/path/to/project" editor status`. If the Editor is unreachable, check compilation errors and **Window → Pipeline → Start Server**. See [connection troubleshooting](Packages/com.unity.pipeline/Documentation~/connect-to-unity.md).
 
 ## Compatibility
+
+See the [macOS release candidate checks](docs/validation/macos-1.1.0.md) and [earlier Windows checks](docs/validation/upm-1.1.0.md) for the exact revisions and test coverage.
 
 - **Unity 2022.3** is the target. Scene Preview needs Unity 6. Native Profiler recording has previously stalled on 2022.3.62f3. Save your work before trying it.
 - **Unity 6.6 and 6.7** passed [basic Editor checks](docs/validation/upm-1.1.0.md) on two specific builds. Prefer the official package for Unity 6 projects. This port retains different Roslyn dependencies.

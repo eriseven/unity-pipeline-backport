@@ -6,7 +6,7 @@
 
 1. Branch from `main`. Use `feat/`, `fix/`, `chore/` or `sync/upstream-<version>`. Keep `Packages/com.unity.pipeline/` as the only release source. The project at the repository root exercises the embedded package.
 2. For an upstream sync, compare both original tarballs, preserve the Unity 2022 changes and record the [upstream revision and checksum](upstream/1.1.0/README.md). Keep only the original `.claude/skills/unity-pipeline/SKILL.md` inside the UPM package. Verify its bytes against the upstream tarball and update `BUNDLED_SKILL_SHA256` in [tools/upm.py](../tools/upm.py). Exclude project-level skills and original signatures. Review licensing and redistribution rights before publishing.
-3. Update [package.json](../Packages/com.unity.pipeline/package.json), the [changelog](../Packages/com.unity.pipeline/CHANGELOG.md), [compatibility notes](../Packages/com.unity.pipeline/Documentation~/unity-2022-compatibility.md) and both [English](../README.md) and [Chinese](../README.zh-CN.md) instructions. Record the port release date separately from the upstream date.
+3. Update [package.json](../Packages/com.unity.pipeline/package.json), the [changelog](../Packages/com.unity.pipeline/CHANGELOG.md), [compatibility notes](../Packages/com.unity.pipeline/Documentation~/unity-2022-compatibility.md) and both [English](../README.md) and [Chinese](../README.zh-CN.md) instructions. Use the heading `## [<version>] - Unity 2022.3 backport` in the changelog. Record the port publication date separately in GitHub Releases.
 4. Run the [package and Editor checks](#验证). Test the Git subfolder and tarball in a clean consumer project. Record the exact artifact hash and test coverage in [validation](validation/).
 5. Merge the reviewed change to `main`. From a clean checkout tag the tested commit as `v<package version>`. Run `python tools/upm.py pack --tag v<package version>` with the real tag, then push that tag. The Git URL becomes usable immediately.
 6. Inspect the [workflow](../.github/workflows/upm.yml) output and draft release. Verify the checksum, installation instructions and release notes before publishing. If a release fails, pin the last working commit and prepare a new version. Never move a published tag.
@@ -64,8 +64,14 @@ git push --dry-run origin main
 
 1. 对比前后两个官方包，按上次上游版本做三方合并。记录来源、修订号和校验值。将原包签名归档在 docs/upstream/，签名不适用于修改后的发布包。
 2. 延续 Unity 2022 兼容层，跳过内部仓库地址和注册表生成字段。仅同步官方原包中 `package/.claude/skills/unity-pipeline/SKILL.md` 到移植包的相同相对路径，核对官方原文件的 SHA-256，并同步更新 `tools/upm.py` 中的 `BUNDLED_SKILL_SHA256`。不要把技能复制到工程根目录。复核原许可证、第三方声明及二进制来源。保留 `com.unity.pipeline` 是为了兼容既有 CLI 与项目引用。此流程使用 Git 和压缩包分发，不向公共 npm 注册表发布 Unity 命名空间。
-3. 更新包清单、CHANGELOG、兼容性说明和回归记录。将待发布变更移入对应版本的章节，注明移植版的发布日期和上游基线。版本相同时也要区分上游发布记录与本项目记录。
+3. 更新包清单、CHANGELOG、兼容性说明和回归记录。将待发布变更移入对应版本的章节，注明上游基线，移植版的实际发布日期由 GitHub Release 记录。版本相同时也要区分上游发布记录与本项目记录。
 4. 公开推送代码或分发前，确认 Unity 条款和第三方授权覆盖预定用途。仓库保留的上游授权说明不能替代再分发许可。
+
+## 1.1.0 发布前核对
+
+- 先核对[候选包验证记录](validation/macos-1.1.0.md)中的包目录 Git 树和目标提交。包目录若有变化，应重新验证。Windows 历史报告对应较早的提交。
+- 公开再分发的授权依据仍待确认。公开推送前，请核实针对修改后的 Unity 包源码、分析器 DLL、随附 Skill 和现有包 ID 的授权范围。参考[包内许可](../Packages/com.unity.pipeline/LICENSE.md)、[Unity 服务条款](https://unity.com/legal/terms-of-service)及[Unity Editor 软件条款第 2.7 节](https://unity.com/legal/editor-terms-of-service/software)。第三方 DLL 及其版本见[声明](../Packages/com.unity.pipeline/Third%20Party%20Notices.md)。
+- 获得授权后，通过 PR 审阅改动并确认候选提交的 CI 通过。合并后再按下方步骤发布。草稿发布说明来自[标签注释](releases/1.1.0.md)，公开前复核 Git 安装地址、附件和校验值。
 
 ## 验证
 
@@ -81,6 +87,7 @@ python tools/upm.py pack
 
 ```sh
 unity command editor status
+unity command console status
 unity command test run --mode editor --filter Unity.Pipeline --async-tests true --wait
 unity command test run --mode playmode --filter Unity.Pipeline --async-tests true --wait
 unity command console status
@@ -97,7 +104,7 @@ git switch main
 git pull --ff-only
 git status --short
 python tools/upm.py check
-git tag -a v1.1.0 -m "Unity Pipeline Backport v1.1.0"
+git tag -a v1.1.0 -F docs/releases/1.1.0.md
 python tools/upm.py pack --tag v1.1.0
 git push origin v1.1.0
 ```
@@ -108,7 +115,7 @@ git push origin v1.1.0
 
 ### 核对发布文件
 
-在 `dist/` 下用同一版本的校验文件核对下载内容。Linux 可运行 `sha256sum --check com.unity.pipeline-1.1.0.tgz.sha256`。Windows PowerShell 示例会输出 `True` 或 `False`。
+在 `dist/` 下用同一版本的校验文件核对下载内容。macOS 可运行 `shasum -a 256 -c com.unity.pipeline-1.1.0.tgz.sha256`。Linux 可运行 `sha256sum --check com.unity.pipeline-1.1.0.tgz.sha256`。Windows PowerShell 示例会输出 `True` 或 `False`。
 
 ```powershell
 $archive = 'com.unity.pipeline-1.1.0.tgz'
