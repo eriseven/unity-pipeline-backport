@@ -56,3 +56,22 @@ class PackageChecks(unittest.TestCase):
     def test_wrong_release_tag(self):
         with self.assertRaisesRegex(ValueError, "Expected tag"):
             upm.validate(self.files, "v-wrong")
+
+    def test_upstream_history_alone_is_not_a_backport_changelog(self):
+        files = self.files.copy()
+        files["CHANGELOG.md"] = b"## [1.1.0] - 2026-12-09\n"
+        with self.assertRaisesRegex(ValueError, "backport changelog"):
+            upm.validate(files)
+
+    def test_dependency_versions_match_third_party_notices(self):
+        files = self.files.copy()
+        name = "Third Party Notices.md"
+        files[name] = files[name].replace(b"System.Memory 4.5.4", b"System.Memory 4.5.5")
+        with self.assertRaisesRegex(ValueError, "third-party notice: System.Memory.dll"):
+            upm.validate(files)
+
+    def test_dependency_notice_files_are_required(self):
+        files = self.files.copy()
+        del files["Documentation~/notices/roslyn.txt"]
+        with self.assertRaisesRegex(ValueError, "Missing required file: .*roslyn.txt"):
+            upm.validate(files)

@@ -1,11 +1,17 @@
 # Changelog
 
-The Unreleased section tracks the backport. Entries dated 2026-12-09 and earlier record upstream releases. An upstream version alone does not imply that a backport tag or release exists. See the [compatibility guide](Documentation~/unity-2022-compatibility.md) for local differences.
+Backport releases and upstream history have separate headings. Check the [published releases](https://github.com/eriseven/unity-pipeline-backport/releases) for distribution dates and the [compatibility guide](Documentation~/unity-2022-compatibility.md) for local differences.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.1.0] - Unity 2022.3 backport
+
+Based on Unity Pipeline 1.1.0 (2026-12-09). The backport publication date is recorded separately in GitHub Releases.
+
+- Isolate token rotation tests from the live Editor session so CLI clients can wait for the full EditMode suite across domain reloads.
+- Document the exact NuGet versions and include the corresponding third-party notices for all eight bundled Roslyn and support assemblies.
 - Add English and Chinese installation guides and document the Unity 6 Editor checks.
 - Update repository, manual and changelog URLs for `eriseven/unity-pipeline-backport`.
 - Prepare the Unity 2022.3 port for Git subfolder and local tarball installation.
@@ -14,7 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - Preserve Unity’s version-matched `.claude/skills/unity-pipeline/SKILL.md` in Git and tarball installs. Verify its checksum when packaging.
 - Recommend the official Unity agent plugin for AI clients. Clarify that `editor skill_info` counts independent client installations only.
 
-## [1.1.0] - 2026-12-09
+## Upstream [1.1.0] - 2026-12-09
 
 ### Added
 

@@ -6,7 +6,7 @@ An unofficial Unity 2022.3 port of `com.unity.pipeline` 1.1.0. Use [Unity CLI](h
 
 ## Install
 
-In **Window → Package Manager → +**, choose **Add package from git URL** once the package is on `main`. Pin a published tag or full commit SHA for reproducible installs.
+In **Window → Package Manager → +**, choose **Add package from git URL**. Pin a published tag or full commit SHA for reproducible installs.
 
 ```text
 https://github.com/eriseven/unity-pipeline-backport.git?path=/Packages/com.unity.pipeline#main
@@ -42,7 +42,7 @@ Verify the package source as well as its version. Run `unity command` to list av
 
 在 **Window → Package Manager → +** 下任选一种安装方式。
 
-- **Add package from git URL** 用于[上方的 Git 地址](#install)。包目录合入 `main` 后即可使用，建议固定到已发布的标签或完整提交 SHA。
+- **Add package from git URL** 用于[上方的 Git 地址](#install)。建议固定到已发布的标签或完整提交 SHA。
 - **Add package from disk** 用于本目录的 `package.json`。
 - **Add package from tarball** 用于移植版的 `.tgz`。
 

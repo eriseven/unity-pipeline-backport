@@ -2,15 +2,14 @@
 # Verified at build time by PipelineRuntimeBuildProcessor.VerifyBundledChecksums();
 # a mismatch (tampered/swapped DLL) fails the build.
 #
-# Format per line:  <sha256-hex>  <filename>  # <nuget package> <version>
+# Format per line:  <sha256-hex>  <filename>  # <NuGet package> <version> <target>
 # Regenerate hashes with:  sha256sum *.dll   (run in this folder)
-# Version fields marked TODO should be set to the exact NuGet package version the DLL came from.
 
-159f595e313f8cc09bac14588e2466c312f512a4778d9fa2352fcccf2a53aa3d  Microsoft.CodeAnalysis.dll  # Microsoft.CodeAnalysis.Common TODO
-e822156145e1add437b1d893c0315257c12e3d5b1b89d83494db6d88d37fe20a  Microsoft.CodeAnalysis.CSharp.dll  # Microsoft.CodeAnalysis.CSharp TODO
-a99911373eb198dbb32d0cf8246e398ac89e8fbfb29023ab6ec8d1017bbd7063  System.Collections.Immutable.dll  # System.Collections.Immutable TODO
-8e76318e8b06692abf7dab1169d27d15557f7f0a34d36af6463eff0fe21213c7  System.Memory.dll  # System.Memory TODO
-1eb4762b34d524b712d9222dbc34754a731db5757ada43dcd1b7470e7bac8155  System.Reflection.Metadata.dll  # System.Reflection.Metadata TODO
-52fb179fb0ec10918a3f5115c9a7290222e22886d173aab4509580824ff5be37  System.Runtime.CompilerServices.Unsafe.dll  # System.Runtime.CompilerServices.Unsafe TODO
-809a9712030d8e8037a6c55fc190b6df7d7c85dd21b78318d0c81445baef4550  System.Text.Encoding.CodePages.dll  # System.Text.Encoding.CodePages TODO
-1f54718bbab6e7a649e460f5097ed444f33452b1451841f67e2e194641d5fccd  System.Threading.Tasks.Extensions.dll  # System.Threading.Tasks.Extensions TODO
+159f595e313f8cc09bac14588e2466c312f512a4778d9fa2352fcccf2a53aa3d  Microsoft.CodeAnalysis.dll  # Microsoft.CodeAnalysis.Common 3.11.0 netstandard2.0
+e822156145e1add437b1d893c0315257c12e3d5b1b89d83494db6d88d37fe20a  Microsoft.CodeAnalysis.CSharp.dll  # Microsoft.CodeAnalysis.CSharp 3.11.0 netstandard2.0
+a99911373eb198dbb32d0cf8246e398ac89e8fbfb29023ab6ec8d1017bbd7063  System.Collections.Immutable.dll  # System.Collections.Immutable 5.0.0 netstandard2.0
+8e76318e8b06692abf7dab1169d27d15557f7f0a34d36af6463eff0fe21213c7  System.Memory.dll  # System.Memory 4.5.4 net461
+1eb4762b34d524b712d9222dbc34754a731db5757ada43dcd1b7470e7bac8155  System.Reflection.Metadata.dll  # System.Reflection.Metadata 5.0.0 netstandard2.0
+52fb179fb0ec10918a3f5115c9a7290222e22886d173aab4509580824ff5be37  System.Runtime.CompilerServices.Unsafe.dll  # System.Runtime.CompilerServices.Unsafe 5.0.0 netstandard2.0
+809a9712030d8e8037a6c55fc190b6df7d7c85dd21b78318d0c81445baef4550  System.Text.Encoding.CodePages.dll  # System.Text.Encoding.CodePages 4.5.1 netstandard2.0
+1f54718bbab6e7a649e460f5097ed444f33452b1451841f67e2e194641d5fccd  System.Threading.Tasks.Extensions.dll  # System.Threading.Tasks.Extensions 4.5.3 netstandard2.0

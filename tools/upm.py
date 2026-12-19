@@ -41,7 +41,7 @@ def package_files():
         require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(PACKAGE),
                 f"Missing or linked file: {name}")
         data = path.read_bytes()
-        if path.suffix in {".cs", ".asmdef", ".json", ".md", ".meta", ".yml"} or path.name in {"CHECKSUMS", "CODEOWNERS"}:
+        if path.suffix in {".cs", ".asmdef", ".json", ".md", ".meta", ".txt", ".yml"} or path.name in {"CHECKSUMS", "CODEOWNERS"}:
             data = data.replace(b"\r\n", b"\n")
         files[name] = data
     return files
@@ -49,7 +49,8 @@ def package_files():
 
 def validate(files, tag=None):
     required = ["package.json", "README.md", "CHANGELOG.md", "LICENSE.md", BUNDLED_SKILL,
-                "Third Party Notices.md", "Documentation~/index.md",
+                "Third Party Notices.md", "Documentation~/index.md", "Documentation~/notices/roslyn.txt",
+                "Documentation~/notices/dotnet-core.txt", "Documentation~/notices/dotnet-runtime.txt",
                 "Runtime/Unity.Pipeline.asmdef", "Editor/Unity.Pipeline.Editor.asmdef",
                 "CodeGen/Unity.Pipeline.CodeGen.asmdef", "Tests/Editor/Unity.Pipeline.Tests.Editor.asmdef",
                 "Tests/Runtime/Unity.Pipeline.Tests.Runtime.asmdef", "Runtime/Analyzers/IlInterpreterAnalyzer.dll"]
@@ -68,8 +69,8 @@ def validate(files, tag=None):
         require(git("rev-parse", f"refs/tags/{tag}^{{commit}}") == git("rev-parse", "HEAD"), "Wrong tag checkout")
     for name, dependency in manifest["dependencies"].items():
         require(re.fullmatch(VERSION, dependency), f"Expected an exact dependency version: {name}")
-    require(re.search(r"^## \[" + re.escape(version) + r"\]", files["CHANGELOG.md"].decode(), re.M),
-            "Missing changelog section for the package version")
+    require(re.search(r"^## \[" + re.escape(version) + r"\] - Unity 2022\.3 backport\b",
+                      files["CHANGELOG.md"].decode(), re.M), "Missing backport changelog section")
 
     assets, metas, guids, assemblies = set(), set(), set(), set()
     for name, data in files.items():
@@ -97,10 +98,16 @@ def validate(files, tag=None):
 
     base = "Runtime/Plugins/CodeAnalysis/"
     expected = {}
+    notices = files["Third Party Notices.md"].decode().splitlines()
     for line in files[base + "CHECKSUMS"].decode().splitlines():
-        fields = line.partition("#")[0].split()
+        content, _, provenance = line.partition("#")
+        fields = content.split()
         if fields:
             digest, filename = fields
+            package, release, target = provenance.split()
+            require(re.fullmatch(VERSION, release) and
+                    any(f"[{package} {release}]" in row and f"lib/{target}/{filename}`" in row
+                        for row in notices), f"Missing or incorrect third-party notice: {filename}")
             expected[base + filename] = digest
     actual = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()
               if name.startswith(base) and name.endswith(".dll")}
@@ -113,7 +120,7 @@ def pack(files, version):
     # UPM expects one package/ root. Fix timestamps, ownership and file mode for reproducible output.
     DIST.mkdir(exist_ok=True)
     path = DIST / f"{NAME}-{version}.tgz"
-    with path.open("wb") as out, gzip.GzipFile(filename="", fileobj=out, mode="wb", mtime=0) as gz:
+    with path.open("wb") as out, gzip.GzipFile(filename="", fileobj=out, mode="wb", mtime=0, compresslevel=9) as gz:
         with tarfile.open(fileobj=gz, mode="w|", format=tarfile.PAX_FORMAT) as archive:
             for name, data in sorted(files.items()):
                 entry = tarfile.TarInfo("package/" + name)

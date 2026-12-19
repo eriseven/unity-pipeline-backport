@@ -7,6 +7,12 @@ This backport targets Unity 2022.3. Its package ID and version match Unity Pipel
 
 ## Tested configurations
 
+### macOS (Apple silicon)
+
+The [macOS validation report](https://github.com/eriseven/unity-pipeline-backport/blob/main/docs/validation/macos-1.1.0.md) covers Unity 2022.3.62f3 with CLI 1.4.0. The token rotation tests use a separate session key so the Editor can continue serving the CLI during the test run. Batch mode skips four extra tests that require interactive windows. Check both the CLI exit code and the final test summary.
+
+### Windows
+
 | Editor on Windows | Coverage | Result |
 | --- | --- | --- |
 | 2022.3.62f3 | Embedded package, upstream synchronization | 1,131 EditMode passes, 2 skipped, 15 PlayMode passes with CLI 1.3.0 |
