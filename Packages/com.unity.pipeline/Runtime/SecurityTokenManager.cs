@@ -22,61 +22,12 @@ namespace Unity.Pipeline.Security
 #endif
     static class SecurityTokenManager
     {
-        // In-editor persistence key. SessionState is session-scoped editor state (wiped on editor exit).
-        private const string SessionStateKey = "Unity.Pipeline.SecurityToken";
+        internal const string SessionStateKey = "Unity.Pipeline.SecurityToken";
+        private static readonly SessionTokenStore s_Live = new SessionTokenStore(SessionStateKey);
 
-        // Fast in-memory cache, warmed on the main thread at server start (see BasePipelineServer.Start)
-        // so background auth reads a populated static instead of touching SessionState off-thread.
-        private static string s_CachedToken;
-
-        // Guards the check-and-set so two threads can't race to generate a token on first access.
-        private static readonly object s_Lock = new object();
-
-        // Thread that first touches this class (the main thread, since the server warms on it at start).
-        // SessionState is main-thread-only, so it is only touched when running on this thread.
-        private static readonly int s_MainThreadId = Thread.CurrentThread.ManagedThreadId;
-
-        /// <summary>
-        /// Get or create the session's security token. In the Editor it is persisted in SessionState so
-        /// it survives domain reloads (regenerated only on editor restart or via <see cref="ClearCache"/>
-        /// / <see cref="RotateToken"/>); player builds generate it once per process.
-        /// </summary>
-        /// <returns>The current session token.</returns>
-        public static string GetOrCreateToken()
-        {
-            // Fast path: plain read of the warmed cache — no lock, no SessionState.
-            var cached = s_CachedToken;
-            if (!string.IsNullOrEmpty(cached))
-                return cached;
-
-            lock (s_Lock)
-            {
-                // Re-check: another thread may have generated the token while we waited on the lock;
-                // regenerating here would overwrite (and invalidate) the token it just handed out.
-                if (!string.IsNullOrEmpty(s_CachedToken))
-                    return s_CachedToken;
-
-#if UNITY_EDITOR
-                // Main thread only: safe to touch SessionState (the warm path).
-                if (Thread.CurrentThread.ManagedThreadId == s_MainThreadId)
-                {
-                    // Rehydrate a token from earlier this session (survives domain reloads).
-                    var persisted = SessionState.GetString(SessionStateKey, string.Empty);
-                    var mainToken = string.IsNullOrEmpty(persisted) ? GenerateSecureToken() : persisted;
-                    if (string.IsNullOrEmpty(persisted))
-                        SessionState.SetString(SessionStateKey, mainToken);
-                    // Publish last so a fast-path reader sees either null (and locks) or the persisted token.
-                    s_CachedToken = mainToken;
-                    return s_CachedToken;
-                }
-#endif
-
-                // Player builds; or Editor off the main thread with a cold cache, where we generate
-                // in-memory rather than touch SessionState off-thread (which would throw/500).
-                s_CachedToken = GenerateSecureToken();
-                return s_CachedToken;
-            }
-        }
+        public static string GetOrCreateToken() => s_Live.GetOrCreateToken();
+        public static void ClearCache() => s_Live.ClearCache();
+        public static string RotateToken() => s_Live.RotateToken();
 
         /// <summary>
         /// Compare two tokens in length-independent constant time to avoid leaking the expected
@@ -95,6 +46,71 @@ namespace Unity.Pipeline.Security
                 diff |= a[i] ^ b[i];
 
             return diff == 0;
+        }
+    }
+
+    // One cache per SessionState key. Tests can exercise the same persistence and rotation
+    // logic without changing the running server's credentials, even during a heartbeat.
+    internal sealed class SessionTokenStore
+    {
+        private readonly string m_SessionStateKey;
+
+        internal SessionTokenStore(string sessionStateKey)
+        {
+            m_SessionStateKey = sessionStateKey;
+        }
+
+        // Fast in-memory cache, warmed on the main thread at server start (see BasePipelineServer.Start)
+        // so background auth reads a populated cache instead of touching SessionState off-thread.
+        private volatile string m_CachedToken;
+
+        // Guards the check-and-set so two threads can't race to generate a token on first access.
+        private readonly object m_Lock = new object();
+
+        // Thread that creates this store (the main thread, since the server warms on it at start).
+        // SessionState is main-thread-only, so it is only touched when running on this thread.
+        private readonly int m_MainThreadId = Thread.CurrentThread.ManagedThreadId;
+
+        /// <summary>
+        /// Get or create the session's security token. In the Editor it is persisted in SessionState so
+        /// it survives domain reloads (regenerated only on editor restart or via <see cref="ClearCache"/>
+        /// / <see cref="RotateToken"/>); player builds generate it once per process.
+        /// </summary>
+        /// <returns>The current session token.</returns>
+        public string GetOrCreateToken()
+        {
+            // Fast path: read the warmed cache — no lock, no SessionState.
+            var cached = m_CachedToken;
+            if (!string.IsNullOrEmpty(cached))
+                return cached;
+
+            lock (m_Lock)
+            {
+                // Re-check: another thread may have generated the token while we waited on the lock;
+                // regenerating here would overwrite (and invalidate) the token it just handed out.
+                if (!string.IsNullOrEmpty(m_CachedToken))
+                    return m_CachedToken;
+
+#if UNITY_EDITOR
+                // Main thread only: safe to touch SessionState (the warm path).
+                if (Thread.CurrentThread.ManagedThreadId == m_MainThreadId)
+                {
+                    // Rehydrate a token from earlier this session (survives domain reloads).
+                    var persisted = SessionState.GetString(m_SessionStateKey, string.Empty);
+                    var mainToken = string.IsNullOrEmpty(persisted) ? GenerateSecureToken() : persisted;
+                    if (string.IsNullOrEmpty(persisted))
+                        SessionState.SetString(m_SessionStateKey, mainToken);
+                    // Publish last so a fast-path reader sees either null (and locks) or the persisted token.
+                    m_CachedToken = mainToken;
+                    return m_CachedToken;
+                }
+#endif
+
+                // Player builds; or Editor off the main thread with a cold cache, where we generate
+                // in-memory rather than touch SessionState off-thread (which would throw/500).
+                m_CachedToken = GenerateSecureToken();
+                return m_CachedToken;
+            }
         }
 
         /// <summary>
@@ -115,13 +131,13 @@ namespace Unity.Pipeline.Security
         /// fresh one. Used by tests and by <see cref="RotateToken"/>. Call on the main thread (touches
         /// SessionState).
         /// </summary>
-        public static void ClearCache()
+        public void ClearCache()
         {
-            lock (s_Lock)
+            lock (m_Lock)
             {
-                s_CachedToken = null;
+                m_CachedToken = null;
 #if UNITY_EDITOR
-                SessionState.EraseString(SessionStateKey);
+                SessionState.EraseString(m_SessionStateKey);
 #endif
             }
         }
@@ -132,7 +148,7 @@ namespace Unity.Pipeline.Security
         /// thread; a command exposing this must be MainThreadRequired and republish the descriptor.
         /// </summary>
         /// <returns>The new token.</returns>
-        public static string RotateToken()
+        public string RotateToken()
         {
             ClearCache();
             return GetOrCreateToken();
@@ -142,26 +158,9 @@ namespace Unity.Pipeline.Security
         /// Test-only: drop the in-memory cache but keep SessionState, to simulate a domain reload
         /// (statics cleared, SessionState survives).
         /// </summary>
-        internal static void ResetInMemoryCacheForTests()
+        internal void ResetInMemoryCacheForTests()
         {
-            s_CachedToken = null;
-        }
-
-        /// <summary>
-        /// Test-only: make the given token current again, in memory and in SessionState, so a test
-        /// that replaced the token can hand the live server back the one its clients hold. Call on
-        /// the main thread (touches SessionState).
-        /// </summary>
-        /// <param name="token">The token to make current.</param>
-        internal static void RestoreTokenForTests(string token)
-        {
-            lock (s_Lock)
-            {
-#if UNITY_EDITOR
-                SessionState.SetString(SessionStateKey, token);
-#endif
-                s_CachedToken = token;
-            }
+            m_CachedToken = null;
         }
     }
 }
