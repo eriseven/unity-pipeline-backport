@@ -51,6 +51,10 @@ namespace Unity.Pipeline
         /// </summary>
         [JsonProperty("expectedType", NullValueHandling = NullValueHandling.Ignore)]
         public string ExpectedType { get; set; }
+
+        /// <summary>Why the converter refused the token, for <c>errorDetails</c> only: the CLI renders the kind itself.</summary>
+        [JsonIgnore]
+        public string Detail { get; set; }
     }
 
     /// <summary>

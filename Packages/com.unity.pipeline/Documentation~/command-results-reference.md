@@ -13,8 +13,8 @@ The following table describes when to use each log level:
 
 | **Level** | **Use for** | **Example** |
 | :--- | :--- | :--- |
-| `Error` | The command failed. Return an exit code other than `Success` with it, and, if possible, say what the user can do about it. | `cmd.Log.Error("Asset 'Assets/Player.prefab' not found.");` |
-| `Warning` | Something unexpected happened, but the result is still valid. | `cmd.Log.Warning("Skipped 2 of 40 scenes because they are read-only.");` |
+| `Error` | The command failed. Return an exit code other than `Success` with it. For more information, refer to [Report command failures](report-command-failures.md). | `cmd.Log.Error("Asset 'Assets/Player.prefab' not found.");` |
+| `Warning` | Something unexpected happened, but the result is still valid. | `cmd.Log.Warning("Skipped 2 of 40 scenes; 'Assets/Intro.unity' is read-only.");` |
 | `Info` | What the command did, as milestones rather than a line for each item. | `cmd.Log.Info("Imported 38 assets.");` |
 | `Debug` | Decisions and internal state that help diagnose a problem. | `cmd.Log.Debug("Resolved 'Player' to Assets/Prefabs/Player.prefab.");` |
 
@@ -30,6 +30,8 @@ A command returns one of the following `ExitCode` values:
 | `NotFound` | The target of the command doesn't exist, such as an asset path. |
 | `TimedOut` | The command ran out of a time limit of its own, such as a batch's `timeout`. The request's own timeout is the pipeline's to report. |
 | `Cancelled` | The user stopped the command, for example when they cancel a dialog it opened. |
+
+For the `error` text that a client receives for each exit code, refer to [Failed command replies](command-request-reference.md#failed-command-replies).
 
 ## Response envelope
 

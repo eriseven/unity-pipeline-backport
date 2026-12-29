@@ -139,8 +139,9 @@ namespace Unity.Pipeline.Editor.Commands.Batch
 
             if (dryRun)
             {
-                var dry = DryRun(operations, idToIndex, effectiveTransactional, onError);
+                var dry = DryRun(operations, idToIndex, effectiveTransactional, onError, resultFields);
                 cmd.Result.Write(dry);
+                WarnUnmatchedResultFieldKeys(cmd, dry);
                 var invalid = dry.Results.FindAll(r => !r.Success).Count;
                 if (invalid == 0)
                     return ExitCode.Success;
@@ -155,15 +156,35 @@ namespace Unity.Pipeline.Editor.Commands.Batch
         }
 
         /// <summary>Why a batch stopped before its operations ran out, other than an operation failing.</summary>
-        private enum BatchAbort { None, Canceled, Timeout }
+        internal enum BatchAbort { None, Canceled, Timeout }
 
         /// <summary>
         /// Logs how an executed batch ended and returns its exit code: a cancelled batch is
         /// <see cref="ExitCode.Cancelled"/>, a timed-out one <see cref="ExitCode.TimedOut"/>, and any
-        /// operation that failed fails it.
+        /// operation that failed fails it. Operations whose result, output, log or error was cut, and
+        /// <c>result-fields</c> paths and keys that selected nothing, get a warning.
         /// </summary>
-        private static ExitCode Report(CommandContext cmd, BatchResult result, (BatchAbort kind, string reason) abort)
+        internal static ExitCode Report(CommandContext cmd, BatchResult result, (BatchAbort kind, string reason) abort)
         {
+            var truncated = new List<string>();
+            var unmatched = new List<string>();
+            for (var i = 0; i < result.Results.Count; i++)
+            {
+                var op = result.Results[i];
+                var name = $"{op.Id ?? i.ToString()} ({op.Command})";
+                if (op.ResultTruncated == true)
+                    truncated.Add(name);
+                if (op.UnmatchedResultFields != null)
+                    unmatched.Add($"{name}: {Quoted(op.UnmatchedResultFields)}");
+            }
+            if (truncated.Count > 0)
+                cmd.Log.Warning($"{truncated.Count} operation(s) had their result, output, log or error cut or replaced: " +
+                    $"{string.Join(", ", truncated)}.");
+            if (unmatched.Count > 0)
+                cmd.Log.Warning($"{unmatched.Count} operation(s) had result-fields paths that selected nothing in their result: " +
+                    $"{string.Join("; ", unmatched)}.");
+            WarnUnmatchedResultFieldKeys(cmd, result);
+
             var reverted = result.Reverted ? " Applied operations were reverted." : "";
             switch (abort.kind)
             {
@@ -196,6 +217,17 @@ namespace Unity.Pipeline.Editor.Commands.Batch
             return ExitCode.Failed;
         }
 
+        /// <summary>Logs a warning naming the batch's <c>result-fields</c> keys that select no operation, if any.</summary>
+        static void WarnUnmatchedResultFieldKeys(CommandContext cmd, BatchResult result)
+        {
+            var keys = result.UnmatchedResultFieldKeys;
+            if (keys != null)
+                cmd.Log.Warning($"{keys.Count} result-fields key(s) selected no operation: {Quoted(keys)}. A key selects an " +
+                    "operation by its id, or by its 0-based index when its id isn't a key.");
+        }
+
+        static string Quoted(List<string> items) => "'" + string.Join("', '", items) + "'";
+
         /// <summary>
         /// Validate operation ids (well-formed and unique when supplied) and build the id → index map
         /// used to resolve <c>"$id.field"</c> references.
@@ -207,17 +239,17 @@ namespace Unity.Pipeline.Editor.Commands.Batch
             {
                 var op = operations[i];
                 if (op == null)
-                    throw new ArgumentException($"batch operation at index {i} is null.");
+                    throw new InvalidUsageException($"batch operation at index {i} is null.");
                 if (op.Id == null)
                     continue;
                 if (!m_IdPattern.IsMatch(op.Id))
-                    throw new ArgumentException(
+                    throw new InvalidUsageException(
                         $"batch operation id '{op.Id}' (index {i}) is invalid: ids must match " +
                         "^[A-Za-z_][A-Za-z0-9_-]*$ (start with a letter or '_'; letters, digits, '_' or '-' " +
                         "after). Purely numeric ids would be ambiguous with 0-based index selectors in " +
                         "\"$<id-or-index>\" references, and '.' collides with the reference path separator.");
                 if (idToIndex.ContainsKey(op.Id))
-                    throw new ArgumentException(
+                    throw new InvalidUsageException(
                         $"batch operation id '{op.Id}' is used more than once; ids must be unique within a batch.");
                 idToIndex[op.Id] = i;
             }
@@ -239,7 +271,12 @@ namespace Unity.Pipeline.Editor.Commands.Batch
                 throw new InvalidOperationException(
                     CommandNames.JobBatch + " must run inside a pipeline server request (no active server on this thread).");
 
-            var result = new BatchResult { Transactional = transactional, OnError = onError };
+            var result = new BatchResult
+            {
+                Transactional = transactional,
+                OnError = onError,
+                UnmatchedResultFieldKeys = UnmatchedResultFieldKeys(resultFields, operations)
+            };
             var resultsByIndex = new JToken[operations.Count];
             var stoppedAt = -1;     // index of the op that failed under on-error=abort
             var skippedFrom = -1;   // first op never attempted because of a batch-level abort (timeout/cancel)
@@ -427,14 +464,15 @@ namespace Unity.Pipeline.Editor.Commands.Batch
         /// unknown/missing parameters, and reference topology (unknown/forward refs). Mutates nothing.
         /// </summary>
         private static BatchResult DryRun(List<BatchOperationInput> operations, Dictionary<string, int> idToIndex,
-            bool transactional, string onError)
+            bool transactional, string onError, JObject resultFields)
         {
             var result = new BatchResult
             {
                 DryRun = true,
                 Valid = true,
                 Transactional = transactional,
-                OnError = onError
+                OnError = onError,
+                UnmatchedResultFieldKeys = UnmatchedResultFieldKeys(resultFields, operations)
             };
             for (int i = 0; i < operations.Count; i++)
             {
@@ -482,30 +520,30 @@ namespace Unity.Pipeline.Editor.Commands.Batch
             var name = command.FullName;
 
             if (IsExcluded(command.FullName))
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"Command '{name}' is not batchable (not_batchable): commands that build, switch platform, " +
                     "manage packages, control play mode, recompile, evaluate code, execute Editor menu items " +
                     "(which can open modal dialogs and wedge an unattended batch), or nest a batch are excluded.");
 
             if (m_UndoStackWipingCommands.Contains(command.FullName))
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"Command '{name}' is not batchable (not_batchable): it clears the Editor Undo stack, which " +
                     "would make every prior batch operation unrevertible. Call it standalone instead.");
 
             if (command.HasTagInSubtree(CommandInfo.RuntimeTag))
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"Command '{name}' is not batchable (not_batchable): it belongs to the Player command " +
                     $"surface (tagged '{CommandInfo.RuntimeTag}'); it cannot execute on this Editor server.");
 
             if (typeof(Task).IsAssignableFrom(command.Method.ReturnType))
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"Command '{name}' is not batchable (not_batchable): async commands cannot run inside a " +
                     "synchronous batch. They complete via EditorApplication.update callbacks, which cannot fire " +
                     "while the batch holds the main thread — the batch would deadlock the Editor. Call it " +
                     "standalone instead.");
 
             if (transactional && !command.Revertible)
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"Command '{name}' is not batchable in a transactional batch (not_batchable_transactional): " +
                     "it doesn't declare that Undo can revert its changes (Revertible), so the batch can't promise a rollback " +
                     "reverts it. Run the batch with transactional:false, or call the command standalone.");
@@ -522,7 +560,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
         private static CommandInfo ResolveOperationCommand(string typed)
         {
             if (string.IsNullOrWhiteSpace(typed))
-                throw new ArgumentException("operation 'command' is required.");
+                throw new InvalidUsageException("operation 'command' is required.");
 
             var tokens = typed.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
             var resolution = BasePipelineServer.TryResolveRawCommand(tokens, CommandRegistry.Index);
@@ -532,18 +570,18 @@ namespace Unity.Pipeline.Editor.Commands.Batch
                 var message = resolution.Miss.Message;
                 // Keep the `unknown command` marker next to the name that missed.
                 var head = $"No command named '{resolution.Miss.TypedName}' is available";
-                throw new ArgumentException(message.StartsWith(head, StringComparison.Ordinal)
+                throw new InvalidUsageException(message.StartsWith(head, StringComparison.Ordinal)
                     ? head + " (unknown command)" + message.Substring(head.Length)
                     : message + " (unknown command)");
             }
 
             if (resolution.ListedGroup != null)
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"'{resolution.ListedGroup}' is a group, not a command. Name a command in it, as '{resolution.ListedGroup} <name>'.");
 
             // An operation names the command only; its arguments go in 'params'.
             if (resolution.ArgumentsStart != tokens.Length)
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"operation 'command' must name only the command, as '<group> <name>', but got '{string.Join(" ", tokens)}'. " +
                     "Pass arguments in 'params'.");
 
@@ -588,7 +626,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
                     continue;
                 var token = parameters?[p.Name];
                 if (token == null || token.Type == JTokenType.Null)
-                    throw new ArgumentException(
+                    throw new InvalidUsageException(
                         $"Command '{command.FullName}' is missing required parameter '{p.Name}'.");
             }
         }
@@ -604,7 +642,16 @@ namespace Unity.Pipeline.Editor.Commands.Batch
             object projected = raw;
 
             var fields = LookupResultFields(resultFields, op, index);
-            if (fields != null && rawToken != null && rawToken.Type != JTokenType.Null)
+            if (fields != null && rawToken != null && rawToken.Type == JTokenType.Null)
+            {
+                // A null result stays null, and nothing in it can match.
+                foreach (var path in fields)
+                {
+                    if (!string.IsNullOrEmpty(path))
+                        (opResult.UnmatchedResultFields ?? (opResult.UnmatchedResultFields = new List<string>())).Add(path);
+                }
+            }
+            else if (fields != null && rawToken != null)
             {
                 var projection = new JObject();
                 List<string> invalidPaths = null;
@@ -630,6 +677,8 @@ namespace Unity.Pipeline.Editor.Commands.Batch
                     }
                     if (value != null)
                         projection[path] = value;
+                    else
+                        (opResult.UnmatchedResultFields ?? (opResult.UnmatchedResultFields = new List<string>())).Add(path);
                 }
                 if (invalidPaths != null)
                     projection["invalidResultFields"] = new JArray(invalidPaths);
@@ -748,11 +797,7 @@ namespace Unity.Pipeline.Editor.Commands.Batch
             if (resultFields == null)
                 return null;
 
-            JToken entry = null;
-            if (!string.IsNullOrEmpty(op.Id))
-                entry = resultFields[op.Id];
-            if (entry == null)
-                entry = resultFields[index.ToString()];
+            var entry = resultFields[ResultFieldsKey(resultFields, op, index)];
             if (entry == null)
                 return null;
 
@@ -761,6 +806,29 @@ namespace Unity.Pipeline.Editor.Commands.Batch
             if (entry.Type == JTokenType.String)
                 return new[] { (string)entry };
             return null;
+        }
+
+        /// <summary>The <c>result-fields</c> key that selects an op: its id when that is a key, otherwise its index.</summary>
+        private static string ResultFieldsKey(JObject resultFields, BatchOperationInput op, int index) =>
+            !string.IsNullOrEmpty(op.Id) && resultFields[op.Id] != null ? op.Id : index.ToString();
+
+        /// <summary>The <c>result-fields</c> keys that select no operation; null when every key selects one.</summary>
+        internal static List<string> UnmatchedResultFieldKeys(JObject resultFields, List<BatchOperationInput> operations)
+        {
+            if (resultFields == null)
+                return null;
+
+            var selecting = new HashSet<string>(StringComparer.Ordinal);
+            for (var i = 0; i < operations.Count; i++)
+                selecting.Add(ResultFieldsKey(resultFields, operations[i], i));
+
+            List<string> unmatched = null;
+            foreach (var property in resultFields.Properties())
+            {
+                if (!selecting.Contains(property.Name))
+                    (unmatched ?? (unmatched = new List<string>())).Add(property.Name);
+            }
+            return unmatched;
         }
     }
 }

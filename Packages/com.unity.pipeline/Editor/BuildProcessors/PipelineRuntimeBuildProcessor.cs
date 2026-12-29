@@ -124,17 +124,31 @@ namespace Unity.Pipeline.Editor.BuildProcessors
                 WriteConfigAsset(config);
                 WriteBuildInfoAsset(pushPublicKey);
 
-                if (InstrumentedOrProfiledBuild(namedTarget, buildOptions))
-                    PipelineLog.Info("Runtime server ENABLED in build.");
-                else
-                    PipelineLog.Warning("this release build includes the runtime server, which runs C# sent to it " +
-                        "over a loopback HTTP port by any local process that can read its descriptor file. Turn off " +
-                        "Project Settings > Pipeline > Runtime > Enable in Release Builds unless you mean to ship it.");
+                LogRuntimeServerStatus(namedTarget, buildOptions);
             }
             finally
             {
                 UnityEngine.Object.DestroyImmediate(config);
             }
+        }
+
+        /// <summary>
+        /// Logs that a build carrying the Pipeline includes the runtime server. Only desktop players
+        /// compile the server, so other targets log nothing.
+        /// </summary>
+        /// <param name="namedTarget">The target this build is for.</param>
+        /// <param name="buildOptions">The options this build runs with, null when they are unknown.</param>
+        internal static void LogRuntimeServerStatus(NamedBuildTarget namedTarget, BuildOptions? buildOptions)
+        {
+            if (namedTarget.ToBuildTargetGroup() != BuildTargetGroup.Standalone)
+                return;
+
+            if (InstrumentedOrProfiledBuild(namedTarget, buildOptions))
+                PipelineLog.Info("Runtime server ENABLED in build.");
+            else
+                PipelineLog.Warning("this release build includes the runtime server, which runs C# sent to it " +
+                    "over a loopback HTTP port by any local process that can read its descriptor file. Turn off " +
+                    "Project Settings > Pipeline > Runtime > Enable in Release Builds unless you mean to ship it.");
         }
 
         /// <summary>

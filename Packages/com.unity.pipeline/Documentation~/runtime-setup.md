@@ -27,13 +27,14 @@ A build whose toggle is off contains no Pipeline code. It excludes the following
 
 - The runtime assemblies `Unity.Pipeline` and `Unity.Pipeline.IlInterpreter`.
 - The bundled Roslyn DLLs.
+- `Unity.Pipeline.Attributes`, unless another assembly in the build references it, such as one that declares commands.
 
 An IL2CPP build never includes the bundled Roslyn DLLs (`UnityPipeline.Microsoft.CodeAnalysis*`), so it can't compile or load code at runtime. It refuses `script eval` and `script.methodreload reload`. To change code in an IL2CPP Player, push it from the Editor with `script.methodreload reload_player`.
 
 Each toggle controls a scripting define symbol for every installed build target. **Enable in Development & Profiled Builds** sets `ENABLE_RUNTIME_PIPELINE_DEV`, and **Enable in Release Builds** sets `ENABLE_RUNTIME_PIPELINE`. When either toggle changes, Unity recompiles the project. The toggles are the supported way to set these symbols. There's no need to add the symbols manually.
 
 > [!IMPORTANT]
-> A release build that includes the Pipeline contains the runtime server. Any local process that can read the server's descriptor file can use the server to run code in the game. Turn on **Enable in Release Builds** only for builds that need the server, such as internal QA builds. When a build includes the server, the build logs a warning.
+> A desktop release build that includes the Pipeline contains the runtime server. Any local process that can read the server's descriptor file can use the server to run code in the game. Turn on **Enable in Release Builds** only for builds that need the server, such as internal QA builds. When a build includes the server, the build logs a warning.
 
 ### Define constraints
 

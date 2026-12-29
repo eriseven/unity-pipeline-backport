@@ -1,5 +1,8 @@
+using System.Collections.Generic;
+using Unity.Pipeline.Commands;
 using Unity.Pipeline.Models;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
@@ -201,7 +204,7 @@ namespace Unity.Pipeline.Editor.Authoring
             return result;
         }
 
-        /// <summary>Assigns an object to an object-reference property, or the one sub-asset of it that fits; throws <see cref="System.ArgumentException"/> and keeps the value otherwise.</summary>
+        /// <summary>Assigns an object to an object-reference property, or the one sub-asset of it that fits; throws <see cref="InvalidUsageException"/> and keeps the value otherwise.</summary>
         /// <param name="property">An object-reference property.</param>
         /// <param name="obj">The resolved object, or null to clear.</param>
         internal static void AssignReference(SerializedProperty property, Object obj)
@@ -250,7 +253,7 @@ namespace Unity.Pipeline.Editor.Authoring
                 message += $" It holds several {expected}s; pass one by guid and fileId: {string.Join(", ", handles)}.";
             }
 
-            throw new System.ArgumentException(message);
+            throw new InvalidUsageException(message);
         }
 
         /// <summary>True when a path is explicitly rooted at "Assets/" or "Packages/" (or is exactly one of those).</summary>
@@ -339,18 +342,30 @@ namespace Unity.Pipeline.Editor.Authoring
             return true;
         }
 
+        /// <summary>The open prefab stage's scene, if any, then every loaded scene.</summary>
+        internal static IEnumerable<Scene> SearchedScenes()
+        {
+            // The scenes are set aside while a prefab is open, so its contents win a shared path.
+            var stage = PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage != null)
+                yield return stage.scene;
+
+            for (int s = 0; s < SceneManager.sceneCount; s++)
+            {
+                var scene = SceneManager.GetSceneAt(s);
+                if (scene.isLoaded)
+                    yield return scene;
+            }
+        }
+
         private static GameObject FindByHierarchyPath(string path)
         {
             var parts = path.Trim('/').Split('/');
             if (parts.Length == 0 || string.IsNullOrEmpty(parts[0]))
                 return null;
 
-            for (int s = 0; s < SceneManager.sceneCount; s++)
+            foreach (var scene in SearchedScenes())
             {
-                var scene = SceneManager.GetSceneAt(s);
-                if (!scene.isLoaded)
-                    continue;
-
                 foreach (var root in scene.GetRootGameObjects())
                 {
                     if (root.name != parts[0])

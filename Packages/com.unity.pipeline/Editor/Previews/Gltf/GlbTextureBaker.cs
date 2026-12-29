@@ -2,7 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+#if PIPELINE_GLTFAST_7
+using Unity.Cloud.Gltfast.Export;
+using Unity.Cloud.Gltfast.Objects;
+using Texture = UnityEngine.Texture;
+#else
 using GLTFast.Export;
+#endif
 using Unity.Pipeline.Editor.ArtifactImporters;
 using UnityEditor;
 using UnityEngine;
@@ -435,7 +441,11 @@ namespace Unity.Pipeline.Editor.Previews
         bool IsJpg => Kind == GlbImageKind.Color || Kind == GlbImageKind.OcclusionRoughnessMetallic;
 
         public override string FileName => $"{m_Name}{(Kind == GlbImageKind.OcclusionRoughnessMetallic ? "_orm" : Kind == GlbImageKind.Normal ? "_normal" : "")}.{(IsJpg ? "jpg" : "png")}";
+#if PIPELINE_GLTFAST_7
+        public override ImageMimeType MimeType => IsJpg ? ImageMimeType.Jpeg : ImageMimeType.Png;
+#else
         public override string MimeType => IsJpg ? "image/jpeg" : "image/png";
+#endif
         public override FilterMode FilterMode { get; }
         public override TextureWrapMode WrapModeU { get; }
         public override TextureWrapMode WrapModeV { get; }

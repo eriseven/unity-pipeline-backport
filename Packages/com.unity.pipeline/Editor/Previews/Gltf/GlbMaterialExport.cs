@@ -1,11 +1,23 @@
 using System;
+#if PIPELINE_GLTFAST_7
+using Unity.Cloud.Gltfast;
+using Unity.Cloud.Gltfast.Export;
+using Unity.Cloud.Gltfast.Logging;
+using Unity.Cloud.Gltfast.Objects;
+#else
 using GLTFast;
 using GLTFast.Export;
 using GLTFast.Logging;
 using GLTFast.Schema;
+#endif
 using UnityEngine;
 using UnityEngine.Rendering;
+#if PIPELINE_GLTFAST_7
+using Color = UnityEngine.Color;
+using Material = Unity.Cloud.Gltfast.Objects.Material;
+#else
 using Material = GLTFast.Schema.Material;
+#endif
 using Texture = UnityEngine.Texture;
 
 namespace Unity.Pipeline.Editor.Previews
@@ -44,6 +56,16 @@ namespace Unity.Pipeline.Editor.Previews
             if (!Handles(source))
                 return m_Fallback.ConvertMaterial(source, out material, gltf, logger);
 
+#if PIPELINE_GLTFAST_7
+            material = new Material
+            {
+                Name = source.name,
+                PbrMetallicRoughness = new PbrMetallicRoughness { MetallicFactor = 0, RoughnessFactor = 1 },
+            };
+            SetAlphaMode(source, material);
+            material.DoubleSided = GlbMaterialConversion.IsDoubleSided(source);
+            var usesAlpha = material.AlphaMode != AlphaMode.Opaque;
+#else
             material = new Material
             {
                 name = source.name,
@@ -52,6 +74,7 @@ namespace Unity.Pipeline.Editor.Previews
             SetAlphaMode(source, material);
             material.doubleSided = GlbMaterialConversion.IsDoubleSided(source);
             var usesAlpha = material.GetAlphaMode() != Material.AlphaMode.Opaque;
+#endif
 
             var mainTexProperty = source.HasTexture(s_BaseMap) ? s_BaseMap : source.HasTexture(s_ColorTexture) ? s_ColorTexture : MainTexProperty;
             var mainTex = TextureAt(source, mainTexProperty);
@@ -63,17 +86,31 @@ namespace Unity.Pipeline.Editor.Previews
             if (IsUnlit(source))
             {
                 gltf.RegisterExtensionUsage(Extension.MaterialsUnlit);
+#if PIPELINE_GLTFAST_7
+                material.Extensions ??= new MaterialExtensions();
+                material.Extensions.Unlit = new MaterialUnlit();
+                if (GetUnlitColor(source, out var color))
+                    material.PbrMetallicRoughness.BaseColorFactor = color.linear;
+                material.PbrMetallicRoughness.BaseColorTexture = TextureInfo(mainTex, mainTex != null ? m_Baker.Color(mainTex, usesAlpha) : null, source, mainTexProperty, gltf);
+#else
                 material.extensions = material.extensions ?? new MaterialExtensions();
                 material.extensions.KHR_materials_unlit = new MaterialUnlit();
                 if (GetUnlitColor(source, out var color))
                     material.pbrMetallicRoughness.BaseColor = color.linear;
                 material.pbrMetallicRoughness.baseColorTexture = TextureInfo(mainTex, mainTex != null ? m_Baker.Color(mainTex, usesAlpha) : null, source, mainTexProperty, gltf);
+#endif
                 return true;
             }
 
+#if PIPELINE_GLTFAST_7
+            var pbr = material.PbrMetallicRoughness;
+            pbr.BaseColorFactor = BaseColor(source);
+            pbr.BaseColorTexture = TextureInfo(mainTex, mainTex != null ? m_Baker.Color(mainTex, usesAlpha) : null, source, mainTexProperty, gltf);
+#else
             var pbr = material.pbrMetallicRoughness;
             pbr.BaseColor = BaseColor(source);
             pbr.baseColorTexture = TextureInfo(mainTex, mainTex != null ? m_Baker.Color(mainTex, usesAlpha) : null, source, mainTexProperty, gltf);
+#endif
 
             var occlusion = TextureAt(source, s_OcclusionMap);
             if (IsPbrMetallicRoughness(source))
@@ -88,27 +125,45 @@ namespace Unity.Pipeline.Editor.Previews
                 var smoothnessScale = source.HasFloat(SmoothnessProperty) ? smoothness
                     : source.HasFloat(s_GlossMapScale) ? source.GetFloat(s_GlossMapScale) : 1f;
 
+#if PIPELINE_GLTFAST_7
+                pbr.MetallicFactor = source.HasFloat(MetallicProperty) ? source.GetFloat(MetallicProperty) : 0;
+                pbr.RoughnessFactor = 1 - smoothness;
+#else
                 pbr.metallicFactor = source.HasFloat(MetallicProperty) ? source.GetFloat(MetallicProperty) : 0;
                 pbr.roughnessFactor = 1 - smoothness;
+#endif
                 var orm = metalGloss != null || albedoSmoothness != null
                     ? m_Baker.OcclusionRoughnessMetallic(metalGloss, occlusion, albedoSmoothness, smoothnessScale)
                     : null;
                 // Null when its textures could not be read: the factors above stand in.
                 if (orm != null)
                 {
+#if PIPELINE_GLTFAST_7
+                    pbr.RoughnessFactor = 1;
+                    if (metalGloss != null)
+                        pbr.MetallicFactor = 1;
+                    pbr.MetallicRoughnessTexture = TextureInfo(metalGloss ?? albedoSmoothness, orm, source, mainTexProperty, gltf);
+                    if (occlusion != null && pbr.MetallicRoughnessTexture.Index != null)
+                        material.OcclusionTexture = OcclusionInfo(pbr.MetallicRoughnessTexture.Index.Value, source, mainTexProperty, gltf);
+#else
                     pbr.roughnessFactor = 1;
                     if (metalGloss != null)
                         pbr.metallicFactor = 1;
                     pbr.metallicRoughnessTexture = TextureInfo(metalGloss ?? albedoSmoothness, orm, source, mainTexProperty, gltf);
                     if (occlusion != null)
                         material.occlusionTexture = OcclusionInfo(pbr.metallicRoughnessTexture.index, source, mainTexProperty, gltf);
+#endif
                     return true;
                 }
             }
 
             var occlusionImage = occlusion != null ? m_Baker.OcclusionRoughnessMetallic(null, occlusion, null, 0) : null;
             if (occlusionImage != null)
+#if PIPELINE_GLTFAST_7
+                material.OcclusionTexture = OcclusionInfo(AddTexture(occlusion, occlusionImage, gltf), source, mainTexProperty, gltf);
+#else
                 material.occlusionTexture = OcclusionInfo(AddTexture(occlusion, occlusionImage, gltf), source, mainTexProperty, gltf);
+#endif
             return true;
         }
 
@@ -120,6 +175,21 @@ namespace Unity.Pipeline.Editor.Previews
         {
             switch (source.GetTag("RenderType", false, ""))
             {
+#if PIPELINE_GLTFAST_7
+                case "TransparentCutout":
+                    var cutoff = GlbMaterialConversion.AlphaClipCutoff(source);
+                    if (cutoff >= 0f)
+                        material.AlphaCutoff = cutoff;
+                    material.AlphaMode = AlphaMode.Mask;
+                    break;
+                case "Transparent":
+                case "Fade":
+                    material.AlphaMode = AlphaMode.Blend;
+                    break;
+                default:
+                    material.AlphaMode = AlphaMode.Opaque;
+                    break;
+#else
                 case "TransparentCutout":
                     var cutoff = GlbMaterialConversion.AlphaClipCutoff(source);
                     if (cutoff >= 0f)
@@ -133,6 +203,7 @@ namespace Unity.Pipeline.Editor.Previews
                 default:
                     material.SetAlphaMode(Material.AlphaMode.Opaque);
                     break;
+#endif
             }
         }
 
@@ -192,11 +263,19 @@ namespace Unity.Pipeline.Editor.Previews
                 var max = Mathf.Max(color.r, Mathf.Max(color.g, color.b));
                 if (max > 1f)
                     color = new Color(color.r / max, color.g / max, color.b / max, color.a);
+#if PIPELINE_GLTFAST_7
+                material.EmissiveFactor = color;
+#else
                 material.Emissive = color;
+#endif
             }
             var texture = TextureAt(source, s_EmissionMap);
             if (texture != null)
+#if PIPELINE_GLTFAST_7
+                material.EmissiveTexture = TextureInfo(texture, m_Baker.Color(texture, false), source, mainTexProperty, gltf);
+#else
                 material.emissiveTexture = TextureInfo(texture, m_Baker.Color(texture, false), source, mainTexProperty, gltf);
+#endif
         }
 
         void ExportNormal(UnityEngine.Material source, Material material, int mainTexProperty, IGltfWritable gltf)
@@ -207,18 +286,32 @@ namespace Unity.Pipeline.Editor.Previews
             var image = texture != null ? m_Baker.Normal(texture) : null;
             if (image == null)
                 return;
+#if PIPELINE_GLTFAST_7
+            var info = new NormalTextureInfo { Index = AddTexture(texture, image, gltf) };
+            if (source.HasFloat(s_BumpScale))
+                info.Scale = source.GetFloat(s_BumpScale);
+            ExportTextureTransform(info, source, mainTexProperty, gltf);
+            material.NormalTexture = info;
+#else
             var info = new NormalTextureInfo { index = AddTexture(texture, image, gltf) };
             if (source.HasFloat(s_BumpScale))
                 info.scale = source.GetFloat(s_BumpScale);
             ExportTextureTransform(info, source, mainTexProperty, gltf);
             material.normalTexture = info;
+#endif
         }
 
         static OcclusionTextureInfo OcclusionInfo(int textureId, UnityEngine.Material source, int mainTexProperty, IGltfWritable gltf)
         {
+#if PIPELINE_GLTFAST_7
+            var info = new OcclusionTextureInfo { Index = textureId };
+            if (source.HasFloat(s_OcclusionStrength))
+                info.Strength = source.GetFloat(s_OcclusionStrength);
+#else
             var info = new OcclusionTextureInfo { index = textureId };
             if (source.HasFloat(s_OcclusionStrength))
                 info.strength = source.GetFloat(s_OcclusionStrength);
+#endif
             ExportTextureTransform(info, source, mainTexProperty, gltf);
             return info;
         }
@@ -227,7 +320,11 @@ namespace Unity.Pipeline.Editor.Previews
         {
             if (texture == null || image == null)
                 return null;
+#if PIPELINE_GLTFAST_7
+            var info = new TextureInfo { Index = AddTexture(texture, image, gltf) };
+#else
             var info = new TextureInfo { index = AddTexture(texture, image, gltf) };
+#endif
             ExportTextureTransform(info, source, transformProperty, gltf);
             return info;
         }

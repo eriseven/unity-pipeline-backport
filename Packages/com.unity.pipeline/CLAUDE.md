@@ -1,6 +1,6 @@
 # com.unity.pipeline — Unity 2022 port
 
-This package tracks upstream 1.1.0. Read the [compatibility guide](Documentation~/unity-2022-compatibility.md) for version gates and the [package README](README.md) for installation.
+This package tracks upstream 1.2.0. Read the [compatibility guide](Documentation~/unity-2022-compatibility.md) for version gates and the [package README](README.md) for installation.
 
 ## Layout
 
@@ -16,8 +16,8 @@ This package tracks upstream 1.1.0. Read the [compatibility guide](Documentation
 
 Keep the Unity 2022 Roslyn bundle/checksum manifest and import plugins through Unity.
 Do not hand-edit binary assets or metadata. Existing script GUIDs are preserved with AssetDatabase.
-Editor settings live in `ProjectSettings/Packages/com.unity.pipeline/EditorPipelineConfig.json`.
-Runtime settings remain in Project Settings > Pipeline > Runtime. The legacy Editor asset is inert.
+Editor settings live in `UserSettings/Packages/com.unity.pipeline/EditorPipelineConfig.json`.
+Runtime settings remain in Project Settings > Pipeline > Runtime. The 0.x migration helpers were removed in 1.2.0.
 Use `[MethodReload]`, `methodreload_status` and `cleanup_methodreload`; the override-file helper workflow
 and generated link.xml no longer exist. Samples are distributed separately upstream.
 

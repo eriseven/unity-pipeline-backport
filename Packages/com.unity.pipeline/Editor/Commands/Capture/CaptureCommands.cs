@@ -64,7 +64,7 @@ namespace Unity.Pipeline.Editor.Commands.Capture
                         if (fellBack)
                             throw new InvalidOperationException($"{ScreenUnavailableReason(gameView)}, and no camera found to capture instead.");
 
-                        throw new ArgumentException("No camera found to capture.");
+                        throw new InvalidUsageException("No camera found to capture.");
                     }
 
                     var messages = new List<string>();
@@ -90,7 +90,7 @@ namespace Unity.Pipeline.Editor.Commands.Capture
 
                     result.Message = string.Join(" ", messages);
 
-                    return result;
+                    return WithGameViewSize(result);
                 }
                 case "screen":
                 {
@@ -114,11 +114,20 @@ namespace Unity.Pipeline.Editor.Commands.Capture
                         screenMessages.Add(staleFrame);
                     result.Message = string.Join(" ", screenMessages);
 
-                    return result;
+                    return WithGameViewSize(result);
                 }
                 default:
-                    throw new ArgumentException($"Unknown source '{source}'. Use 'camera' or 'screen'.");
+                    throw new InvalidUsageException($"Unknown source '{source}'. Use 'camera' or 'screen'.");
             }
+        }
+
+        // Pointer commands take positions in the Game view's pixels, which the image is scaled from.
+        private static CaptureResult WithGameViewSize(CaptureResult result)
+        {
+            (var w, var h) = GetGameViewTargetSize();
+            result.GameViewWidth = w;
+            result.GameViewHeight = h;
+            return result;
         }
 
         /// <summary>
@@ -171,7 +180,7 @@ namespace Unity.Pipeline.Editor.Commands.Capture
                 case "auto":
                     return srpActive && rendersToScreen;
                 default:
-                    throw new ArgumentException($"Unknown overlay '{overlay}'. Use 'auto', 'true' or 'false'.");
+                    throw new InvalidUsageException($"Unknown overlay '{overlay}'. Use 'auto', 'true' or 'false'.");
             }
         }
 
@@ -196,7 +205,7 @@ namespace Unity.Pipeline.Editor.Commands.Capture
         {
             var src = string.IsNullOrWhiteSpace(source) ? "camera" : source.Trim().ToLowerInvariant();
             if (src != "camera" && src != "screen")
-                throw new ArgumentException($"Unknown source '{source}'. Use 'camera' or 'screen'.");
+                throw new InvalidUsageException($"Unknown source '{source}'. Use 'camera' or 'screen'.");
 
             if (src == "screen" && Application.isBatchMode)
                 throw new InvalidOperationException("Editor windows are not drawn in batchmode, so there is no Scene window to capture: use source=\"camera\".");
@@ -205,7 +214,7 @@ namespace Unity.Pipeline.Editor.Commands.Capture
 
             var sv = UnityEditor.SceneView.lastActiveSceneView;
             if (sv == null || sv.camera == null)
-                throw new ArgumentException("No active Scene View to capture.");
+                throw new InvalidUsageException("No active Scene View to capture.");
 
             if (src == "camera")
             {
@@ -983,43 +992,12 @@ namespace Unity.Pipeline.Editor.Commands.Capture
             }
         }
 
-        /// <summary>
-        /// Size of the game view's actual render target, in pixels. <c>Screen.width/height</c> in
-        /// editor main-thread code report the CURRENT GUI view — which is focus-dependent and can be
-        /// the main editor window rather than the game view (observed as black bars / truncated
-        /// captures). The internal PlayModeView API reports the true target size regardless of focus
-        /// and display scaling; fall back to <c>Screen</c> when the internal API is unavailable.
-        /// Rounded away from zero, as the engine rounds it when it allocates the target, so a
-        /// fractional size (475.5) gives the target's real size and the size overlay canvases are laid
-        /// out at. Not capped to <see cref="MaxDimension"/>: overlay UI must be drawn at the size it is
-        /// laid out at, and the image is scaled to the (capped) requested size afterwards.
-        /// </summary>
+        // Not capped to MaxDimension: overlay UI must be drawn at the size it is laid out at, and the image
+        // is scaled to the (capped) requested size afterwards.
         private static (int w, int h) GetGameViewTargetSize()
         {
-            var w = Screen.width;
-            var h = Screen.height;
-            try
-            {
-                var playModeView = Type.GetType("UnityEditor.PlayModeView,UnityEditor");
-                var method = playModeView?.GetMethod("GetMainPlayModeViewTargetSize",
-                    BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
-                if (method != null)
-                {
-                    var size = (Vector2)method.Invoke(null, null);
-                    if (size.x >= 1f && size.y >= 1f)
-                    {
-                        w = (int)Math.Round(size.x, MidpointRounding.AwayFromZero);
-                        h = (int)Math.Round(size.y, MidpointRounding.AwayFromZero);
-                    }
-                }
-            }
-            catch
-            {
-                // Internal API changed/unavailable — the Screen fallback still works whenever the
-                // game view is the current context.
-            }
-
-            return (Mathf.Max(1, w), Mathf.Max(1, h));
+            var size = Unity.Pipeline.Runtime.Commands.ScreenSpace.Size;
+            return (size.x, size.y);
         }
 
         /// <summary>
@@ -1114,6 +1092,14 @@ namespace Unity.Pipeline.Editor.Commands.Capture
         /// <summary>Inline image height when max-resolution downscaled it below the saved file's; omitted otherwise.</summary>
         [JsonProperty("inlineHeight", NullValueHandling = NullValueHandling.Ignore)]
         public int? InlineHeight { get; set; }
+
+        /// <summary>The Game view's render target size, the screen the pointer commands' positions are in; game_view only.</summary>
+        [JsonProperty("gameViewWidth", NullValueHandling = NullValueHandling.Ignore)]
+        public int? GameViewWidth { get; set; }
+
+        /// <summary>The Game view's render target height; game_view only.</summary>
+        [JsonProperty("gameViewHeight", NullValueHandling = NullValueHandling.Ignore)]
+        public int? GameViewHeight { get; set; }
 
         /// <summary>
         /// What the caller should know about the capture, e.g. that a Game view was opened for it, or

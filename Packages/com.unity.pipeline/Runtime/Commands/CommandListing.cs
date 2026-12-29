@@ -288,18 +288,44 @@ namespace Unity.Pipeline.Commands
                 "  " + Paint(indexLabel, Dim, color) + " " + Paint(Paint(CliForm(command), Cyan, color), Bold, color) + headerParameters,
                 nameIndent + Paint(Description(command), Dim, color),
             };
+            var parameterSchemas = ParameterSchemas(command);
             foreach (var parameter in parameters)
             {
                 var fields = parameter as JObject;
+                var name = Display(Field(parameter, "name"));
                 var required = IsRequired(parameter) ? " (required)" : "";
                 var defaultValue = fields != null && fields.ContainsKey("defaultValue")
                     ? $" [default: {Display(fields["defaultValue"])}]"
                     : "";
                 var detail = NonEmpty(Field(parameter, "description")) ?? Display(Field(parameter, "type"));
-                lines.Add(parameterIndent + Paint("--" + Display(Field(parameter, "name")), Cyan, color)
+                lines.Add(parameterIndent + Paint("--" + name, Cyan, color)
                     + Paint($": {detail}{required}{defaultValue}", Dim, color));
+
+                foreach (var key in StructuredKeys(parameterSchemas, name))
+                {
+                    var keyDetail = NonEmpty(Field(key.Value, "description")) ?? Display(Field(key.Value, "type"));
+                    lines.Add(parameterIndent + "  " + Paint(key.Name, Cyan, color) + Paint($": {keyDetail}", Dim, color));
+                }
             }
             return lines;
+        }
+
+        /// <summary>The schema of each of the command's parameters, by name, from its <c>schema</c>; null when it has none.</summary>
+        static JObject ParameterSchemas(JObject command)
+        {
+            var schema = command?["schema"];
+            if (schema is JValue text && text.Type == JTokenType.String)
+                schema = JToken.Parse((string)text);
+            return Field(schema, "properties") as JObject;
+        }
+
+        /// <summary>The keys of a structured parameter, or of each element of an array of them; none for any other.</summary>
+        static IEnumerable<JProperty> StructuredKeys(JObject parameterSchemas, string name)
+        {
+            var schema = Field(parameterSchemas, name);
+            if (Field(schema, "items") is JObject items)
+                schema = items;
+            return Field(schema, "properties") is JObject keys ? keys.Properties() : System.Array.Empty<JProperty>();
         }
 
         static List<string> ParameterFlags(JArray parameters)

@@ -15,9 +15,9 @@ namespace Unity.Pipeline
     /// <see cref="LiveDescriptorFile"/>.
     /// </summary>
     /// <remarks>
-    /// <b>Lifespan.</b> Publishes from code load to code unload; never in a secondary Editor process
-    /// (e.g. an asset import worker). A leftover file is replaced when publishing starts, or deleted if
-    /// the process it names is gone. In the Editor the file outlives a domain reload, so clients can
+    /// <b>Lifespan.</b> Publishes from code initialization to code unload; never in a secondary Editor process
+    /// (e.g. an asset import worker) or a device Player. A leftover file is replaced when publishing
+    /// starts, or deleted if the process it names is gone. In the Editor the file outlives a domain reload, so clients can
     /// tell a reloading Editor from none, and is deleted on quit; a Player deletes it on code unload.
     ///
     /// <b>Location.</b> <see cref="EditorInstanceDescriptor.GetDescriptorFilePath"/> in the Editor,
@@ -29,7 +29,7 @@ namespace Unity.Pipeline
 #endif
     static partial class PipelineDescriptorPublisher
     {
-#if UNITY_6000_5_OR_NEWER
+#if UNITY_6000_5_OR_NEWER && (UNITY_EDITOR || UNITY_STANDALONE)
         [OnCodeUnloading]
 #if UNITY_EDITOR
         static void OnCodeUnloading() => Release();
@@ -39,8 +39,8 @@ namespace Unity.Pipeline
 #endif
 
 #if UNITY_EDITOR
-        // Not [OnCodeLoaded] in the Editor: Start asks AssetDatabase whether this is an import
-        // worker, and 6000.5 refuses that call during code reload.
+        // Not a lifecycle attribute in the Editor: Start asks AssetDatabase whether this is an
+        // import worker, and 6000.5 refuses that call during code reload.
         [UnityEditor.InitializeOnLoadMethod]
         static void OnEditorLoaded()
         {
@@ -53,10 +53,11 @@ namespace Unity.Pipeline
             UnityEditor.EditorApplication.quitting += Stop;
             Start();
         }
-#elif UNITY_6000_5_OR_NEWER
-        [OnCodeLoaded]
-        static void OnCodeLoaded() => Start();
-#else
+// A device player publishes no descriptor: nothing local could connect, and its bundle may be read-only.
+#elif UNITY_STANDALONE && UNITY_6000_5_OR_NEWER
+        [OnCodeInitializing]
+        static void OnCodeInitializing() => Start();
+#elif UNITY_STANDALONE
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void OnPlayerLoaded()
         {

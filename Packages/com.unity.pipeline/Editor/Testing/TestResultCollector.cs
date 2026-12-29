@@ -1,3 +1,4 @@
+#if PIPELINE_HAS_TEST_FRAMEWORK
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -197,3 +198,4 @@ namespace Unity.Pipeline.Editor.Testing
         }
     }
 }
+#endif

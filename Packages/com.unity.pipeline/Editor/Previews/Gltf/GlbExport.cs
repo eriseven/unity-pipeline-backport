@@ -1,8 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+#if PIPELINE_GLTFAST_7
+using Unity.Cloud.Gltfast.Export;
+using Unity.Cloud.Gltfast.Logging;
+#else
 using GLTFast.Export;
 using GLTFast.Logging;
+#endif
 using Unity.Collections;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -103,7 +108,11 @@ namespace Unity.Pipeline.Editor.Previews
 
                     using var stream = new MemoryStream();
                     saving = true;
+#if PIPELINE_GLTFAST_7
+                    var saved = SynchronousTaskRunner.Run(() => export.SaveToStreamAndDisposeAsync(stream, forceSync: true), s_ExportTimeout);
+#else
                     var saved = SynchronousTaskRunner.Run(() => export.SaveToStreamAndDispose(stream), s_ExportTimeout);
+#endif
                     return added && saved ? stream.ToArray() : null;
                 }
                 finally
@@ -122,7 +131,11 @@ namespace Unity.Pipeline.Editor.Previews
         {
             try
             {
+#if PIPELINE_GLTFAST_7
+                SynchronousTaskRunner.Run(() => export.SaveToStreamAndDisposeAsync(Stream.Null, forceSync: true), s_ExportTimeout);
+#else
                 SynchronousTaskRunner.Run(() => export.SaveToStreamAndDispose(Stream.Null), s_ExportTimeout);
+#endif
             }
             catch (Exception)
             {

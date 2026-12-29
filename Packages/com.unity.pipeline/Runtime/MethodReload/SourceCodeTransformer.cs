@@ -210,7 +210,7 @@ namespace Unity.Pipeline.MethodReload
                         : rewriter.Visit(method.ExpressionBody);
                     if (rewriteInterpolations)
                         rewrittenBody = new InterpolationToFormatRewriter().Visit(rewrittenBody);
-                    var returnType = method.ReturnType.ToString();
+                    var returnType = QualifiedTypeName(model, method.ReturnType);
                     if (isOverride && returnType != "void"
                         && !IsVisibleOutsideAssembly(model.GetTypeInfo(method.ReturnType).Type))
                         returnType = "object";
@@ -236,13 +236,9 @@ namespace Unity.Pipeline.MethodReload
                         foreach (var p in method.ParameterList.Parameters)
                         {
                             var name = p.Identifier.ValueText;
-                            var parameterType = model.GetTypeInfo(p.Type).Type;
-                            // The cast sits in a top-level class, outside the scope that names a
-                            // nested type, so it spells the type fully qualified.
-                            parameters.Add(IsVisibleOutsideAssembly(parameterType)
-                                ? $"{p.Type} {name}"
-                                : ErasedParameter(parameterType?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-                                    ?? p.Type.ToString(), name, casts, takenNames));
+                            parameters.Add(IsVisibleOutsideAssembly(model.GetTypeInfo(p.Type).Type)
+                                ? $"{QualifiedTypeName(model, p.Type)} {name}"
+                                : ErasedParameter(QualifiedTypeName(model, p.Type), name, casts, takenNames));
                         }
                     }
                     else
@@ -255,9 +251,11 @@ namespace Unity.Pipeline.MethodReload
                     if (casts.Count > 0 && rewrittenBody is ArrowExpressionClauseSyntax arrow)
                     {
                         var expression = arrow.Expression.WithLeadingTrivia(SyntaxFactory.Space);
-                        rewrittenBody = SyntaxFactory.Block(method.ReturnType.ToString() == "void"
-                            ? (StatementSyntax)SyntaxFactory.ExpressionStatement(expression)
-                            : SyntaxFactory.ReturnStatement(expression));
+                        rewrittenBody = SyntaxFactory.Block(expression is ThrowExpressionSyntax thrown
+                            ? SyntaxFactory.ThrowStatement(thrown.Expression.WithLeadingTrivia(SyntaxFactory.Space))
+                            : method.ReturnType.ToString() == "void"
+                                ? (StatementSyntax)SyntaxFactory.ExpressionStatement(expression)
+                                : SyntaxFactory.ReturnStatement(expression));
                     }
                     var bodySuffix = rewrittenBody is ArrowExpressionClauseSyntax ? ";" : "";
 
@@ -337,6 +335,15 @@ namespace Unity.Pipeline.MethodReload
         }
 
         /// <summary>
+        /// <paramref name="type"/> spelled fully qualified, since the override class is top-level and
+        /// outside the scope that names a nested type; as written when it does not resolve.
+        /// </summary>
+        private static string QualifiedTypeName(SemanticModel model, TypeSyntax type) =>
+            model.GetTypeInfo(type).Type is { TypeKind: not TypeKind.Error } symbol
+                ? symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                : type.ToString();
+
+        /// <summary>
         /// An <c>object</c> parameter standing in for <paramref name="name"/>, with the cast that
         /// restores the typed local of that name added to <paramref name="casts"/>. The parameter
         /// gets a name absent from <paramref name="takenNames"/>, which then records it.
@@ -401,7 +408,7 @@ namespace Unity.Pipeline.MethodReload
             var taggedNames = new HashSet<string>();
             foreach (var m in methods)
             {
-                if (m.Body == null || !names.Contains(m.Identifier.ValueText))
+                if ((m.Body == null && m.ExpressionBody == null) || !names.Contains(m.Identifier.ValueText))
                     continue;
                 candidates.Add(m);
                 if (HasMethodReloadAttribute(m))

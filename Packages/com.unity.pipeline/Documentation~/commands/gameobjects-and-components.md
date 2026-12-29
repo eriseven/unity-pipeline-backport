@@ -40,7 +40,7 @@ Batch-create N empty GameObjects or primitives in one call. Optional positions/r
 **Notes:** Undo-able (the whole batch reverts as one step).
 
 ### `gameobject find`
-Find GameObjects in loaded scenes by name, tag, component type, and/or hierarchy path (filters are combined). Returns structured identities.
+Find GameObjects in loaded scenes and the prefab open in Prefab Mode by name, tag, component type, and/or hierarchy path (filters are combined). Returns structured identities.
 
 | **Parameter** | **Required** | **Default** | **Description** |
 | :--- | :--- | :--- | :--- |

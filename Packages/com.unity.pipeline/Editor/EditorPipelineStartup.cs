@@ -90,8 +90,6 @@ namespace Unity.Pipeline.Editor
             // Setup command discovery using TypeCache for fast Editor performance
             CommandRegistry.SetDiscovery(new TypeCacheCommandDiscovery());
 
-            EditorPipelineLegacyAssetNotice.WarnOncePerSession();
-
             // isPlayingOrWillChangePlaymode keeps a reload mid-entry from restoring; on a fresh load this
             // also recovers a value left on by an Editor that crashed mid-Play.
             ReconcileRunInBackgroundOnLoad(EditorApplication.isPlayingOrWillChangePlaymode);

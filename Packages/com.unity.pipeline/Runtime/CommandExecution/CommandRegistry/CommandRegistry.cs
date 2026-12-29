@@ -327,6 +327,7 @@ namespace Unity.Pipeline.Commands
                 m_CachedAllCommands = null;
                 m_CachedIndex = null;
             }
+            WarnOfReservedParameterNames(command);
         }
 
         /// <summary>
@@ -581,7 +582,7 @@ namespace Unity.Pipeline.Commands
 
             var parameters = new List<CommandParameterInfo>(DiscoverParameters(method));
 
-            return new CommandInfo(
+            var command = new CommandInfo(
                 name,
                 grouped?.Description ?? cliCommand.Description,
                 grouped?.MainThreadRequired ?? cliCommand.MainThreadRequired,
@@ -596,6 +597,21 @@ namespace Unity.Pipeline.Commands
                 grouped?.MayReloadDomain ?? false,
                 grouped?.Revertible ?? cliCommand.Revertible
             );
+            WarnOfReservedParameterNames(command);
+            return command;
+        }
+
+        /// <summary>Warns of each parameter named after an executor option, which takes that flag off a command line first.</summary>
+        static void WarnOfReservedParameterNames(CommandInfo command)
+        {
+            foreach (var parameter in command.Parameters)
+            {
+                var option = "--" + parameter.Name;
+                if (CommandRequest.Options.Contains(option))
+                    PipelineLog.Warning(
+                        $"Command '{command.FullName}' declares the parameter '{parameter.Name}', but the pipeline takes {option} " +
+                        $"from the command line as its own option, so {option} never reaches it. Rename the parameter.");
+            }
         }
 
         /// <summary>

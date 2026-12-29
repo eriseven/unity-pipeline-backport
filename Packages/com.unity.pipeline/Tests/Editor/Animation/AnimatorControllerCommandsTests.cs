@@ -151,7 +151,7 @@ namespace Unity.Pipeline.Tests.Editor.Animation
                 new JObject { ["parameter"] = "Ghost", ["mode"] = "Greater", ["threshold"] = 0.1f }
             };
 
-            var ex = Assert.Throws<System.ArgumentException>(
+            var ex = Assert.Throws<global::Unity.Pipeline.Commands.InvalidUsageException>(
                 () => CommandTest.Run<global::System.Object>(cmd => AnimatorControllerCommands.AddTransition(cmd, PathRef(path), null, "Idle", "Run", conditions)));
             StringAssert.Contains("Ghost", ex.Message, "error should name the offending parameter");
 
@@ -173,7 +173,7 @@ namespace Unity.Pipeline.Tests.Editor.Animation
                 new JObject { ["parameter"] = "Speed", ["mode"] = "If" }
             };
 
-            Assert.Throws<System.ArgumentException>(
+            Assert.Throws<global::Unity.Pipeline.Commands.InvalidUsageException>(
                 () => CommandTest.Run<global::System.Object>(cmd => AnimatorControllerCommands.AddTransition(cmd, PathRef(path), null, "Idle", "Run", conditions)));
         }
 

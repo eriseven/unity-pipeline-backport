@@ -298,7 +298,7 @@ namespace Unity.Pipeline.Tests.Editor.GameObjects
             var go = Track(new GameObject("PropBadRef_CLI220"));
             var mf = go.AddComponent<MeshFilter>();
 
-            Assert.Throws<System.ArgumentException>(() =>
+            Assert.Throws<global::Unity.Pipeline.Commands.InvalidUsageException>(() =>
                 CommandTest.Run<global::Unity.Pipeline.Editor.Commands.GameObjects.ComponentPropertiesResult>(cmd => ComponentCommands.SetProperties(cmd, RefTo(mf),
                     new JObject { ["m_Mesh"] = new JObject { ["instanceId"] = 999999999 } })),
                 "An unresolvable object reference must throw, not silently succeed.");

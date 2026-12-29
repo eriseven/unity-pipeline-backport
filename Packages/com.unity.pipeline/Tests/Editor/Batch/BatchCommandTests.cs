@@ -104,6 +104,9 @@ namespace Unity.Pipeline.Tests.Editor.Batch
                     Assert.IsTrue(results[i]["success"]?.ToObject<bool>() ?? false,
                         $"op {i} should succeed: {results[i]["error"]}");
 
+                Assert.AreEqual(JTokenType.String, results[0]["result"]["instanceId"].Type);
+                Assert.AreEqual(JTokenType.String, results[1]["result"]["instanceId"].Type);
+
                 // The reference chain wired a Rigidbody onto op 0's GameObject and set its mass.
                 var root = ResolveGameObject(results[0]);
                 Assert.IsNotNull(root, "op 0's GameObject should be resolvable from its returned instanceId");
@@ -569,12 +572,12 @@ namespace Unity.Pipeline.Tests.Editor.Batch
             var idToIndex = new Dictionary<string, int>();
 
             var wholeRef = new JObject { ["value"] = "$0" };
-            var ex = Assert.Throws<ArgumentException>(() =>
+            var ex = Assert.Throws<global::Unity.Pipeline.Commands.InvalidUsageException>(() =>
                 BatchReferenceResolver.Resolve(wholeRef, 1, operations, idToIndex, results, outcomes));
             StringAssert.Contains("returned no result", ex.Message);
 
             var pathRef = new JObject { ["value"] = "$0.instanceId" };
-            ex = Assert.Throws<ArgumentException>(() =>
+            ex = Assert.Throws<global::Unity.Pipeline.Commands.InvalidUsageException>(() =>
                 BatchReferenceResolver.Resolve(pathRef, 1, operations, idToIndex, results, outcomes));
             StringAssert.Contains("returned no result", ex.Message);
         }
@@ -598,7 +601,7 @@ namespace Unity.Pipeline.Tests.Editor.Batch
             var idToIndex = new Dictionary<string, int>();
 
             var wholeRef = new JObject { ["value"] = "$0" };
-            var ex = Assert.Throws<ArgumentException>(() =>
+            var ex = Assert.Throws<global::Unity.Pipeline.Commands.InvalidUsageException>(() =>
                 BatchReferenceResolver.Resolve(wholeRef, 1, operations, idToIndex, results, outcomes));
             StringAssert.Contains("failed; its result cannot be referenced", ex.Message);
         }

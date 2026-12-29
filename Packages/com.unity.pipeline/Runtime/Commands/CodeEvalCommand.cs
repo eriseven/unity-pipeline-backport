@@ -23,7 +23,7 @@ namespace Unity.Pipeline.Runtime.Commands
             [CliArg("file", "Path to a .cs file to evaluate instead of code. In the Editor, relative paths resolve against the project root (the parent of Assets/); in a player, against the working directory.")] string file = null,
             [CliArg("timeout", "Timeout in seconds")] double timeoutInSeconds = 30,
             [CliArg("dry-run", "Compile only: report diagnostics; nothing is loaded or run.")] bool dryRun = false,
-            [CliArg("auto-import", "On a type or name that is not found, add a using directive for the one namespace that declares it and compile again; the reply lists the usings added.")] bool autoImport = false,
+            [CliArg("auto-import", "On a type, name or extension method that is not found, add a using directive for the one namespace that declares it and compile again; the reply lists the usings added.")] bool autoImport = false,
             [CliArg("internals", "Editor only: compile under an assembly name that Unity's modules grant internal access, so their internal APIs are callable.")] bool internals = false)
         {
             return Report(cmd, await EvaluateAsync(code, file, dryRun, autoImport, internals), dryRun);

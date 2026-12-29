@@ -7,7 +7,7 @@ Find the commands you can use to control the Unity Editor or a development Playe
 
 This reference includes features from newer Editors. Check [version requirements](unity-2022-compatibility.md) and run `unity command` to see the groups in your project.
 
-Unity CLI organizes commands in groups. To run a command, use `unity command <group> <name>`. To list the commands in a group, use `unity command <group>`. JSON requests and batch operations follow the same `<group> <name>` format.
+Unity CLI organizes commands in groups. To run a command, use `unity command <group> <name>`. To list the commands in a group, with their parameters and the keys of each structured parameter such as `settings`, use `unity command <group>`. JSON requests and batch operations follow the same `<group> <name>` format.
 
 From version 1.0.0, the commands in this reference are stable until the next major version. For what can change, refer to [Keep shipped commands compatible](add-command-package.md#keep-shipped-commands-compatible).
 

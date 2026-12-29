@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 #if UNITY_EDITOR || (UNITY_STANDALONE && !ENABLE_IL2CPP)
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Emit;
 using Microsoft.CodeAnalysis.Text;
 #endif
@@ -96,7 +97,7 @@ namespace Unity.Pipeline.Compilation
                         options);
 
                 var diagnostics = compilation.GetDiagnostics();
-                var diagnosticInfos = ConvertDiagnostics(diagnostics, request.LineNumberOffset);
+                var diagnosticInfos = ConvertDiagnostics(diagnostics, request.LineNumberOffset, compilation);
                 Func<IReadOnlyList<string>> listUnityApis = () => UnityApiCollector.Collect(compilation, syntaxTree);
 
                 var hasErrors = false;
@@ -326,7 +327,7 @@ namespace Unity.Pipeline.Compilation
         /// Convert Roslyn diagnostics to DiagnosticInfo list with optional line number adjustment.
         /// Handles line number offset for wrapped code scenarios.
         /// </summary>
-        private static List<DiagnosticInfo> ConvertDiagnostics(IEnumerable<Diagnostic> diagnostics, int lineOffset = 0)
+        private static List<DiagnosticInfo> ConvertDiagnostics(IEnumerable<Diagnostic> diagnostics, int lineOffset = 0, CSharpCompilation compilation = null)
         {
             var result = new List<DiagnosticInfo>();
 
@@ -362,11 +363,93 @@ namespace Unity.Pipeline.Compilation
                     info.Source = text.Lines[rawLine].ToString().Trim();
                 if (text != null && diagnostic.Location.IsInSource && diagnostic.Location.SourceSpan.End <= text.Length)
                     info.SpanText = text.ToString(diagnostic.Location.SourceSpan);
+                if (compilation != null && diagnostic.Id == "CS1061")
+                    info.ExtensionApplies = ExtensionApplies(compilation, diagnostic.Location);
 
                 result.Add(info);
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// For a member access whose name is at <paramref name="location"/>, whether the static class
+        /// with a given metadata name declares an accessible extension method the access can bind to;
+        /// null for any other location.
+        /// </summary>
+        static Func<string, bool> ExtensionApplies(CSharpCompilation compilation, Location location)
+        {
+            var tree = location.SourceTree;
+            if (tree == null)
+                return null;
+
+            var node = tree.GetRoot().FindNode(location.SourceSpan);
+            var receiver = ReceiverOf(node, out var name);
+            if (receiver == null)
+                return null;
+            var model = compilation.GetSemanticModel(tree);
+            var type = model.GetTypeInfo(receiver).Type;
+            if (type == null)
+                return null;
+
+            // ?. binds a nullable value's members to the value itself.
+            if (node is MemberBindingExpressionSyntax && type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+                type = ((INamedTypeSymbol)type).TypeArguments[0];
+
+            ITypeSymbol[] typeArguments = null;
+            if (name is GenericNameSyntax generic)
+            {
+                typeArguments = new ITypeSymbol[generic.TypeArgumentList.Arguments.Count];
+                for (var i = 0; i < typeArguments.Length; i++)
+                    typeArguments[i] = model.GetTypeInfo(generic.TypeArgumentList.Arguments[i]).Type;
+            }
+
+            var methodName = name.Identifier.ValueText;
+            return className =>
+            {
+                var declaring = compilation.GetTypeByMetadataName(className);
+                if (declaring == null)
+                    return false;
+                foreach (var member in declaring.GetMembers(methodName))
+                {
+                    if (!(member is IMethodSymbol method) || !method.IsExtensionMethod
+                        || !compilation.IsSymbolAccessibleWithin(method, compilation.Assembly))
+                        continue;
+                    // Type arguments written in the call take the place of those inferred from the receiver.
+                    if (typeArguments != null)
+                    {
+                        if (method.Arity != typeArguments.Length || Array.IndexOf(typeArguments, null) >= 0)
+                            continue;
+                        method = method.Construct(typeArguments);
+                    }
+                    if (method.ReduceExtensionMethod(type) != null)
+                        return true;
+                }
+                return false;
+            };
+        }
+
+        static ExpressionSyntax ReceiverOf(SyntaxNode node, out SimpleNameSyntax name)
+        {
+            if (node is SimpleNameSyntax simple && node.Parent is MemberAccessExpressionSyntax access && access.Name == node)
+            {
+                name = simple;
+                return access.Expression;
+            }
+            // Through ?., the diagnostic spans the whole .Name binding.
+            if (node is MemberBindingExpressionSyntax binding)
+            {
+                for (var parent = binding.Parent; parent != null; parent = parent.Parent)
+                {
+                    if (parent is ConditionalAccessExpressionSyntax conditional && conditional.WhenNotNull.Span.Contains(binding.Span))
+                    {
+                        name = binding.Name;
+                        return conditional.Expression;
+                    }
+                }
+            }
+            name = null;
+            return null;
         }
 
 #else

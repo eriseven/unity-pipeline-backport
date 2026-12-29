@@ -639,7 +639,7 @@ namespace Unity.Pipeline.Editor.Commands.Assets
             var parent = Path.GetDirectoryName(assetsPath)?.Replace('\\', '/');
             var name = Path.GetFileName(assetsPath);
             if (string.IsNullOrEmpty(parent) || string.IsNullOrEmpty(name))
-                throw new ArgumentException($"Invalid folder path '{assetsPath}'.");
+                throw new InvalidUsageException($"Invalid folder path '{assetsPath}'.");
 
             if (!AssetDatabase.IsValidFolder(parent))
                 CreateFolderRecursive(parent);
@@ -659,7 +659,7 @@ namespace Unity.Pipeline.Editor.Commands.Assets
             {
                 var requested = Shader.Find(shaderName.Trim());
                 if (requested == null)
-                    throw new ArgumentException($"Shader '{shaderName}' not found.");
+                    throw new InvalidUsageException($"Shader '{shaderName}' not found.");
                 return requested;
             }
 
@@ -676,7 +676,7 @@ namespace Unity.Pipeline.Editor.Commands.Assets
             if (standard != null)
                 return standard;
 
-            throw new ArgumentException(
+            throw new InvalidUsageException(
                 $"Could not resolve a default shader ('{defaultName}' or 'Standard'). Pass an explicit shader= argument.");
         }
 

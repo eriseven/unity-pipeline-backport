@@ -36,14 +36,12 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
 
             var axis = axes.GetArrayElementAtIndex(index);
             var changes = new List<string>();
-            AddFloatChange(axis, "sensitivity", settings.Sensitivity, changes);
-            AddFloatChange(axis, "gravity", settings.Gravity, changes);
-            AddFloatChange(axis, "dead", settings.Dead, changes);
+            AddFloatChange(axis, settings.Axis, "sensitivity", settings.Sensitivity, changes);
+            AddFloatChange(axis, settings.Axis, "gravity", settings.Gravity, changes);
+            AddFloatChange(axis, settings.Axis, "dead", settings.Dead, changes);
 
             if (changes.Count == 0)
                 return ProjectSettingsCommand.NoChanges(cmd, Domain, Read);
-
-            var planText = $"Set input axis '{settings.Axis}': " + string.Join("; ", changes);
 
             void Apply()
             {
@@ -60,7 +58,7 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
                 obj.ApplyModifiedProperties();
             }
 
-            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, () => planText, Apply, Read);
+            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, "Set input settings", changes, Apply, Read);
         }
 
         static int FindAxisIndex(SerializedProperty axes, string name)
@@ -76,7 +74,7 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
             return -1;
         }
 
-        static void AddFloatChange(SerializedProperty axis, string prop, float? newValue, List<string> changes)
+        static void AddFloatChange(SerializedProperty axis, string axisName, string prop, float? newValue, List<string> changes)
         {
             if (!newValue.HasValue)
                 return;
@@ -84,7 +82,7 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
             if (p == null)
                 return;
             if (!Mathf.Approximately(p.floatValue, newValue.Value))
-                changes.Add($"{prop} {p.floatValue} -> {newValue.Value}");
+                changes.Add($"'{axisName}' {prop} {p.floatValue} -> {newValue.Value}");
         }
 
         static void SetFloat(SerializedProperty axis, string prop, float? value)

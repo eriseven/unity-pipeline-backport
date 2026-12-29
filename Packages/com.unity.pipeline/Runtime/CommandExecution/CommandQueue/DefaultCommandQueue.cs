@@ -331,8 +331,8 @@ namespace Unity.Pipeline.Commands
                         {
                             try
                             {
-                                output = new ResultWriter(request);
                                 std = new StdStreams(request);
+                                output = new ResultWriter(request, warning => LogWarning(execution, std, warning));
                             }
                             catch (ArgumentException e)
                             {
@@ -491,6 +491,19 @@ namespace Unity.Pipeline.Commands
             catch (Exception ex)
             {
                 PipelineLog.Warning($"Couldn't write why {execution.Command} ({execution.Id}) failed: {ex.Message}");
+            }
+        }
+
+        /// <summary>Logs a warning about the command's result, which can't fail the command.</summary>
+        static void LogWarning(CommandExecution execution, StdStreams std, string message)
+        {
+            try
+            {
+                std.Log(CommandLogLevel.Warning, message);
+            }
+            catch (Exception ex)
+            {
+                PipelineLog.Warning($"Couldn't write a warning about {execution.Command} ({execution.Id}): {ex.Message}");
             }
         }
 

@@ -89,9 +89,13 @@ namespace Unity.Pipeline.MethodReload
                 PipelineLog.Info(line);
         }
 
+        private const string RuntimeAssemblyName = "Unity.Pipeline";
+
         // Thread-safe collections for runtime method reload switching
         private static readonly ConcurrentDictionary<string, MethodOverride> m_MethodOverrides = new();
         private static readonly ConcurrentDictionary<string, List<MethodInfo>> m_ReloadableMethods = new();
+        // [MethodReload] methods with no reload hook woven in, keyed by method id, with why.
+        private static readonly ConcurrentDictionary<string, string> m_UnreloadableMethods = new();
         private static readonly ConcurrentDictionary<string, Type> m_LoadedMethodReloadTypes = new();
 
         /// <summary>
@@ -119,10 +123,17 @@ namespace Unity.Pipeline.MethodReload
             }
         }
 
-        /// <summary>Registers a reloadable method; idempotent, since discovery can run more than once.</summary>
+        /// <summary>Registers a reloadable method; idempotent, since discovery can run more than once.
+        /// A method with no reload hook is set aside with the reason instead, so a reload of it is refused.</summary>
         internal static void RegisterReloadableMethod(MethodInfo method, MethodReloadAttribute attribute)
         {
             var methodId = GetMethodId(method);
+
+            if (TryDescribeUnwoven(method, out var reason))
+            {
+                m_UnreloadableMethods[methodId] = reason;
+                return;
+            }
 
             if (!m_ReloadableMethods.ContainsKey(methodId))
             {
@@ -168,8 +179,7 @@ namespace Unity.Pipeline.MethodReload
 
             if (!m_ReloadableMethods.ContainsKey(targetMethodId))
             {
-                skipReason = $"target '{targetMethodId}' is not registered as a reloadable [MethodReload] method. " +
-                    "Ensure the component is in the scene and in play mode (RuntimePipelineDriver auto-discovers it).";
+                skipReason = DescribeUnregisteredTarget(targetMethodId);
                 return false;
             }
 
@@ -206,16 +216,27 @@ namespace Unity.Pipeline.MethodReload
         /// (a IlInterpreter interpreter invoke) instead of a loaded <see cref="MethodInfo"/>. The target
         /// must already be registered reloadable (same precondition as <see cref="RegisterMethodOverride"/>).
         /// </summary>
+        /// <param name="returnType">The override's declared return type.</param>
         internal static bool RegisterInterpreterMethodOverride(
-            string targetMethodId, Func<object, object[], object> interpreterInvoke, out string skipReason)
+            string targetMethodId, Func<object, object[], object> interpreterInvoke, Type returnType, out string skipReason)
         {
             FlushFirstReloadNotes();
             skipReason = null;
 
             if (!m_ReloadableMethods.TryGetValue(targetMethodId, out var originalMethods) || originalMethods.Count == 0)
             {
-                skipReason = $"target '{targetMethodId}' is not registered as a reloadable [MethodReload] method. " +
-                    "Ensure the component is in the scene and in play mode (RuntimePipelineDriver auto-discovers it).";
+                skipReason = DescribeUnregisteredTarget(targetMethodId);
+                return false;
+            }
+
+            // The woven prologue unboxes the result as the compiled return type. An override declares
+            // a non-public return type as object, since its signature can't name it.
+            var originalReturnType = originalMethods[0].ReturnType;
+            if (returnType != originalReturnType && !(returnType == typeof(object) && !originalReturnType.IsVisible))
+            {
+                skipReason = $"return type changed for '{targetMethodId}': the reloaded method returns " +
+                    $"{returnType.Name}, the compiled one {originalReturnType.Name}. Recompile to change a " +
+                    "[MethodReload] method's return type.";
                 return false;
             }
 
@@ -302,6 +323,21 @@ namespace Unity.Pipeline.MethodReload
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Why <paramref name="targetMethodId"/> was set aside as unreloadable when discovered, so a
+        /// reload of it can say what to fix. False when it wasn't.
+        /// </summary>
+        internal static bool TryGetUnreloadableReason(string targetMethodId, out string reason)
+            => m_UnreloadableMethods.TryGetValue(targetMethodId, out reason);
+
+        private static string DescribeUnregisteredTarget(string targetMethodId)
+        {
+            if (TryGetUnreloadableReason(targetMethodId, out var reason))
+                return reason;
+            return $"target '{targetMethodId}' is not registered as a reloadable [MethodReload] method. " +
+                "Ensure the component is in the scene and in play mode (RuntimePipelineDriver auto-discovers it).";
         }
 
         /// <summary>True when at least one [MethodReload] target has been registered this session.</summary>
@@ -556,6 +592,7 @@ namespace Unity.Pipeline.MethodReload
             m_MethodOverrides.Clear();
             m_LoadedMethodReloadTypes.Clear();
             m_ReloadableMethods.Clear();
+            m_UnreloadableMethods.Clear();
 
             // Otherwise discovery still believes it has run and the next reload finds no targets.
             RuntimePipelineDriver.ResetMethodReloadDiscoveryLatch();
@@ -577,12 +614,39 @@ namespace Unity.Pipeline.MethodReload
             };
         }
 
+        /// <summary>Number of active method overrides. Unlike <see cref="GetStats"/>, allocates nothing.</summary>
+        internal static int ActiveOverrideCount => m_MethodOverrides.Count;
+
         private static int CountReloadableMethods()
         {
             var count = 0;
             foreach (var kvp in m_ReloadableMethods)
                 count += kvp.Value.Count;
             return count;
+        }
+
+        /// <summary>
+        /// True when <paramref name="method"/> has no reload hook: the ILPostProcessor only weaves
+        /// assemblies compiled against Unity.Pipeline, and keeps that reference when it weaves.
+        /// </summary>
+        private static bool TryDescribeUnwoven(MethodInfo method, out string reason)
+        {
+            reason = null;
+            var assembly = method.DeclaringType?.Assembly;
+            if (assembly == null)
+                return false;
+
+            foreach (var reference in assembly.GetReferencedAssemblies())
+            {
+                if (reference.Name == RuntimeAssemblyName)
+                    return false;
+            }
+
+            var assemblyName = assembly.GetName().Name;
+            reason = $"'{GetMethodId(method)}' can't be reloaded: its assembly '{assemblyName}' doesn't reference " +
+                $"{RuntimeAssemblyName}, so no reload hook was compiled into it. Add \"{RuntimeAssemblyName}\" to the " +
+                $"references of '{assemblyName}' and recompile.";
+            return true;
         }
 
         /// <summary>

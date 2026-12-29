@@ -4,7 +4,9 @@
     "references": [
         "Unity.Pipeline.Editor",
         "glTFast",
-        "glTFast.Export"
+        "glTFast.Export",
+        "Unity.Cloud.Gltfast",
+        "Unity.Cloud.Gltfast.Export"
     ],
     "includePlatforms": [
         "Editor"
@@ -22,6 +24,11 @@
             "name": "com.unity.cloud.gltfast",
             "expression": "6.0.0",
             "define": "PIPELINE_GLTFAST"
+        },
+        {
+            "name": "com.unity.cloud.gltfast",
+            "expression": "7.0.0-exp.1",
+            "define": "PIPELINE_GLTFAST_7"
         }
     ],
     "noEngineReferences": false

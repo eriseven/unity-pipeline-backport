@@ -35,7 +35,12 @@ namespace Unity.Pipeline
         // disable the overlay.
         private const bool ShowReloadOverlay = true;
 
+#if UNITY_EDITOR || UNITY_STANDALONE
         private RuntimePipelineServer m_Server;
+#else
+        // Device players carry no server, so method reload gets a dispatcher of its own.
+        private readonly Threading.Dispatcher m_ReloadDispatcher = new Threading.Dispatcher();
+#endif
         private RuntimePipelineConfig m_Config;
         private IReadOnlyList<string> m_AllowedReloadRoots = Array.Empty<string>();
 
@@ -53,14 +58,22 @@ namespace Unity.Pipeline
         // restore runs even if the listener already died.
         private bool m_RunInBackgroundOverridden;
 
+#if UNITY_EDITOR || UNITY_STANDALONE
         /// <summary>Get the runtime server instance if it's running.</summary>
         internal RuntimePipelineServer Server => m_Server;
 
-        /// <summary>Whether the server is currently running.</summary>
+        /// <summary>Whether the server is currently running. Always false in a device player.</summary>
         public bool IsServerRunning => m_Server != null && m_Server.IsRunning;
 
-        /// <summary>Get the actual port the server is running on.</summary>
+        /// <summary>Get the actual port the server is running on. Always 0 in a device player.</summary>
         public int ActualPort => m_Server?.Port ?? 0;
+#else
+        /// <summary>Whether the server is currently running. Always false in a device player.</summary>
+        public bool IsServerRunning => false;
+
+        /// <summary>Get the actual port the server is running on. Always 0 in a device player.</summary>
+        public int ActualPort => 0;
+#endif
 
         /// <summary>The configuration this driver was initialized with.</summary>
         internal RuntimePipelineConfig Config => m_Config;
@@ -120,18 +133,23 @@ namespace Unity.Pipeline
 
         void Start()
         {
+#if UNITY_EDITOR || UNITY_STANDALONE
             if (m_Config != null && m_Config.autoStart)
             {
                 StartServer();
             }
+#else
+            m_ReloadDispatcher.Initialize();
+            MethodReloadRegistry.Dispatcher = m_ReloadDispatcher;
+#endif
 
 #if (UNITY_EDITOR || ENABLE_PROFILER || ENABLE_RUNTIME_PIPELINE)
             // Independent of the HTTP server: method-reload IL pushed from the editor arrives over
             // PlayerConnection (the Profiler's channel — no open port needed, tunnels over USB).
             RegisterReloadReceiver();
 
-            if (ShowReloadOverlay && GetComponent<MethodReloadStatusOverlay>() == null)
-                gameObject.AddComponent<MethodReloadStatusOverlay>();
+            if (ShowReloadOverlay && !TryGetComponent(out m_ReloadOverlay))
+                m_ReloadOverlay = gameObject.AddComponent<MethodReloadStatusOverlay>();
 #endif
         }
 
@@ -327,6 +345,7 @@ namespace Unity.Pipeline
             // reported fps reflects real frame pacing regardless of Time.timeScale.
             FrameStatsSampler.Shared?.Sample(Time.unscaledDeltaTime);
 
+#if UNITY_EDITOR || UNITY_STANDALONE
             // Pump this server's own dispatcher for main-thread operations (player builds have no
             // EditorApplication.update to auto-pump it).
             m_Server?.Dispatcher.ProcessWorkQueue(CurrentMaxWorkItemsPerFrame);
@@ -334,9 +353,14 @@ namespace Unity.Pipeline
             // Drive the watchdog (player builds have no EditorApplication.update). No-op unless the
             // server's watchdog is enabled and armed.
             m_Server?.WatchdogTick();
+#else
+            m_ReloadDispatcher.ProcessWorkQueue(CurrentMaxWorkItemsPerFrame);
+#endif
 
 #if (UNITY_EDITOR || ENABLE_PROFILER || ENABLE_RUNTIME_PIPELINE)
             DrainPendingReloads();
+            if (m_ReloadOverlay != null)
+                m_ReloadOverlay.Tick();
 #endif
         }
 
@@ -348,6 +372,11 @@ namespace Unity.Pipeline
         void OnDestroy()
         {
             StopServer();
+#if !(UNITY_EDITOR || UNITY_STANDALONE)
+            if (MethodReloadRegistry.Dispatcher == m_ReloadDispatcher)
+                MethodReloadRegistry.Dispatcher = null;
+            m_ReloadDispatcher.Shutdown();
+#endif
 
             if (RuntimePipelineBootstrap.Instance == this)
                 RuntimePipelineBootstrap.Instance = null;
@@ -370,6 +399,7 @@ namespace Unity.Pipeline
         // apply in Update() where the interpreter + Unity APIs are safe to touch.
         private readonly List<byte[]> m_PendingReloads = new List<byte[]>();
         private bool m_ReloadReceiverRegistered;
+        private MethodReloadStatusOverlay m_ReloadOverlay;
 
         // Push-signing session state. The nonce is fresh per receiver lifetime and announced to the
         // editor via HandshakeMsg; every accepted push must be signed over it (see PushEnvelope).
@@ -634,6 +664,9 @@ namespace Unity.Pipeline
         /// <summary>Manually start the Pipeline server.</summary>
         public void StartServer()
         {
+#if !(UNITY_EDITOR || UNITY_STANDALONE)
+            PipelineLog.Warning("The runtime server runs only in desktop players.");
+#else
             if (m_Server != null && m_Server.IsRunning)
             {
                 PipelineLog.Warning("Server already started or initialization attempted.");
@@ -702,11 +735,13 @@ namespace Unity.Pipeline
             {
                 PipelineLog.Error($"Runtime initialization failed: {ex}");
             }
+#endif
         }
 
         /// <summary>Manually stop the Pipeline server.</summary>
         public void StopServer()
         {
+#if UNITY_EDITOR || UNITY_STANDALONE
             try
             {
                 if (m_Server != null && m_Server.IsRunning)
@@ -722,6 +757,7 @@ namespace Unity.Pipeline
             {
                 PipelineLog.Warning($"Runtime shutdown error: {ex}");
             }
+#endif
 
             // Independent of whether the listener was still alive above: if we overrode
             // runInBackground, restore it regardless, so a listener that already died on its own

@@ -170,7 +170,13 @@ namespace Unity.Pipeline.Compilation
                     }
                 }
 
-                if (MethodReloadRegistry.RegisterInterpreterMethodOverride(targetMethodId, Dispatch, out var skipReason))
+                if (!interpreter.TryGetReturnType(methodName, out var returnType))
+                {
+                    skipped.Add($"{methodName} -> {targetMethodId}: its return type could not be read, so it " +
+                        "could not be checked against the compiled method's.");
+                    continue;
+                }
+                if (MethodReloadRegistry.RegisterInterpreterMethodOverride(targetMethodId, Dispatch, returnType, out var skipReason))
                     registered.Add(targetMethodId);
                 else
                     skipped.Add($"{methodName} -> {targetMethodId}: {skipReason}");
@@ -191,7 +197,9 @@ namespace Unity.Pipeline.Compilation
                     skipped.Add($"{methodName}: interpreter load skipped this method: {lowerSkip}");
                     continue;
                 }
-                skipped.Add($"{methodName}: {unwovenReason}");
+                skipped.Add(MethodReloadRegistry.TryGetUnreloadableReason($"{typeName}.{methodName}", out var unreloadable)
+                    ? $"{methodName}: {unreloadable}"
+                    : $"{methodName}: {unwovenReason}");
             }
 
             return registered;

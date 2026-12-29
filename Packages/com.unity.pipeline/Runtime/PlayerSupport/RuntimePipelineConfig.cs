@@ -41,12 +41,6 @@ namespace Unity.Pipeline.Config
         [Range(1, 50)]
         public int maxWorkItemsPerFrame = 10;
 
-        /// <summary>Format of the authored settings file; every Save writes the current one.</summary>
-        internal const int CurrentSettingsVersion = 2;
-
-        [SerializeField, HideInInspector]
-        internal int settingsVersion = CurrentSettingsVersion;
-
         // Plain int field (not [Range]) so the Inspector shows a text field rather than an
         // unusable 0-65535 slider; the bound is still enforced here, same pattern as
         // EditorPipelineConfig.OnValidate's m_WatchdogIntervalSeconds clamp.
@@ -103,7 +97,7 @@ namespace Unity.Pipeline.Config
         // mtime at whole-second (or coarser) resolution, so nudging the stamp forward by a
         // millisecond can round right back to the same value Save() started from. The counter is
         // exact regardless of the filesystem, and covers every in-process writer (the settings
-        // page, the inspector, and remote set_runtime_pipeline_settings calls all run in this
+        // page, the inspector, and remote `settings.runtime_pipeline set` calls all run in this
         // process). The file-time check stays alongside it to still pick up a settings file
         // replaced by something outside this process.
         private static int s_SaveGeneration;
@@ -132,7 +126,7 @@ namespace Unity.Pipeline.Config
         public static int GetLiveMaxWorkItemsPerFrame(int fallback)
         {
             // Idle fast path. Every in-process writer (the settings page, the inspector, remote
-            // set_runtime_pipeline_settings, and the test-only file helpers) bumps s_SaveGeneration,
+            // `settings.runtime_pipeline set`, and the test-only file helpers) bumps s_SaveGeneration,
             // so all of them are still picked up on the very next call. Only a settings file
             // replaced by something outside this process has to wait for the re-check interval.
             if (s_HasCheckedLiveSettingsFile &&
@@ -193,8 +187,8 @@ namespace Unity.Pipeline.Config
         /// <summary>
         /// Last-write-time of the authored settings file (UTC), or DateTime.MinValue if it doesn't
         /// exist yet. Lets a long-lived caller (the Project Settings page) detect that the file
-        /// changed underneath it — e.g. a build's "Disable Pipeline" security-dialog choice, or a
-        /// set_runtime_pipeline_settings CLI call — without reloading from disk on every frame.
+        /// changed underneath it — e.g. a `settings.runtime_pipeline set` call or a hand edit — without
+        /// reloading from disk on every frame.
         /// </summary>
         public static DateTime GetSettingsFileWriteTimeUtc()
         {

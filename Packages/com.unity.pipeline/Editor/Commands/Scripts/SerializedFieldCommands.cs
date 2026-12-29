@@ -18,7 +18,7 @@ namespace Unity.Pipeline.Editor.Commands.Scripts
         const string Group = "component";
 
         [CliGroupCommand(Group,
-            "Set a serialized field on a component/asset. Supports primitives, enums, Vector/Color/Rect/Bounds, " +
+            "Set a serialized field on a component/asset. Supports primitives, enums, Vector/Color/Rect/Bounds and their Int variants, LayerMask, RenderingLayerMask, Hash128, " +
             "object references (value = an ObjectRef: asset by guid/fileId/path or scene object by instanceId/hierarchyPath), " +
             "[Serializable] structs/classes (value = an object of their fields), whole arrays/lists, " +
             "and array elements via 'name.Array.data[i]' (or 'name.Array.size' to resize). " +
@@ -28,7 +28,7 @@ namespace Unity.Pipeline.Editor.Commands.Scripts
         internal static ExitCode SetField(CommandContext cmd,
             [CliArg("target", "Reference to the component or asset to modify (globalId/path/guid/instanceId/hierarchyPath). May be a GameObject when 'component' is given.", Required = true)] ObjectRef target,
             [CliArg("field", "SerializedProperty path, e.g. 'speed', 'settings.speed', or 'waypoints.Array.data[0]'.", Required = true)] string field,
-            [CliArg("value", "JSON value to assign. Vectors, colors and rects as {\"x\":1,\"y\":2}, [1,2] or \"1,2\". A struct/class as an object of the fields to change. Enums by name ([Flags]: \"A|B\") or underlying value. For object references pass an ObjectRef object (or null to clear).", Required = true)] JToken value,
+            [CliArg("value", "JSON value to assign. Vectors, colors and rects as {\"x\":1,\"y\":2}, [1,2] or \"1,2\" (whole numbers for the Int variants). A struct/class as an object of the fields to change. Enums by name ([Flags]: \"A|B\") or underlying value. A LayerMask or RenderingLayerMask by layer names (\"Default|UI\") or its bits. A char as a one-character string, a Hash128 as its 32 hex digits. For object references pass an ObjectRef object (or null to clear).", Required = true)] JToken value,
             [CliArg("component", "Component type name on the target GameObject (e.g. 'Rigidbody'). Use when 'target' is a GameObject; omit when 'target' is already a component handle.")] string component = null)
         {
             if (target == null || target.IsEmpty)

@@ -13,7 +13,7 @@ These are distinct from `editor.playmode start` / `editor.playmode stop` / `edit
 (refer to [Editor lifecycle and observability commands](editor-lifecycle-and-observability.md)), which control the
 **main Editor only** and never launch virtual players: on Unity 6000.5 and later, `editor.playmode start` refuses while a scenario asset is active.
 
-For more information, refer to [Multiple instances (Multiplayer Play Mode)](../connectivity.md#multiple-instances-multiplayer-play-mode)
+For more information, refer to [Descriptors for Multiplayer Play Mode clones](../pipeline-server-connections.md#descriptors-for-multiplayer-play-mode-clones)
 for the clone topology (each clone is a separate Unity project under `Library/VP/<vpId>` with its
 own `Library`, port, and Pipeline server).
 
@@ -99,8 +99,8 @@ Start the active Play Mode Scenario (enters Play Mode with its players). Turns R
 **Returns:** `{ started, active: { name, path }, state, note }`. Its message, that the players launch asynchronously, is logged at the `info` level.
 **Notes:** The scenario manager enters Play Mode itself — do **not** call `editor.playmode start`. Run In Background works as for [`editor.playmode start`](editor-lifecycle-and-observability.md#editorplaymode-start), in the Editor that runs the command: `note` says what changed or warns that the game pauses while the Editor is unfocused, and is `null` when Run In Background is on and nothing changed. Each clone that enters Play mode for the scenario also turns Run In Background on, in memory only (a clone can't save Player Settings), and puts its own value back when it returns to Edit mode. This applies even when a clone's value is already on: a clone enters Play mode without ever having focus, and Unity keeps its player paused until Run In Background is set. With `run-in-background` set to `false`, clones keep their own value. Player
 editors launch asynchronously; poll `editor.playmode get_scenario_status` or `editor.playmode list_instances`. Fails
-if no scenario asset is active — the implicit `DefaultScenario` does not count — and while scripts have compile errors, before
-anything starts. When this Editor is already in Play mode, Run In Background is left as it is.
+if no scenario asset is active — the implicit `DefaultScenario` does not count — and while scripts have compile errors and
+none are compiling, before anything starts. While a compile runs, the previous compile's errors don't block it. When this Editor is already in Play mode, Run In Background is left as it is.
 
 On Unity 6000.5 and later, `started` is `false` when the scenario refuses to start (for example, it is invalid or the
 save-scenes prompt is cancelled), and Run In Background is restored at once. If the scenario goes back to Idle before this
@@ -170,7 +170,7 @@ scenario whose players can't be read fails (`Failed`, exit 6). This is the **dec
 something to poll. Unlike [`editor.playmode get_scenario_status`](#editorplaymode-get_scenario_status) it takes a `path`, so it can
 read a scenario that is not the active one; it reports no run state or reachability.
 
-## Scenario authoring (Edit Mode)
+## Scenario assets (Edit Mode)
 
 ### `editor.playmode create_scenario`
 Create a new orchestrated Play Mode Scenario asset.
@@ -255,9 +255,9 @@ No parameters.
 **Notes:** `MainThreadRequired = false`. Only instances whose PID is still alive are listed; the
 main Editor sorts first. `endpoints` is the instance's advertised connection list, as in its descriptor; `port` is `0` when
 its HTTP service is turned off and it is reachable only over its `pipeline` endpoint. `projectPath` is what you pass to `unity command --project-path` to talk to
-that instance — refer to [Driving a clone](#driving-a-clone).
+that instance — refer to [Drive a clone](#drive-a-clone).
 
-## Driving a clone
+## Drive a clone
 
 Talk to a clone directly. Each one runs its own Pipeline server and publishes its own descriptor, so
 pointing the CLI at the clone's project directory gives you the whole command surface against it:
@@ -270,9 +270,9 @@ unity command --project-path <mainProject>/Library/VP/<vpId> test run --mode pla
 Get the path from `editor.playmode list_instances` (its `projectPath`) or from `unity pipeline list`, which
 reports clones by player name against the project they are playing.
 
-`unity command` with no `--project-path` still resolves to the **main** Editor: the CLI collapses a
+`unity command` and `unity status` with no `--project-path` still resolve to the **main** Editor: the CLI collapses a
 project's own clones into it, so starting a scenario never turns a working `unity command` into an
-ambiguity error.
+ambiguity error. A clone whose main Editor isn't reachable is still offered, since it's then the only way into that project.
 
 There is no command that relays through the main Editor, deliberately. A direct connection doesn't
 queue behind the main Editor's command gate (or stall when a modal dialog blocks it), it honours

@@ -1,7 +1,7 @@
 {
   "name": "com.unity.pipeline",
   "displayName": "Unity Pipeline (Unity 2022.3 Port)",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "unity": "2022.3",
   "category": "Pipeline",
   "description": "Unofficial Unity 2022.3 backport of Unity Pipeline for Unity CLI. Control the Editor and development Players, compile scripts and run tests.",
@@ -14,7 +14,7 @@
     "unity-2022"
   ],
   "dependencies": {
-    "com.unity.test-framework": "1.4.6",
+    "com.unity.modules.imgui": "1.0.0",
     "com.unity.modules.jsonserialize": "1.0.0",
     "com.unity.nuget.newtonsoft-json": "3.0.2",
     "com.unity.nuget.mono-cecil": "1.11.6",

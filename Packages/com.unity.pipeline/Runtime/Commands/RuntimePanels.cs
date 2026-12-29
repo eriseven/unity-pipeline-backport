@@ -12,6 +12,7 @@ namespace Unity.Pipeline.Runtime.Commands
             public string PanelSettingsName;
             public string GameObjectName;
             public float SortingOrder;
+            public PanelSettings PanelSettings;
             public System.Func<VisualElement> GetRoot;
 
             public string DisplayName => PanelSettingsName ?? GameObjectName;
@@ -27,6 +28,7 @@ namespace Unity.Pipeline.Runtime.Commands
                 hosts.Add(new Host
                 {
                     PanelSettingsName = d.panelSettings != null ? d.panelSettings.name : null,
+                    PanelSettings = d.panelSettings,
                     GameObjectName = d.gameObject.name,
                     SortingOrder = d.sortingOrder,
                     GetRoot = () => d.rootVisualElement
@@ -40,6 +42,7 @@ namespace Unity.Pipeline.Runtime.Commands
                 hosts.Add(new Host
                 {
                     PanelSettingsName = r.panelSettings != null ? r.panelSettings.name : null,
+                    PanelSettings = r.panelSettings,
                     GameObjectName = r.gameObject.name,
                     SortingOrder = r.sortingOrder,
                     GetRoot = () => GetPanelRendererRoot(r)

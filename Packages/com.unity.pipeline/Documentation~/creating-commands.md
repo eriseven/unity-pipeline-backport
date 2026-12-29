@@ -13,6 +13,7 @@ A command is a method that the Pipeline server runs when a client calls it over 
 | [Declare a command](declare-a-command.md) | Declare a command with an attribute, set its group, effect, and other properties, and choose which assembly it lives in, so that clients can call it. |
 | [Declare command parameters](declare-command-parameters.md) | Declare the values clients pass to a command, so that they arrive as typed parameters, stay compatible as the command changes, and fit within the request timeout. |
 | [Write a command handler](write-command-handler.md) | Write the body of a command so that it returns results, logs messages, reports failures, and stops when the user cancels it. |
+| [Report command failures](report-command-failures.md) | Report command failures with an exit code and an error that tells the caller what failed and why, so the caller can fix the problem or retry. |
 | [Register a command dynamically](register-command-dynamically.md) | Register and remove commands from code while the Editor or Player runs, so clients can call commands that depend on runtime state. |
 | [Create safe mutating commands](create-safe-mutating-commands.md) | Add confirmation, Undo grouping, and path confinement to a command that changes the project so that clients and agents can call it safely. |
 | [Ship commands in your own package](ship-commands-in-package.md) | Add Unity Pipeline commands to a package you distribute, and keep Unity Pipeline an optional dependency. |

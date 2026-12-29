@@ -34,8 +34,6 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
             if (changes.Count == 0)
                 return ProjectSettingsCommand.NoChanges(cmd, Domain, Read);
 
-            var planText = "Set time settings: " + string.Join("; ", changes);
-
             void Apply()
             {
                 if (settings.FixedDeltaTime.HasValue) Time.fixedDeltaTime = settings.FixedDeltaTime.Value;
@@ -43,7 +41,7 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
                 if (settings.TimeScale.HasValue) Time.timeScale = settings.TimeScale.Value;
             }
 
-            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, () => planText, Apply, Read);
+            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, "Set time settings", changes, Apply, Read);
         }
 
         static Dictionary<string, object> Read() => new Dictionary<string, object>

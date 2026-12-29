@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Pipeline.Commands;
 using UnityEditor.TerrainTools;
 
 namespace Unity.Pipeline.Editor.Commands.Terrains
@@ -114,7 +115,7 @@ namespace Unity.Pipeline.Editor.Commands.Terrains
                 bands = (float[])bands.Clone();
                 foreach (var b in bands)
                     if (!float.IsFinite(b))
-                        throw new ArgumentException("'height-bands' must be finite heights in meters.");
+                        throw new InvalidUsageException("'height-bands' must be finite heights in meters.");
                 Array.Sort(bands);
             }
             var region = shape.Region;

@@ -40,8 +40,6 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
             if (changes.Count == 0)
                 return ProjectSettingsCommand.NoChanges(cmd, Domain, Read);
 
-            var planText = "Set audio settings: " + string.Join("; ", changes);
-
             void Apply()
             {
                 var obj = ProjectSettingsAsset.Load(AssetPath);
@@ -51,7 +49,7 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
                 obj.ApplyModifiedProperties();
             }
 
-            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, () => planText, Apply, Read);
+            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, "Set audio settings", changes, Apply, Read);
         }
 
         static Dictionary<string, object> Read()

@@ -9,10 +9,10 @@ The handler is the code inside your command method. The pipeline passes the hand
 
 ## Write the result
 
-Write the command's result with `cmd.Result`. The pipeline sends the result to `stdout`, and log messages to `stderr`. When the client asks for formatted output, as the `unity` CLI does, the pipeline formats the result for the `--format` the user chose, such as a table, TSV, or JSON, so every command supports every format. Other clients, such as those that call over HTTP, get the result as JSON in the `result` field of the response. For more information, refer to [Output formats](connectivity.md#output-formats) and [Response envelope](command-results-reference.md#response-envelope).
+Write the command's result with `cmd.Result`. The pipeline sends the result to `stdout`, and log messages to `stderr`. When the client asks for formatted output, as the `unity` CLI does, the pipeline formats the result for the `--format` the user chose, such as a table, TSV, or JSON, so every command supports every format. Other clients, such as those that call over HTTP, get the result as JSON in the `result` field of the response. For more information, refer to [Output format reference](output-format-reference.md) and [Response envelope](command-results-reference.md#response-envelope).
 
 > [!NOTE]
-> TSV output has no nested values. It leaves out fields that hold an object or a list, and fails if the user names one with `--fields`.
+> TSV output has no nested values. It leaves out fields that hold an object or a list, with a warning that names them, and fails if the user names one with `--fields`.
 
 How you write the result depends on whether the command returns one thing or a list.
 
@@ -81,13 +81,13 @@ To log a message:
    cmd.Log.Debug("Resolved 'Player' to Assets/Prefabs/Player.prefab.");
    ```
 
-The pipeline writes log messages to `stderr`, in the `--log-format` the user chose. The user's `--log-level` controls which levels appear, and the default is `warning`. The log level never changes what the command writes to `stdout`. For more information, refer to [Log level](connectivity.md#log-level).
+The pipeline writes log messages to `stderr`, in the `--log-format` the user chose. The user's `--log-level` controls which levels appear, and the default is `warning`. The log level never changes what the command writes to `stdout`. For more information, refer to [Set the log level](format-command-output.md#set-the-log-level).
 
 ## Report how the command ended
 
 To report how the command ended:
 
-1. Decide whether the failure is one you expect, such as a missing asset. Return an exit code only for failures you expect. For failures you don't expect, let the exception propagate. The pipeline logs the full exception, with its type and stack trace, as an error and ends the command with `ExitCode.Failed`, or with `ExitCode.TimedOut` for a `TimeoutException`.
+1. Decide whether the failure is one you expect, such as a missing asset or an exception that a call you make is documented to throw. Report a failure you expect with an exit code and an error, and catch its exception at the call that throws it, not around the whole command. A failure you don't expect is a bug: let its exception propagate. The pipeline logs the full exception, with its type and stack trace, as an error and ends the command with `ExitCode.Failed`, or with `ExitCode.TimedOut` for a `TimeoutException`. For more information, refer to [Handle exceptions](report-command-failures.md#handle-exceptions).
 1. To report a wrong input, return `ExitCode.InvalidUsage`, or throw `InvalidUsageException` with a message that names the input. Throwing helps when a helper deep in the command checks the input. The pipeline logs only the message and ends the command with `ExitCode.InvalidUsage`.
 1. Don't rely on `ArgumentException` to report a wrong input. An `ArgumentException` that leaves the command still ends it with `ExitCode.InvalidUsage`, with its message as the error, but this is deprecated: the next major version ends it with `ExitCode.Failed`, because any call the command makes can throw one. Throw `InvalidUsageException` instead.
 1. If the command finds nothing to return, don't write a result. Return `ExitCode.NotFound` instead.
@@ -154,6 +154,20 @@ internal static async Task<ExitCode> Reimport(CommandContext cmd, [CliArg("folde
 > [!NOTE]
 > A [`job batch`](commands/batch.md) can't run an async command.
 
+## Report progress
+
+A client can show a command's progress while the command runs, through `GET /api/progress`. The `unity` CLI shows it as a progress bar in the terminal.
+
+To report progress from a command, use one of the following methods:
+
+- Call `CliProgress.Report(title, info, current, total, progress)`. You can call it from any thread, including while the command blocks the main thread.
+- Run a `UnityEditor.Progress` item. The server reports it automatically.
+- If your code already calls `EditorUtility.DisplayProgressBar` and `EditorUtility.ClearProgressBar`, replace them with `CliEditorProgress.DisplayProgressBar` and `CliEditorProgress.ClearProgressBar`. The Editor still shows its progress dialog, and the client also gets the progress.
+
+When a command reports progress in more than one way, `CliProgress.Report` takes precedence over `UnityEditor.Progress` items.
+
+For the fields a client receives, refer to [Progress response fields](server-endpoints-reference.md#progress-response-fields).
+
 ## Read piped input
 
 To read input the client sends, such as text or a file piped to the `unity` CLI, make the command async and read from `cmd.Std.In`. A command that a client calls over HTTP, or that runs in a `job batch`, has no input.
@@ -200,6 +214,16 @@ To handle cancellation:
 
 1. Let the `OperationCanceledException` propagate. Don't catch it to return a partial result, and don't log it as an error. The pipeline ends the command as canceled.
 1. Put cleanup code in `finally` blocks and keep it short, so the project stays in a consistent state.
+
+## Test a command
+
+Your tests can call a command method that doesn't take a `CommandContext` like any other method your test assembly can reach. They can't call one that takes a `CommandContext`, because only the pipeline can create one.
+
+To test a command that takes a `CommandContext`:
+
+1. Keep the handler thin: move its logic into a method that takes and returns ordinary types, and have the handler only pass its parameters to that method and write what it returns.
+1. Test that method with the Unity Test Framework, like any other code in your project.
+1. Test the command itself by running it against the Editor, such as with `unity command <group> <name>`, and checking its result and exit code. For how clients call commands, refer to [Connectivity](connectivity.md).
 
 ## Additional resources
 

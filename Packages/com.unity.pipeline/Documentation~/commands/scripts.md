@@ -45,13 +45,13 @@ Add a MonoBehaviour to a GameObject by its (compiled) type name OR by its script
 **Notes:** Undo-able. Provide exactly one of `type` or `script`.
 
 ### `component set_field`
-Set a serialized field on a component/asset. Supports primitives, enums, Vector/Color/Rect/Bounds, object references (value = an ObjectRef: asset by guid/fileId/path or scene object by instanceId/hierarchyPath), [Serializable] structs/classes (value = an object of their fields), whole arrays/lists, and array elements via 'name.Array.data[i]' (or 'name.Array.size' to resize). An asset target is saved to its file; Ctrl+Z reverts the value in memory, not the saved file.
+Set a serialized field on a component/asset. Supports primitives, enums, Vector/Color/Rect/Bounds and their Int variants, LayerMask, RenderingLayerMask (Unity 6+), Hash128, object references (value = an ObjectRef: asset by guid/fileId/path or scene object by instanceId/hierarchyPath), [Serializable] structs/classes (value = an object of their fields), whole arrays/lists, and array elements via 'name.Array.data[i]' (or 'name.Array.size' to resize). An asset target is saved to its file; Ctrl+Z reverts the value in memory, not the saved file.
 
 | **Parameter** | **Required** | **Default** | **Description** |
 | :--- | :--- | :--- | :--- |
 | `target` | Yes | None | Reference to the component or asset to modify (globalId/path/guid/instanceId/hierarchyPath). May be a GameObject when 'component' is given. |
 | `field` | Yes | None | SerializedProperty path, for example, 'speed', 'settings.speed', or 'waypoints.Array.data[0]'. |
-| `value` | Yes | None | JSON value to assign. Vectors, colors and rects as {"x":1,"y":2}, [1,2] or "1,2". A struct/class as an object of the fields to change. Enums by name ([Flags]: "A\|B") or underlying value. For object references pass an ObjectRef object (or null to clear). |
+| `value` | Yes | None | JSON value to assign. Vectors, colors and rects as {"x":1,"y":2}, [1,2] or "1,2" (whole numbers for the Int variants). A struct/class as an object of the fields to change. Enums by name ([Flags]: "A\|B") or underlying value. A LayerMask or RenderingLayerMask by layer names ("Default\|UI") or its bits. A char as a one-character string, a Hash128 as its 32 hex digits. For object references pass an ObjectRef object (or null to clear). |
 | `component` | No | `–` | Component type name on the target GameObject, such as `Rigidbody`. Use when 'target' is a GameObject; omit when 'target' is already a component handle. |
 
 **Returns:** `AuthoringResult` of the modified component or asset.
@@ -76,6 +76,7 @@ Read serialized fields of a component/asset. Returns each top-level field's name
 | Without `field` | One descriptor record per top-level field | One `{ name: value }` map |
 
 **Fails:** as `component set_field`, and `NotFound` when `field` doesn't exist.
+**Notes:** A LayerMask or RenderingLayerMask reads as its layer names, such as `"Default, UI"`, or as its bits when a layer in it has no name, as in Everything; `component set_field` takes either.
 
 ### `script eval`
 Compile and run C# as a script: statements, `using` directives, top-level methods and types, and
@@ -87,13 +88,14 @@ Compile and run C# as a script: statements, `using` directives, top-level method
 | `file` | No | `–` | Path to a `.cs` file to evaluate instead of `code`. In the Editor, relative paths resolve against the project root (the parent of `Assets/`); in a player, against the working directory. |
 | `timeout` | No | `30` | Timeout in seconds for the whole run, awaits included. |
 | `dry-run` | No | `false` | Compile only: report diagnostics. Nothing is loaded or run. |
-| `auto-import` | No | `false` | When a type or name is not found, add a `using` for the one namespace that declares it and compile again. Each using it added is a warning on stderr. A name declared in several namespaces fails and lists them. |
+| `auto-import` | No | `false` | When a type, name or extension method is not found, add a `using` for the one namespace that declares it and compile again. Each using it added is a warning on stderr. A name declared in several namespaces fails and lists them. |
 | `internals` | no | `false` | Editor only. Compile so Unity's internal APIs are callable. Each run borrows an assembly name that Unity's modules grant internal access; once all of them are in use, it fails until the next domain reload. |
 
 A script can use these without a `using` line: `System`, `System.Collections.Generic`,
 `System.Linq`, `System.Threading.Tasks`, `UnityEngine`, `UnityEditor` (Editor only), and
 `Unity.Pipeline.Scripting`. `Object` means `UnityEngine.Object` unless the script declares its own
-`Object` alias.
+`Object` alias. Without `auto-import`, the error for a type, name or extension method that is not
+found names the namespace that declares it, or lists them when several do.
 
 `Wait` (in `Unity.Pipeline.Scripting`) awaits something that finishes later without blocking the
 main thread: `Wait.Until(condition)`, `Wait.Until(getValue, condition)`, `Wait.For(asyncOperation)`,
@@ -191,8 +193,12 @@ unity command script eval 'return new StringBuilder("auto").Append("-import").To
 # "auto-import"; stderr: warning: auto-import added: using System.Text;
 unity command script eval 'return EditorSceneManager.GetActiveScene().name;' --auto-import
 # stderr: warning: auto-import added: using UnityEditor.SceneManagement;
+unity command script eval 'return new UnityEngine.UIElements.VisualElement().Q("start") == null;' --auto-import
+# true; stderr: warning: auto-import added: using UnityEngine.UIElements;
+unity command script eval 'return new UnityEngine.UIElements.VisualElement().Q("start") == null;'
+# COMPILATION_ERROR: ... error CS1061: ... Add `using UnityEngine.UIElements;` to the code, or pass --auto-import.
 unity command script eval 'return new Image();' --auto-import
-# COMPILATION_ERROR: ... auto-import found it in several namespaces: ..., UnityEngine.UIElements.Image. Add a using directive for the one you mean.
+# COMPILATION_ERROR: ... It is declared in several namespaces: ..., UnityEngine.UIElements.Image. Add a using directive for the one you mean.
 ```
 
 Call internal Editor APIs:

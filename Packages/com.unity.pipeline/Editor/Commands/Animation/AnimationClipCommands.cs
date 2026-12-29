@@ -319,11 +319,11 @@ namespace Unity.Pipeline.Editor.Commands.Animation
         private static Type ResolveCurveType(string type)
         {
             if (string.IsNullOrWhiteSpace(type))
-                throw new ArgumentException("type is required.");
+                throw new InvalidUsageException("type is required.");
 
             var resolved = TypeResolver.ResolveComponentType(type);
             if (resolved == null)
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"Could not resolve component type '{type}'. Use a short name (e.g. Transform) or a fully-qualified name (e.g. UnityEngine.Light).");
 
             return resolved;
@@ -333,16 +333,16 @@ namespace Unity.Pipeline.Editor.Commands.Animation
         private static AnimationCurve BuildCurve(JArray keys, out int keyCount)
         {
             if (keys == null || keys.Count == 0)
-                throw new ArgumentException("keys must be a non-empty array of { time, value, ... }.");
+                throw new InvalidUsageException("keys must be a non-empty array of { time, value, ... }.");
 
             var keyframes = new List<Keyframe>(keys.Count);
             foreach (var token in keys)
             {
                 if (!(token is JObject keyObj))
-                    throw new ArgumentException("Each key must be an object: { time, value, inTangent?, outTangent?, weightedMode? }.");
+                    throw new InvalidUsageException("Each key must be an object: { time, value, inTangent?, outTangent?, weightedMode? }.");
 
                 if (keyObj["time"] == null || keyObj["value"] == null)
-                    throw new ArgumentException("Each key requires a 'time' and a 'value'.");
+                    throw new InvalidUsageException("Each key requires a 'time' and a 'value'.");
 
                 var time = keyObj["time"].ToObject<float>();
                 var value = keyObj["value"].ToObject<float>();
@@ -356,7 +356,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
                 {
                     var name = weightedToken.ToObject<string>();
                     if (!Enum.TryParse<WeightedMode>(name, ignoreCase: true, out var weightedMode))
-                        throw new ArgumentException($"Unknown weightedMode '{name}'. Use None | In | Out | Both.");
+                        throw new InvalidUsageException($"Unknown weightedMode '{name}'. Use None | In | Out | Both.");
                     keyframe.weightedMode = weightedMode;
                 }
 
@@ -385,7 +385,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             var parent = Path.GetDirectoryName(assetsPath)?.Replace('\\', '/');
             var name = Path.GetFileName(assetsPath);
             if (string.IsNullOrEmpty(parent) || string.IsNullOrEmpty(name))
-                throw new ArgumentException($"Invalid folder path '{assetsPath}'.");
+                throw new InvalidUsageException($"Invalid folder path '{assetsPath}'.");
 
             if (!AssetDatabase.IsValidFolder(parent))
                 CreateFolderRecursive(parent);

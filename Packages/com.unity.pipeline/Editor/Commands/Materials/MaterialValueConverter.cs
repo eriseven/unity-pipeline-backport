@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using Newtonsoft.Json.Linq;
+using Unity.Pipeline.Commands;
 using Unity.Pipeline.Editor.Authoring;
 using Unity.Pipeline.Models;
 using UnityEditor;
@@ -53,7 +54,7 @@ namespace Unity.Pipeline.Editor.Commands.Materials
         /// JSON shape does not match the property's type (so the caller can record it in
         /// <c>unknown[]</c> with a reason). Texture refs are resolved via <see cref="ObjectResolver"/>
         /// and confined to the authoring root; an out-of-root or unresolved ref throws
-        /// <see cref="ArgumentException"/> (a hard failure — never silently dropped).
+        /// <see cref="InvalidUsageException"/> (a hard failure — never silently dropped).
         /// </summary>
         public static void ApplyValue(Material material, string propertyName, ShaderPropertyType type, JToken value)
         {
@@ -201,7 +202,7 @@ namespace Unity.Pipeline.Editor.Commands.Materials
                     $"{property}: expected Texture as an object reference {{guid/path/...}} or null, got {Describe(value)}.");
 
             if (!ObjectResolver.TryResolve(handle, out var obj, out var error))
-                throw new ArgumentException($"{property}: could not resolve texture reference: {error}");
+                throw new InvalidUsageException($"{property}: could not resolve texture reference: {error}");
 
             if (!(obj is Texture texture))
                 throw new MaterialPropertyTypeMismatch(
@@ -213,12 +214,12 @@ namespace Unity.Pipeline.Editor.Commands.Materials
             // asset. Mirrors AssetCommands.ResolveAssetPath's confinement.
             var assetPath = AssetDatabase.GetAssetPath(texture);
             if (string.IsNullOrEmpty(assetPath))
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"{property}: texture reference does not resolve to an on-disk asset under the authoring root '{ProjectPaths.AuthoringRoot}'; in-memory or scene textures are not allowed.");
 
             var confined = ProjectPaths.Resolve(assetPath, out var confineError);
             if (confined == null)
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"{property}: texture '{assetPath}' is outside the authoring root '{ProjectPaths.AuthoringRoot}': {confineError}");
 
             return texture;

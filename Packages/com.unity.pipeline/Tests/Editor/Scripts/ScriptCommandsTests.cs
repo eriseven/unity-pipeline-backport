@@ -503,7 +503,7 @@ namespace Unity.Pipeline.Tests.Editor.Scripts
         {
             // Previously an unresolved handle was silently dropped (no-op success); it must now throw.
             var comp = m_Go.AddComponent<ScriptCommandTestBehaviour>();
-            Assert.Throws<ArgumentException>(() =>
+            Assert.Throws<global::Unity.Pipeline.Commands.InvalidUsageException>(() =>
                 CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => SerializedFieldCommands.SetField(cmd, ById(comp), "m_Target",
                     Newtonsoft.Json.Linq.JToken.FromObject(new { instanceId = 999999999 }))));
         }

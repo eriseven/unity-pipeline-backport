@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Pipeline.Commands;
 using UnityEditor.TerrainTools;
 
 namespace Unity.Pipeline.Editor.Commands.Terrains
@@ -65,7 +66,7 @@ namespace Unity.Pipeline.Editor.Commands.Terrains
                 return true;
             if (u == "normalized" || u == "normalised" || u == "n")
                 return false;
-            throw new ArgumentException($"'units' must be 'meters' (the default) or 'normalized'; got '{units}'.");
+            throw new InvalidUsageException($"'units' must be 'meters' (the default) or 'normalized'; got '{units}'.");
         }
 
         /// <summary>Parse the exclusive shape arguments; with none of them the whole terrain.</summary>
@@ -77,25 +78,25 @@ namespace Unity.Pipeline.Editor.Commands.Terrains
                 shape.UnitsNote = "every coordinate is within 1 m of the terrain's south-west corner; if they were meant as fractions of the terrain, pass units=normalized.";
             int given = (region != null ? 1 : 0) + (circle != null ? 1 : 0) + (path != null ? 1 : 0);
             if (given > 1)
-                throw new ArgumentException("'region', 'circle' and 'path' are exclusive; pass one of them.");
+                throw new InvalidUsageException("'region', 'circle' and 'path' are exclusive; pass one of them.");
             if (width > 0f && path == null)
-                throw new ArgumentException("'width' only applies together with 'path'.");
+                throw new InvalidUsageException("'width' only applies together with 'path'.");
 
             if (path != null)
             {
                 if (path.Length < 2)
-                    throw new ArgumentException("'path' needs at least two points [[x, z], [x, z], ...].");
+                    throw new InvalidUsageException("'path' needs at least two points [[x, z], [x, z], ...].");
                 if (!(width > 0f))
-                    throw new ArgumentException("'width' (meters, the corridor's full width) must be > 0 when 'path' is given.");
+                    throw new InvalidUsageException("'width' (meters, the corridor's full width) must be > 0 when 'path' is given.");
                 var points = new Vector2[path.Length];
                 for (int i = 0; i < path.Length; i++)
                 {
                     var p = path[i];
                     if (p == null || p.Length != 2)
-                        throw new ArgumentException($"'path' point {i} must be [x, z].");
+                        throw new InvalidUsageException($"'path' point {i} must be [x, z].");
                     var m = meters ? new Vector2(p[0], p[1]) : new Vector2(p[0] * size.x, p[1] * size.z);
                     if (m.x < 0f || m.x > size.x || m.y < 0f || m.y > size.z)
-                        throw new ArgumentException(meters
+                        throw new InvalidUsageException(meters
                             ? $"'path' point {i} lies outside the terrain ({size.x} x {size.z} m); got [{p[0]}, {p[1]}] m."
                             : $"'path' point {i} must be normalized 0..1; got [{p[0]}, {p[1]}]." + MetersHint(p));
                     points[i] = m;
@@ -108,9 +109,9 @@ namespace Unity.Pipeline.Editor.Commands.Terrains
             else if (circle != null)
             {
                 if (circle.Length != 3 || !(circle[2] > 0f))
-                    throw new ArgumentException(meters ? "'circle' must be [x, z, radius] in meters with a positive radius." : "'circle' must be [u, v, radius] with a positive radius.");
+                    throw new InvalidUsageException(meters ? "'circle' must be [x, z, radius] in meters with a positive radius." : "'circle' must be [u, v, radius] with a positive radius.");
                 if (!meters && (circle[0] < 0f || circle[0] > 1f || circle[1] < 0f || circle[1] > 1f))
-                    throw new ArgumentException($"'circle' centre must be normalized 0..1; got [{circle[0]}, {circle[1]}]." + MetersHint(circle));
+                    throw new InvalidUsageException($"'circle' centre must be normalized 0..1; got [{circle[0]}, {circle[1]}]." + MetersHint(circle));
                 // A normalized radius is a fraction of the terrain width.
                 shape.Center = meters ? new Vector2(circle[0], circle[1]) : new Vector2(circle[0] * size.x, circle[1] * size.z);
                 shape.Radius = meters ? circle[2] : circle[2] * size.x;
@@ -135,17 +136,17 @@ namespace Unity.Pipeline.Editor.Commands.Terrains
         {
             string corners = meters ? "[x0, z0, x1, z1] in meters (two corners, not x / z / width / height)" : "[u0, v0, u1, v1] (two corners, not u / v / width / height)";
             if (region.Length != 4)
-                throw new ArgumentException($"'region' must be {corners}; got {region.Length} values.");
+                throw new InvalidUsageException($"'region' must be {corners}; got {region.Length} values.");
             float sx = meters ? 1f : size.x, sz = meters ? 1f : size.z;
             float x0 = region[0] * sx, z0 = region[1] * sz, x1 = region[2] * sx, z1 = region[3] * sz;
             const float k_Slack = 1e-4f;
             if (x0 < -k_Slack * size.x || x1 > size.x * (1f + k_Slack) || z0 < -k_Slack * size.z || z1 > size.z * (1f + k_Slack) ||
                 x1 < -k_Slack * size.x || x0 > size.x * (1f + k_Slack) || z1 < -k_Slack * size.z || z0 > size.z * (1f + k_Slack))
-                throw new ArgumentException(meters
+                throw new InvalidUsageException(meters
                     ? $"'region' lies outside the terrain ({size.x} x {size.z} m); got [{string.Join(", ", region)}] m."
                     : $"'region' values must be normalized 0..1; got [{string.Join(", ", region)}]." + MetersHint(region));
             if (!(region[2] > region[0]) || !(region[3] > region[1]))
-                throw new ArgumentException($"'region' must be {corners} with the second corner north-east of the first; got [{string.Join(", ", region)}].");
+                throw new InvalidUsageException($"'region' must be {corners} with the second corner north-east of the first; got [{string.Join(", ", region)}].");
             return Rect.MinMaxRect(Mathf.Clamp(x0, 0f, size.x), Mathf.Clamp(z0, 0f, size.z), Mathf.Clamp(x1, 0f, size.x), Mathf.Clamp(z1, 0f, size.z));
         }
 

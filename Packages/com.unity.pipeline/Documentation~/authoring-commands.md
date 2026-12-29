@@ -159,6 +159,9 @@ authoring root, so the `Assets/` prefix is optional (mirroring path-taking comma
 or an extension-less value stays a `hierarchyPath`; a dotted scene name like `"Cube.001"` still
 resolves because the `path` branch falls back to a hierarchy lookup.
 
+While a prefab is open in Prefab Mode, a hierarchy lookup searches the prefab's contents first, then the
+open scenes, so the `hierarchyPath` a command returned for a GameObject in the prefab resolves to it.
+
 A `path` of the form `<asset>:<child path>` addresses a GameObject inside a prefab or model asset,
 for example, `"Assets/UI/Screen.prefab:Canvas/Header"`. The object is the asset's own, so a change to it
 edits the prefab, not a scene instance.
@@ -176,6 +179,10 @@ the right fields for the object kind:
 
 - **Assets** get `assetPath`, `guid`, `fileId`, `type` (+ `globalId`).
 - **Scene / loaded objects** get `instanceId`, `hierarchyPath`, `type` (+ `globalId`).
+
+`instanceId` is a JSON string holding the id in decimal. From Unity 6000.4 the id is a 64-bit EntityId, which can
+exceed 2^53, the largest integer that JSON readers holding numbers as doubles keep exact. An `ObjectRef` takes it as
+a string or a number.
 
 ```csharp
 var result = ObjectResolver.Describe(asset) ?? new AuthoringResult { Type = nameof(Material) };

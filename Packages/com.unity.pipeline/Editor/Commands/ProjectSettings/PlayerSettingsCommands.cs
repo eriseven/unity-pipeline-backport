@@ -56,18 +56,18 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
             if (changes.Count == 0)
                 return ProjectSettingsCommand.NoChanges(cmd, Domain, Read);
 
-            var planText = "Set player settings: " + string.Join("; ", changes);
-
             void Apply()
             {
                 if (settings.CompanyName != null) PlayerSettings.companyName = settings.CompanyName;
                 if (settings.ProductName != null) PlayerSettings.productName = settings.ProductName;
                 if (settings.BundleVersion != null) PlayerSettings.bundleVersion = settings.BundleVersion;
                 if (settings.ScriptingBackend.HasValue) PlayerSettings.SetScriptingBackend(target, settings.ScriptingBackend.Value);
+#pragma warning disable CS0618 // Obsolete from 7000.1 with no replacement; the level still applies where it isn't fixed to .NET
                 if (settings.ApiCompatibilityLevel.HasValue) PlayerSettings.SetApiCompatibilityLevel(target, settings.ApiCompatibilityLevel.Value);
+#pragma warning restore CS0618
             }
 
-            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, () => planText, Apply, Read, requiresDomainReload: reload);
+            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, "Set player settings", changes, Apply, Read, requiresDomainReload: reload);
         }
 
         static Dictionary<string, object> Read()

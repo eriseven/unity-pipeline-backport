@@ -57,9 +57,7 @@ namespace Unity.Pipeline.Editor
         [SerializeField] private bool m_AllowBrowserClients = DefaultAllowBrowserClients;
 
         // Method Reload Watch config, drawn by a dedicated inspector section (not DrawDefaultInspector).
-        [HideInInspector, SerializeField, UnityEngine.Serialization.FormerlySerializedAs("m_CodeReloadRepushOnConnect"),
-         UnityEngine.Serialization.FormerlySerializedAs("m_HotReloadRepushOnConnect")]
-        private bool m_MethodReloadRepushOnConnect = DefaultMethodReloadRepushOnConnect;
+        [HideInInspector, SerializeField] private bool m_MethodReloadRepushOnConnect = DefaultMethodReloadRepushOnConnect;
 
         // Drawn explicitly by EditorPipelineConfigEditor.DrawConfigFields with its own GUIContent
         // (not DrawDefaultInspector) so its Inspector label reads "Ensure editor runs in background
@@ -144,9 +142,6 @@ namespace Unity.Pipeline.Editor
         /// <summary>Project-relative path of the authored settings file (never under Assets/).</summary>
         private const string SettingsFilePath = "UserSettings/Packages/com.unity.pipeline/EditorPipelineConfig.json";
 
-        /// <summary>Moved to <see cref="SettingsFilePath"/> when found.</summary>
-        private const string LegacySettingsFilePath = "ProjectSettings/Packages/com.unity.pipeline/EditorPipelineConfig.json";
-
         /// <summary>
         /// Load the authored settings, or null if none have been written yet (callers fall back to
         /// the defaults above). No caching — this is only read at start, at inspect, and on the
@@ -158,15 +153,9 @@ namespace Unity.Pipeline.Editor
         /// <returns>The authored settings, or null if none exist.</returns>
         public static EditorPipelineConfig Load()
         {
-            MigrateLegacySettingsFile();
             var path = GetAbsoluteSettingsPath();
             if (!File.Exists(path))
-            {
-                // The legacy file could not be moved (locked, say): read it where it is.
-                path = GetAbsolutePath(LegacySettingsFilePath);
-                if (!File.Exists(path))
-                    return null;
-            }
+                return null;
 
             var config = CreateInstance<EditorPipelineConfig>();
             try
@@ -206,13 +195,11 @@ namespace Unity.Pipeline.Editor
         /// rewrite within the same filesystem timestamp tick would otherwise leave the stamp
         /// unchanged — Windows' clock ticks about every 15ms, and some filesystems record mtime at
         /// whole-second resolution. An open settings page would then keep a stale instance whose
-        /// next edit overwrites what was just written (reachable through the leftover-asset notice's
-        /// copy button, or a second editor on the same project). Same nudge as
-        /// RuntimePipelineConfig.Save.
+        /// next edit overwrites what was just written, which a second editor on the same project
+        /// can cause. Same nudge as RuntimePipelineConfig.Save.
         /// </summary>
         public void Save()
         {
-            MigrateLegacySettingsFile();
             var path = GetAbsoluteSettingsPath();
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var previousWrite = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
@@ -246,12 +233,10 @@ namespace Unity.Pipeline.Editor
         /// Move the authored settings file aside, if one exists, so a test run can start from a
         /// clean slate without destroying it. Returns the backup path to pass to
         /// <see cref="RestoreSettingsFileForTesting"/>, or null if there was no file to back up.
-        /// A legacy ProjectSettings/ file is parked as well, since the first Load() of the run would
-        /// otherwise copy it back in under the tests' feet. For test fixture setup only.
+        /// For test fixture setup only.
         /// </summary>
         public static string BackUpSettingsFileForTesting()
         {
-            ParkLegacySettingsFileForTesting();
             var path = GetAbsoluteSettingsPath();
             var backupPath = path + ".test-backup";
 
@@ -293,96 +278,20 @@ namespace Unity.Pipeline.Editor
 
             if (backupPath != null)
                 File.Move(backupPath, path);
-
-            UnparkLegacySettingsFileForTesting();
         }
 
-        private static string LegacyTestBackupPath => GetAbsolutePath(LegacySettingsFilePath) + ".test-backup";
-
-        private static void ParkLegacySettingsFileForTesting()
+        private static string GetAbsoluteSettingsPath()
         {
-            var legacyPath = GetAbsolutePath(LegacySettingsFilePath);
-
-            // An interrupted run leaves the committed legacy file parked. Put it back, unless a
-            // legacy file exists again, which the developer restored or edited since: keep both.
-            if (File.Exists(LegacyTestBackupPath))
-            {
-                if (!File.Exists(legacyPath))
-                {
-                    File.Move(LegacyTestBackupPath, legacyPath);
-                }
-                else
-                {
-                    var rescued = $"{LegacyTestBackupPath}-{DateTime.UtcNow:yyyyMMddHHmmssfff}";
-                    File.Move(LegacyTestBackupPath, rescued);
-                    PipelineLog.Warning(
-                        $"Editor Pipeline: an interrupted test run had left legacy settings at " +
-                        $"'{LegacyTestBackupPath}'. Preserved as '{rescued}' rather than overwritten.");
-                }
-            }
-
-            if (File.Exists(legacyPath))
-                File.Move(legacyPath, LegacyTestBackupPath);
-        }
-
-        /// <summary>
-        /// Teardown: put back the legacy file <see cref="ParkLegacySettingsFileForTesting"/> moved
-        /// aside, replacing any legacy file the test run itself left in its place.
-        /// </summary>
-        private static void UnparkLegacySettingsFileForTesting()
-        {
-            if (!File.Exists(LegacyTestBackupPath))
-                return;
-
-            var legacyPath = GetAbsolutePath(LegacySettingsFilePath);
-            if (File.Exists(legacyPath))
-                File.Delete(legacyPath);
-            File.Move(LegacyTestBackupPath, legacyPath);
-        }
-
-        /// <summary>
-        /// Move a settings file left under ProjectSettings/ by an earlier version to UserSettings/,
-        /// while UserSettings/ has none yet. The package owns this file, not the user, so it moves
-        /// silently. If the move fails, the file stays where it is and <see cref="Load"/> reads it
-        /// from there, until a later call manages the move.
-        /// </summary>
-        private static void MigrateLegacySettingsFile()
-        {
-            var path = GetAbsoluteSettingsPath();
-            var legacyPath = GetAbsolutePath(LegacySettingsFilePath);
-            if (File.Exists(path) || !File.Exists(legacyPath))
-                return;
-
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
-                File.Move(legacyPath, path);
-                // A file in a Perforce workspace that is not checked out is read-only, and a move keeps
-                // the attribute: the settings file has to stay writable for Save().
-                File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
-            }
-            catch (IOException)
-            {
-            }
-            catch (UnauthorizedAccessException)
-            {
-            }
-        }
-
-        private static string GetAbsoluteSettingsPath() => GetAbsolutePath(SettingsFilePath);
-
-        private static string GetAbsolutePath(string projectRelativePath)
-        {
-            // Application.dataPath is ".../Assets"; UserSettings and ProjectSettings are siblings.
+            // Application.dataPath is ".../Assets"; UserSettings is a sibling.
             var projectRoot = Path.GetDirectoryName(Application.dataPath);
             var settingsRoot = GetSettingsProjectRoot(projectRoot, EditorProcessInfo.IsVirtualProjectClone());
-            return Path.Combine(settingsRoot, projectRelativePath);
+            return Path.Combine(settingsRoot, SettingsFilePath);
         }
 
         /// <summary>
         /// The project whose settings this Editor uses. A Multiplayer Play Mode virtual player is a
         /// project of its own under <c>&lt;mainProject&gt;/Library/VP/&lt;id&gt;</c>, and keeps using the
-        /// main project's settings, as it did when they lived in the ProjectSettings/ it shares.
+        /// main project's settings.
         /// </summary>
         internal static string GetSettingsProjectRoot(string projectRoot, bool isVirtualProjectClone)
         {

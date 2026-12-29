@@ -58,14 +58,20 @@ namespace Unity.Pipeline.Commands
                 var member = members.Find(p => string.Equals(p.PropertyName, key.Name, StringComparison.Ordinal));
                 if (member == null)
                 {
-                    var suggestion = CommandLineBinder.SuggestClosestName(key.Name, members.ConvertAll(p => p.PropertyName));
-                    throw new ArgumentException(suggestion != null
-                        ? $"unknown key '{keyPath}'. Did you mean '{suggestion}'?"
-                        : $"unknown key '{keyPath}'. Valid keys: {string.Join(", ", members.ConvertAll(p => p.PropertyName))}.");
+                    var names = members.ConvertAll(p => p.PropertyName);
+                    var suggestion = CommandLineBinder.SuggestClosestName(key.Name, names);
+                    var didYouMean = suggestion != null ? $" Did you mean '{suggestion}'?" : "";
+                    throw new UnknownKeyException($"unknown key '{keyPath}'.{didYouMean} Valid keys: {string.Join(", ", names)}.");
                 }
 
                 RejectUnknownKeys(key.Value, member.PropertyType, keyPath);
             }
+        }
+
+        /// <summary>A structured input holds a key its type does not declare.</summary>
+        internal sealed class UnknownKeyException : ArgumentException
+        {
+            public UnknownKeyException(string message) : base(message) { }
         }
 
         class CliArgContractResolver : DefaultContractResolver

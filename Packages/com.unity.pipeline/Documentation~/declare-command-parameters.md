@@ -17,6 +17,7 @@ To add parameters to a command:
    > [!IMPORTANT]
    > Don't use a reserved option name as a flag name, such as `format` or `verbose`. The pipeline removes these options from the command line, so the parameter never receives a value. For the full list, refer to [Reserved parameter names](command-attributes-reference.md#reserved-parameter-names).
 
+1. For a parameter clients must pass, set `Required = true` on its `[CliArg]`. Without it, the parameter is optional, even if it has no C# default value. If a client doesn't pass it, the command receives the C# default value, or else the `DefaultValue` of its `[CliArg]`, or else the type's default value, such as `0` for an `int`.
 1. For a parameter that takes one of a fixed set of values, use an enum type.
 
 The server converts and validates each value before the command runs, so your command receives typed values. For the conversion rules, refer to [Parameter value conversion](command-attributes-reference.md#parameter-value-conversion).

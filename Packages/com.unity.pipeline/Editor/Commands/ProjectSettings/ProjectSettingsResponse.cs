@@ -34,6 +34,10 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
         [JsonProperty("requiresReimport")]
         public bool RequiresReimport { get; set; }
 
+        /// <summary>Changes a <c>set</c> made or, on a dry run, would make.</summary>
+        [JsonProperty("changes", NullValueHandling = NullValueHandling.Ignore)]
+        public List<string> Changes { get; set; }
+
         /// <summary>Current settings for the group as a name → value map.</summary>
         [JsonProperty("values")]
         public Dictionary<string, object> Values { get; set; }

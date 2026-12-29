@@ -2,9 +2,11 @@
 
 **English** · [简体中文](#简体中文)
 
-An unofficial Unity 2022.3 port of `com.unity.pipeline` 1.1.0. Use [Unity CLI](https://docs.unity.com/en-us/unity-cli) to inspect a scene, edit assets, compile C# or run tests in an open Editor.
+An unofficial Unity 2022.3 port of `com.unity.pipeline` 1.2.0. Use [Unity CLI](https://docs.unity.com/en-us/unity-cli) to inspect a scene, edit assets, compile C# or run tests in an open Editor.
 
 ## Install
+
+For test commands, install `com.unity.test-framework` 1.1.33 or later in your project. For migration from 0.x, open the project with 1.0.x or 1.1.x first. See [1.2.0 compatibility](Documentation~/unity-2022-compatibility.md) for changes to object IDs and assembly references.
 
 In **Window → Package Manager → +**, choose **Add package from git URL**. Pin a published tag or full commit SHA for reproducible installs.
 
@@ -36,9 +38,11 @@ Verify the package source as well as its version. Run `unity command` to list av
 
 [English](#unity-pipeline-backport) · **简体中文**
 
-本包将 `com.unity.pipeline` 1.1.0 移植到 Unity 2022.3。通过 [Unity CLI](https://docs.unity.com/en-us/unity-cli) 可以查看场景、编辑资源、编译脚本和运行测试。
+本包将 `com.unity.pipeline` 1.2.0 移植到 Unity 2022.3。通过 [Unity CLI](https://docs.unity.com/en-us/unity-cli) 可以查看场景、编辑资源、编译脚本和运行测试。
 
 ### 安装与连接
+
+测试命令要求工程安装 `com.unity.test-framework` 1.1.33 及以上。0.x 项目请先用 1.0.x 或 1.1.x 打开一次完成迁移。命令结果中的 `instanceId` 现为十进制字符串。
 
 在 **Window → Package Manager → +** 下任选一种安装方式。
 
