@@ -45,11 +45,12 @@ namespace Unity.Pipeline.Tests.Editor
         {
             var setting = 10;
 
-            var response = CommandTest.Settings(cmd => ProjectSettingsCommand.Apply(cmd,                 group: "sample",
+            var response = CommandTest.Settings(cmd => ProjectSettingsCommand.Apply(cmd, group: "sample",
                 confirm: true,           // irrelevant for a dry run
                 dryRun: true,
                 auditParams: new { value = 20 },
-                plan: () => "set value 10 -> 20",
+                action: "set",
+                changes: new[] { "value 10 -> 20" },
                 apply: () => setting = 20,
                 readValues: () => new Dictionary<string, object> { ["value"] = setting },
                 requiresDomainReload: true));
@@ -57,6 +58,7 @@ namespace Unity.Pipeline.Tests.Editor
             Assert.AreEqual(10, setting, "dry run must not mutate the setting");
             Assert.IsTrue(response.Success);
             Assert.IsTrue(response.DryRun);
+            CollectionAssert.AreEqual(new[] { "value 10 -> 20" }, response.Changes);
             Assert.IsFalse(response.Applied);
             Assert.IsTrue(response.RequiresDomainReload, "dry run should still report the reload signal");
             Assert.AreEqual(10, response.Values["value"], "values should reflect the unchanged state");
@@ -67,11 +69,12 @@ namespace Unity.Pipeline.Tests.Editor
         {
             var setting = 10;
 
-            var response = CommandTest.Settings(cmd => ProjectSettingsCommand.Apply(cmd,                 group: "sample",
+            var response = CommandTest.Settings(cmd => ProjectSettingsCommand.Apply(cmd, group: "sample",
                 confirm: false,
                 dryRun: false,
                 auditParams: null,
-                plan: () => "set value 10 -> 20",
+                action: "set",
+                changes: new[] { "value 10 -> 20" },
                 apply: () => setting = 20,
                 readValues: () => new Dictionary<string, object> { ["value"] = setting },
                 requiresDomainReload: true));
@@ -88,11 +91,12 @@ namespace Unity.Pipeline.Tests.Editor
         {
             var setting = 10;
 
-            var response = CommandTest.Settings(cmd => ProjectSettingsCommand.Apply(cmd,                 group: "sample",
+            var response = CommandTest.Settings(cmd => ProjectSettingsCommand.Apply(cmd, group: "sample",
                 confirm: true,
                 dryRun: false,
                 auditParams: new { value = 20 },
-                plan: () => "set value 10 -> 20",
+                action: "set",
+                changes: new[] { "value 10 -> 20" },
                 apply: () => setting = 20,
                 readValues: () => new Dictionary<string, object> { ["value"] = setting },
                 requiresDomainReload: true));

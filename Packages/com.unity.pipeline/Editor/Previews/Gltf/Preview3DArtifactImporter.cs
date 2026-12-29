@@ -1,8 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+#if PIPELINE_GLTFAST_7
+using Unity.Cloud.Gltfast.Export;
+using Unity.Cloud.Gltfast.Logging;
+#else
 using GLTFast.Export;
 using GLTFast.Logging;
+#endif
 using Unity.Pipeline.Editor.ArtifactImporters;
 using UnityEditor;
 using UnityEditor.AssetImporters;

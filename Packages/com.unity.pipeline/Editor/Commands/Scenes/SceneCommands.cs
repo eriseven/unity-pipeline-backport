@@ -72,8 +72,9 @@ namespace Unity.Pipeline.Editor.Commands.Scenes
                 return ExitCode.InvalidUsage;
             }
 
-            if (PrepareToReplaceScenes(cmd, CommandNames.SceneCreate, additive, save, discard) is { } refused)
-                return refused;
+            var prepared = PrepareToReplaceScenes(cmd, CommandNames.SceneCreate, additive, save, discard);
+            if (prepared != ExitCode.Success)
+                return prepared;
 
             EnsureParentFolder(normalized);
 
@@ -114,8 +115,9 @@ namespace Unity.Pipeline.Editor.Commands.Scenes
                 return ExitCode.NotFound;
             }
 
-            if (PrepareToReplaceScenes(cmd, CommandNames.SceneOpen, additive, save, discard) is { } refused)
-                return refused;
+            var prepared = PrepareToReplaceScenes(cmd, CommandNames.SceneOpen, additive, save, discard);
+            if (prepared != ExitCode.Success)
+                return prepared;
 
             var mode = additive ? OpenSceneMode.Additive : OpenSceneMode.Single;
             var scene = EditorSceneManager.OpenScene(normalized, mode);
@@ -425,9 +427,9 @@ namespace Unity.Pipeline.Editor.Commands.Scenes
 
         /// <summary>
         /// Saves or drops the unsaved scenes and prefab changes a scene command would close, which it
-        /// would otherwise do without asking. Returns the exit code to stop with, or null.
+        /// would otherwise do without asking. Returns the exit code to stop with, or Success.
         /// </summary>
-        private static ExitCode? PrepareToReplaceScenes(CommandContext cmd, string command, bool additive, bool save, bool discard)
+        private static ExitCode PrepareToReplaceScenes(CommandContext cmd, string command, bool additive, bool save, bool discard)
         {
             var (dirtyScenes, dirtyStage, unsaved) = EditorQuit.CollectUnsaved();
 
@@ -439,7 +441,7 @@ namespace Unity.Pipeline.Editor.Commands.Scenes
             }
 
             if (unsaved.Count == 0)
-                return null;
+                return ExitCode.Success;
 
             if (save)
             {
@@ -452,7 +454,7 @@ namespace Unity.Pipeline.Editor.Commands.Scenes
                     cmd.Log.Error(ex.Message);
                     return ExitCode.Failed;
                 }
-                return null;
+                return ExitCode.Success;
             }
 
             if (discard)
@@ -464,7 +466,7 @@ namespace Unity.Pipeline.Editor.Commands.Scenes
                     dirtyStage.ClearDirtiness();
                     StageUtility.GoToMainStage();
                 }
-                return null;
+                return ExitCode.Success;
             }
 
             cmd.Log.Error(
@@ -501,7 +503,7 @@ namespace Unity.Pipeline.Editor.Commands.Scenes
         {
             var normalized = ProjectPaths.Resolve(path, out var error);
             if (normalized == null)
-                throw new ArgumentException(error);
+                throw new InvalidUsageException(error);
 
             if (!normalized.EndsWith(SceneExtension, StringComparison.OrdinalIgnoreCase))
                 normalized += SceneExtension;
@@ -527,7 +529,7 @@ namespace Unity.Pipeline.Editor.Commands.Scenes
             var parent = Path.GetDirectoryName(assetsPath)?.Replace('\\', '/');
             var name = Path.GetFileName(assetsPath);
             if (string.IsNullOrEmpty(parent) || string.IsNullOrEmpty(name))
-                throw new ArgumentException($"Invalid folder path '{assetsPath}'.");
+                throw new InvalidUsageException($"Invalid folder path '{assetsPath}'.");
 
             if (!AssetDatabase.IsValidFolder(parent))
                 CreateFolderRecursive(parent);

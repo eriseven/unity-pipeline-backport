@@ -140,6 +140,22 @@ sealed partial class ScriptInterpreter : IDisposable
     // "method not found" exception that Invoke throws.
     public bool HasMethod(string name) => _parsed != null && _parsed.ByName.ContainsKey(name);
 
+    // The method's declared return type, resolved through the binding; false when the method is
+    // unknown or its return type does not resolve to a host type (e.g. a script-defined type).
+    public bool TryGetReturnType(string methodName, out Type returnType)
+    {
+        returnType = null!;
+        if (_parsed == null || _binding == null || !_parsed.ByName.TryGetValue(methodName, out var m))
+            return false;
+        var reader = _parsed.Reader;
+        var sig = reader.GetBlobBytes(reader.GetMethodDefinition(MetadataTokens.MethodDefinitionHandle(m.Token)).Signature);
+        int idx = SigReturnTypeIndex(sig);
+        var t = idx < 0 ? null : DecodeSigType(reader, sig, ref idx, _binding);
+        if (t == null) return false;
+        returnType = t;
+        return true;
+    }
+
     // Host member refs of the loaded script that resolved to throwing stubs (or missing host
     // fields) — the script runs, but reaching one of these sites throws ScriptRuntimeException.
     // Callers surface these as load-time warnings instead of exploding mid-play on first call.
@@ -341,10 +357,10 @@ sealed partial class ScriptInterpreter : IDisposable
         // walk to produce a real implementation.
         public bool    IsAbstractStub;
         public bool    IsVoid;
-        // ECMA-335 element type of the declared return (0x02 bool .. 0x0B ulong). Narrow and unsigned
-        // returns share the I4/I8 slots, so the method-return boxing uses this to box the declared
-        // type: a host caller unboxing the Invoke result faults on any other boxed primitive.
-        public byte    ReturnElementType;
+        // Declared return type when it shares an I4/I8 slot with int/long (bool, char, sub-int,
+        // unsigned, host enum); null otherwise. The method-return boxing boxes as this type, since
+        // host callers unbox type-exactly (the woven prologue's unbox.any, a Func<char> adapter).
+        public Type?   ReturnBoxType;
         // Return and parameter types for IR slot classification (set during Parse)
         public SType ReturnSType;
         public SType[] ArgSTypes = null!; // length = explicit param count (no `this` slot)
@@ -739,13 +755,13 @@ sealed partial class ScriptInterpreter : IDisposable
                     && (def.Attributes & MethodAttributes.Static) == 0)
                 {
                     var stubSig = reader.GetBlobBytes(def.Signature);
-                    var (stubVoid, stubRet, stubRetElem) = SigReturn(stubSig);
+                    var (stubVoid, stubRet) = SigReturn(stubSig);
                     var stubArgs = SigParamSTypes(stubSig);
                     byToken[token] = new ParsedMethod
                     {
                         Name = name, Token = token, ArgCount = 1 + stubArgs.Length,
                         IlBytes = Array.Empty<byte>(), IsStatic = false, IsVirtual = true,
-                        IsAbstractStub = true, IsVoid = stubVoid, ReturnElementType = stubRetElem,
+                        IsAbstractStub = true, IsVoid = stubVoid, ReturnBoxType = SigReturnBoxType(reader, stubSig, binding),
                         VirtKey = ScriptTypeDescriptor.VirtualKey(name, stubSig),
                         ReturnSType = stubRet, ArgSTypes = stubArgs,
                     };
@@ -762,7 +778,7 @@ sealed partial class ScriptInterpreter : IDisposable
             var isStatic   = (def.Attributes & MethodAttributes.Static) != 0;
             var isVirtual  = (def.Attributes & MethodAttributes.Virtual) != 0;
             var sigBytes   = reader.GetBlobBytes(def.Signature);
-            var (isVoid, retSType, retElem) = SigReturn(sigBytes);
+            var (isVoid, retSType) = SigReturn(sigBytes);
             var argSTypes  = SigParamSTypes(sigBytes);
             // Use signature param count, not Param-table count: Roslyn omits Param table entries
             // for synthetic parameters in compiler-generated methods (closures, state machines).
@@ -802,7 +818,7 @@ sealed partial class ScriptInterpreter : IDisposable
             var (retScTd, argScTds) = ReadSigScriptStructTokens(sigBytes);
             int declTypeDef = 0;
             try { declTypeDef = MetadataTokens.GetToken(def.GetDeclaringType()); } catch (Exception) { }
-            var m = new ParsedMethod { Name = name, Token = token, DeclaringTypeDef = declTypeDef, ArgCount = argCount, LocalCount = localCount, IlBytes = ilBytes, IsStatic = isStatic, IsVirtual = isVirtual, VirtKey = ScriptTypeDescriptor.VirtualKey(name, sigBytes), IsVoid = isVoid, ReturnElementType = retElem, ReturnSType = retSType, ArgSTypes = argSTypes, LocalStructLayouts = localStrs, LocalSTypes = localSTps, LocalIsScriptStruct = localScSt, LocalScriptStructTypeDefs = localScTds, ArgScriptStructTypeDefs = argScTds, ReturnScriptStructTypeDef = retScTd, FinallyRegions = finRegions, FaultHandlerStarts = faultHandlerStarts, HasUnsupportedEhClauses = unsupportedEh };
+            var m = new ParsedMethod { Name = name, Token = token, DeclaringTypeDef = declTypeDef, ArgCount = argCount, LocalCount = localCount, IlBytes = ilBytes, IsStatic = isStatic, IsVirtual = isVirtual, VirtKey = ScriptTypeDescriptor.VirtualKey(name, sigBytes), IsVoid = isVoid, ReturnBoxType = SigReturnBoxType(reader, sigBytes, binding), ReturnSType = retSType, ArgSTypes = argSTypes, LocalStructLayouts = localStrs, LocalSTypes = localSTps, LocalIsScriptStruct = localScSt, LocalScriptStructTypeDefs = localScTds, ArgScriptStructTypeDefs = argScTds, ReturnScriptStructTypeDef = retScTd, FinallyRegions = finRegions, FaultHandlerStarts = faultHandlerStarts, HasUnsupportedEhClauses = unsupportedEh };
             byToken[token] = m;
             byName[name]   = m;
         }
@@ -1356,7 +1372,7 @@ sealed partial class ScriptInterpreter : IDisposable
             }
 
             int memberParamCount = DecompressInt(sigBytes, 1);
-            var (sigIsVoid, sigRetSType, _) = SigReturn(sigBytes);
+            var (sigIsVoid, sigRetSType) = SigReturn(sigBytes);
 
             tokenNames[token] = $"{typeName2}.{memberName}/{memberParamCount}";
 
@@ -2284,22 +2300,13 @@ sealed partial class ScriptInterpreter : IDisposable
         _ => ReceiverBoxKind.None,
     };
 
-    // Returns (isVoid, retSType, retElementType): retSType is O when isVoid is true. retElementType is the
-    // ECMA-335 element type byte, which the method-return boxing uses to box narrow and unsigned results.
-    static (bool isVoid, SType retSType, byte retElementType) SigReturn(byte[] sig)
+    // Returns (isVoid, retSType): retSType is O when isVoid is true.
+    static (bool isVoid, SType retSType) SigReturn(byte[] sig)
     {
-        if (sig.Length < 3) return (false, SType.O, 0);
-        int idx = 1; // skip calling convention byte
-        DecompressIntAdv(sig, ref idx); // skip paramCount
-        // skip custom modifiers (CMOD_REQD=0x1F, CMOD_OPT=0x20) each followed by a compressed type ref
-        while (idx < sig.Length && (sig[idx] == 0x1F || sig[idx] == 0x20))
-        {
-            idx++; // skip modifier tag
-            DecompressIntAdv(sig, ref idx); // skip encoded type reference
-        }
-        if (idx >= sig.Length) return (false, SType.O, 0);
+        int idx = SigReturnTypeIndex(sig);
+        if (idx < 0) return (false, SType.O);
         byte tb = sig[idx];
-        if (tb == 0x01) return (true, SType.O, tb); // ELEMENT_TYPE_VOID
+        if (tb == 0x01) return (true, SType.O); // ELEMENT_TYPE_VOID
         SType st = tb switch
         {
             // char is I4 in the VM; nint/nuint stay O as boxed IntPtr.
@@ -2309,7 +2316,54 @@ sealed partial class ScriptInterpreter : IDisposable
             0x0D => SType.R8,         // double — wide slot
             _ => SType.O,
         };
-        return (false, st, tb);
+        return (false, st);
+    }
+
+    // See ParsedMethod.ReturnBoxType. A script-defined enum has no host type and stays int.
+    static Type? SigReturnBoxType(MetadataReader reader, byte[] sig, HostBinding? binding)
+    {
+        int idx = SigReturnTypeIndex(sig);
+        if (idx < 0) return null;
+        switch (sig[idx])
+        {
+            case 0x02: return typeof(bool);
+            case 0x03: return typeof(char);
+            case 0x04: return typeof(sbyte);
+            case 0x05: return typeof(byte);
+            case 0x06: return typeof(short);
+            case 0x07: return typeof(ushort);
+            case 0x09: return typeof(uint);
+            case 0x0B: return typeof(ulong);
+            case 0x11 when binding != null:
+            {
+                idx++;
+                int coded = DecompressIntAdv(sig, ref idx);
+                if ((coded & 0x03) != 1) return null;
+                try
+                {
+                    return ResolveSigTypeRef(reader, MetadataTokens.TypeReferenceHandle(coded >> 2), binding)
+                        is { IsEnum: true } t ? t : null;
+                }
+                catch { return null; }
+            }
+            default: return null;
+        }
+    }
+
+    // Index of the return type's element tag, past the calling convention, counts and custom
+    // modifiers; -1 when the blob is too short.
+    static int SigReturnTypeIndex(byte[] sig)
+    {
+        if (sig.Length < 3) return -1;
+        int idx = 1; // skip calling convention byte
+        DecompressIntAdv(sig, ref idx); // skip paramCount
+        // skip custom modifiers (CMOD_REQD=0x1F, CMOD_OPT=0x20) each followed by a compressed type ref
+        while (idx < sig.Length && (sig[idx] == 0x1F || sig[idx] == 0x20))
+        {
+            idx++; // skip modifier tag
+            DecompressIntAdv(sig, ref idx); // skip encoded type reference
+        }
+        return idx < sig.Length ? idx : -1;
     }
 
     // Parse explicit parameter types from a method signature blob.
@@ -2728,6 +2782,18 @@ sealed partial class ScriptInterpreter : IDisposable
                 var inner = DecodeSigType(reader, blob, ref idx, binding);
                 return inner?.MakeArrayType();
             }
+            case 0x14: // ARRAY: element type, then rank, sizes and lower bounds
+            {
+                var inner = DecodeSigType(reader, blob, ref idx, binding);
+                if (inner == null) return null;
+                int rank = DecompressIntAdv(blob, ref idx);
+                for (int n = 0; n < 2; n++)
+                {
+                    int count = DecompressIntAdv(blob, ref idx);
+                    for (int i = 0; i < count; i++) DecompressIntAdv(blob, ref idx);
+                }
+                return inner.MakeArrayType(rank);
+            }
             default: return null; // unsupported tag — fall through
         }
     }
@@ -2764,7 +2830,7 @@ sealed partial class ScriptInterpreter : IDisposable
 
             var sig = asm.Reader.GetBlobBytes(mr.Signature);
             argc = DecompressInt(sig, 1); // paramCount, after the calling-convention byte
-            (isVoid, retSType, _) = SigReturn(sig);
+            (isVoid, retSType) = SigReturn(sig);
             // A Func<...,TResult>::Invoke returns the generic VAR `!n`; resolve it against the
             // TypeSpec's type args (SigReturn maps the raw VAR tag to O). Void (Action) stays void.
             // UPGRADE only, like the call_host path: a concrete return (Predicate<T> → bool,
@@ -2915,13 +2981,15 @@ sealed partial class ScriptInterpreter : IDisposable
     // definitions living outside corelib (InputFeatureUsage`1) — without a Type for them, every
     // same-arity overload set that differs only by such a parameter resolves ambiguous and lands
     // in UnboundHostMembers.
+    // By full name first: the binding's short-name lookup returns the first registered match, so a
+    // nested Space would otherwise resolve to UnityEngine.Space.
     static Type? ResolveSigTypeRef(MetadataReader reader, TypeReferenceHandle handle, HostBinding binding)
     {
-        var tr = reader.GetTypeReference(handle);
-        var name = reader.GetString(tr.Name);
-        if (binding.TryGetTypeByName(name, out var t) && t != null) return t;
-        return FindTypeByFullName(tr.Namespace.IsNil
-            ? name : reader.GetString(tr.Namespace) + "." + name);
+        var fullName = TypeRefFullName(reader, handle);
+        if (binding.TryGetTypeByFullName(fullName, out var t) && t != null) return t;
+        t = FindTypeByFullName(fullName);
+        if (t != null) return t;
+        return binding.TryGetTypeByName(reader.GetString(reader.GetTypeReference(handle).Name), out t) ? t : null;
     }
 
     // Signature-matching lookup only, not the auto-bind resolver. Misses are cached for the process, so a

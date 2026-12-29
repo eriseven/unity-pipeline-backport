@@ -298,7 +298,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
             // writes a profile for a platform that does not exist — which an overwrite would then copy onto the
             // profile it was replacing. The commands only pass ids from List(), but the shim does not rely on it.
             if (platform == null || !IsViewablePlatformId(platform.Id))
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"'{platform?.Id}' is not a platform this editor knows, so no Build Profile can be created for it. " +
                     "Call " + CommandNames.BuildListPlatforms + " with show-all=true for the valid platform ids.");
 

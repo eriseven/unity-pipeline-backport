@@ -62,8 +62,8 @@ namespace Unity.Pipeline.Editor
                     //    Object == overload treats a destroyed native object as null even though the
                     //    C# reference is not.
                     //  - the file's write-time moved since we last loaded/saved it: something else
-                    //    wrote to it directly — a build's "Disable Pipeline" security-dialog choice,
-                    //    or a set_runtime_pipeline_settings CLI call — so our in-memory copy is stale.
+                    //    wrote to it directly — a `settings.runtime_pipeline set` call or a hand
+                    //    edit — so our in-memory copy is stale.
                     if (config == null || RuntimePipelineConfig.GetSettingsFileWriteTimeUtc() != loadedWriteTimeUtc)
                         Reload();
 

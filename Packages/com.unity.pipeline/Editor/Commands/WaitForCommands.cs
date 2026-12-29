@@ -73,7 +73,7 @@ namespace Unity.Pipeline.Editor.Commands
 
         /// <summary>
         /// Runs a <c>job wait</c>: registers it and, unless <paramref name="async"/>, polls it until it
-        /// resolves. Throws <see cref="ArgumentException"/> for an invalid condition or interval, and
+        /// resolves. Throws <see cref="InvalidUsageException"/> for an invalid condition or interval, and
         /// <see cref="InvalidOperationException"/> when the concurrency cap is reached.
         /// </summary>
         internal static WaitResult RunWait(WaitConditionInput condition, double timeoutInSeconds = 30,
@@ -82,12 +82,12 @@ namespace Unity.Pipeline.Editor.Commands
         {
             var validationError = ValidateCondition(condition);
             if (validationError != null)
-                throw new ArgumentException(validationError);
+                throw new InvalidUsageException(validationError);
 
             if (double.IsNaN(timeoutInSeconds))
-                throw new ArgumentException("timeout must be a number of seconds (0-600).");
+                throw new InvalidUsageException("timeout must be a number of seconds (0-600).");
             if (double.IsNaN(pollIntervalMs) || double.IsInfinity(pollIntervalMs))
-                throw new ArgumentException($"poll-interval-ms must be a finite number of milliseconds ({MinPollIntervalMs}-{MaxPollIntervalMs}).");
+                throw new InvalidUsageException($"poll-interval-ms must be a finite number of milliseconds ({MinPollIntervalMs}-{MaxPollIntervalMs}).");
 
             var requested = PipelineTimeout.FromSeconds(timeoutInSeconds);
             var timeout = async ? requested : PipelineTimeout.StopBefore(requested);
@@ -408,13 +408,13 @@ namespace Unity.Pipeline.Editor.Commands
         {
             var view = (capture.View ?? "game").Trim().ToLowerInvariant();
             if (view != "game" && view != "scene")
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"Unknown view '{capture.View}' for on-met.capture. Use 'game' or 'scene'.");
             var width = capture.Width <= 0 ? 1280 : capture.Width;
             var height = capture.Height <= 0 ? 720 : capture.Height;
             var source = string.IsNullOrWhiteSpace(capture.Source) ? "camera" : capture.Source.Trim().ToLowerInvariant();
             if (source != "camera" && source != "screen")
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"Unknown source '{capture.Source}' for on-met.capture. Use 'camera' or 'screen'.");
 
             CaptureResult result = view == "scene"

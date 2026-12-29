@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Unity.Pipeline.Commands;
 using UnityEditor;
 using UnityEditorInternal;
+using UnityEngine;
 
 namespace Unity.Pipeline.Editor.Commands.ProjectSettings
 {
@@ -37,36 +38,33 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
                 }
             }
 
-            var existingTags = new HashSet<string>(InternalEditorUtility.tags);
-            var existingLayers = InternalEditorUtility.layers;
+            // Walked in Apply's order, removals first, so a tag removed and re-added shows both.
+            var tags = new HashSet<string>(InternalEditorUtility.tags);
             var changes = new List<string>();
-
-            if (settings.AddTags != null)
-                foreach (var tag in settings.AddTags)
-                    if (!string.IsNullOrEmpty(tag) && !existingTags.Contains(tag))
-                        changes.Add($"add tag '{tag}'");
 
             if (settings.RemoveTags != null)
                 foreach (var tag in settings.RemoveTags)
-                    if (!string.IsNullOrEmpty(tag) && existingTags.Contains(tag))
+                    if (!string.IsNullOrEmpty(tag) && tags.Remove(tag))
                         changes.Add($"remove tag '{tag}'");
+
+            if (settings.AddTags != null)
+                foreach (var tag in settings.AddTags)
+                    if (!string.IsNullOrEmpty(tag) && tags.Add(tag))
+                        changes.Add($"add tag '{tag}'");
 
             if (settings.SetLayers != null)
                 foreach (var layer in settings.SetLayers)
                     if (layer != null)
                     {
                         var desired = layer.Name ?? string.Empty;
-                        var current = (existingLayers != null && layer.Index >= 0 && layer.Index < existingLayers.Length)
-                            ? (existingLayers[layer.Index] ?? string.Empty)
-                            : string.Empty;
+                        // InternalEditorUtility.layers lists named layers only, so it can't be indexed by slot.
+                        var current = LayerMask.LayerToName(layer.Index);
                         if (current != desired)
-                            changes.Add($"layer[{layer.Index}] = '{desired}'");
+                            changes.Add($"layer[{layer.Index}] '{current}' -> '{desired}'");
                     }
 
             if (changes.Count == 0)
                 return ProjectSettingsCommand.NoChanges(cmd, Domain, Read);
-
-            var planText = "Set tags/layers: " + string.Join("; ", changes);
 
             void Apply()
             {
@@ -96,7 +94,7 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
 
             }
 
-            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, () => planText, Apply, Read);
+            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, "Set tags/layers", changes, Apply, Read);
         }
 
         static Dictionary<string, object> Read() => new Dictionary<string, object>

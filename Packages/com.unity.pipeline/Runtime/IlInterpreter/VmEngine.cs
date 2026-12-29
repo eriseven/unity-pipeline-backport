@@ -288,26 +288,30 @@ sealed partial class ScriptInterpreter
         static object? Box(ParsedMethod method, CallReturn cr)
         {
             if (method.IsVoid) return null;
-            // Narrow and unsigned results ride the I4/I8 slots but must box as the declared type,
-            // or a caller's unbox to that type faults.
-            if (cr.Type == SType.I4)
-                return method.ReturnElementType switch
-                {
-                    0x02 => cr.I4 != 0,
-                    0x03 => unchecked((char)cr.I4),
-                    0x04 => unchecked((sbyte)cr.I4),
-                    0x05 => unchecked((byte)cr.I4),
-                    0x06 => unchecked((short)cr.I4),
-                    0x07 => unchecked((ushort)cr.I4),
-                    0x09 => unchecked((uint)cr.I4),
-                    _ => (object?)cr.I4,
-                };
-            if (cr.Type == SType.I8 && method.ReturnElementType == 0x0B) return unchecked((ulong)cr.I8);
+            if (method.ReturnBoxType is { } bt && (cr.Type == SType.I4 || cr.Type == SType.I8))
+                return BoxAs(bt, cr.Type == SType.I4 ? cr.I4 : cr.I8);
             return cr.Type switch
             {
                 SType.I4 => (object?)cr.I4, SType.R4 => (object?)cr.R4,
                 SType.I8 => cr.I8, SType.R8 => cr.R8,
                 _ => cr.O,
+            };
+        }
+
+        static object BoxAs(Type t, long v)
+        {
+            if (t.IsEnum) return Enum.ToObject(t, v);
+            return Type.GetTypeCode(t) switch
+            {
+                TypeCode.Boolean => (object)(v != 0),
+                TypeCode.Char => unchecked((char)v),
+                TypeCode.SByte => unchecked((sbyte)v),
+                TypeCode.Byte => unchecked((byte)v),
+                TypeCode.Int16 => unchecked((short)v),
+                TypeCode.UInt16 => unchecked((ushort)v),
+                TypeCode.UInt32 => unchecked((uint)v),
+                TypeCode.UInt64 => unchecked((ulong)v),
+                _ => v,
             };
         }
 
@@ -322,9 +326,13 @@ sealed partial class ScriptInterpreter
             // A boxed wide value from a generic host/delegate call would otherwise truncate to 0.
             long l => unchecked((int)l), ulong ul => unchecked((int)ul),
             float fl => (int)fl, double dl => (int)dl,
-            Enum => unchecked((int)Convert.ToInt64(a)),
+            Enum => unchecked((int)EnumBits(a)),
             _ => 0,
         };
+
+        // Convert.ToInt64 overflows on a ulong-based enum above long.MaxValue.
+        static long EnumBits(object e) => Convert.GetTypeCode(e) == TypeCode.UInt64
+            ? unchecked((long)Convert.ToUInt64(e)) : Convert.ToInt64(e);
 
         static float CoerceBoxedR4(object? a) => a switch
         {
@@ -342,7 +350,7 @@ sealed partial class ScriptInterpreter
             bool b => b ? 1L : 0L, char c => c,
             byte by => by, sbyte sb => sb, short sh => sh, ushort us => us,
             float f => (long)f, double d => (long)d,
-            Enum => Convert.ToInt64(a),
+            Enum => EnumBits(a),
             _ => 0L,
         };
 

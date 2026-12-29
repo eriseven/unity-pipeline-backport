@@ -43,16 +43,23 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
             if (current == asset)
                 return ProjectSettingsCommand.NoChanges(cmd, Domain, Read);
 
-            var currentName = current != null ? current.name : "<built-in>";
-            var newName = asset != null ? asset.name : "<built-in>";
-            var planText = $"Set defaultRenderPipeline {currentName} -> {newName}";
+            var changes = new[] { $"render-pipeline-asset {Describe(current)} -> {Describe(asset)}" };
 
             void Apply()
             {
                 GraphicsSettings.defaultRenderPipeline = asset;
             }
 
-            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, () => planText, Apply, Read);
+            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, "Set graphics settings", changes, Apply, Read);
+        }
+
+        // By path, since asset names need not be unique.
+        static string Describe(RenderPipelineAsset asset)
+        {
+            if (asset == null)
+                return "<built-in>";
+            var path = AssetDatabase.GetAssetPath(asset);
+            return string.IsNullOrEmpty(path) ? asset.name : path;
         }
 
         static Dictionary<string, object> Read()

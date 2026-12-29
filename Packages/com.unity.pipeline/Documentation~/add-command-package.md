@@ -17,6 +17,7 @@ To declare a command:
 1. Name the method verb first, and reuse the package's existing verbs where they fit, such as `create`, `get`, `set`, `list`, or `status`. The pipeline derives the command name from the method name, so set `Name` only if the derived name is wrong.
 1. Name each parameter in kebab-case, such as `output-path`, and reuse the package's existing words for the same concept. There are no aliases: each concept has one name. For the names to use, refer to [Parameter naming conventions](command-attributes-reference.md#parameter-naming-conventions).
 1. In the method body, write results with `cmd.Result` and messages with `cmd.Log`.
+1. Report each failure as described in [Report command failures](report-command-failures.md), and test each one.
 1. Add `Tags` so users can find the command when they browse across groups. For the tags the package already uses, refer to [Tag taxonomy](command-groups-tags-reference.md#tag-taxonomy).
 1. Set `Effect`. Every command in the package must declare one. For more information, refer to [Set a command's effect](declare-a-command.md#set-a-commands-effect).
 1. If any code refers to the command by name, add a `CommandNames` constant for it that holds the command's full name. Name the constant after its value in PascalCase, such as `AssetDelete` for `asset delete`. `CommandNamesTests` checks the name.
@@ -34,8 +35,7 @@ To document the command:
 To test the command:
 
 1. Run `CommandNamesTests`, `ParameterNamesTests`, `CommandEffectTests`, `CommandSignatureTests`, and `CommandCompatibilityTests` to check that the command follows the package's conventions. `ParameterNamesTests` checks that parameter names use kebab-case and refuses names the package has retired. If you retire a parameter name, add it to `k_RetiredNames` in that test.
-1. Record the new command in the 1.0.0 compatibility baseline. For more information, refer to the Compatibility with 1.0.0 section in `CONTRIBUTING.md`.
-1. Test the command's behavior by calling it through `CommandRun`. For more information, refer to [Tests architecture](testing.md).
+1. Record the new command in the 1.0.0 compatibility baseline that `CommandCompatibilityTests` compares the package with.
 
 ## Keep shipped commands compatible
 
@@ -64,5 +64,4 @@ To rename a command or parameter:
 - [Declare a command](declare-a-command.md)
 - [Command attributes reference](command-attributes-reference.md)
 - [Command groups and tags reference](command-groups-tags-reference.md)
-- [Tests architecture](testing.md)
 - [Command reference](command-reference.md)

@@ -472,10 +472,15 @@ namespace Unity.Pipeline.MethodReload
         /// override that never runs. Value returns go through the result dispatch, and so do
         /// coroutines (System.Collections.IEnumerator), whose override iterator is what
         /// StartCoroutine drives. Instance and static methods both weave (a static dispatches with
-        /// a null instance).
+        /// a null instance). A byref result cannot pass through the boxed result dispatch.
         /// </summary>
         private static bool IsMethodLevelSupported(MethodDeclarationSyntax method, out string reason)
         {
+            if (method.ReturnType is RefTypeSyntax)
+            {
+                reason = $"returns {method.ReturnType} — byref returns cannot be reloaded";
+                return false;
+            }
             var returnType = method.ReturnType.ToString();
             var name = returnType.Split('<')[0];
             name = name.Substring(name.LastIndexOf('.') + 1);
@@ -510,13 +515,13 @@ namespace Unity.Pipeline.MethodReload
         }
 
         /// <summary>
-        /// Extract method body content (excluding braces).
-        /// null when the method has no block body at all (expression-bodied, abstract).
+        /// Extract method body content: the block without its braces, or the expression of an
+        /// expression body. null when the method has neither (abstract, partial declaration).
         /// </summary>
         private static string ExtractMethodBody(MethodDeclarationSyntax method)
         {
             if (method.Body == null)
-                return null;
+                return method.ExpressionBody?.Expression.ToString();
 
             var bodyText = method.Body.ToString().Trim();
             if (bodyText.StartsWith("{") && bodyText.EndsWith("}"))

@@ -41,8 +41,6 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
             if (changes.Count == 0)
                 return ProjectSettingsCommand.NoChanges(cmd, Domain, Read);
 
-            var planText = "Set quality settings: " + string.Join("; ", changes);
-
             void Apply()
             {
                 if (settings.Level.HasValue) QualitySettings.SetQualityLevel(settings.Level.Value, true);
@@ -50,7 +48,7 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
                 if (settings.AntiAliasing.HasValue) QualitySettings.antiAliasing = settings.AntiAliasing.Value;
             }
 
-            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, () => planText, Apply, Read);
+            return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, "Set quality settings", changes, Apply, Read);
         }
 
         static Dictionary<string, object> Read()

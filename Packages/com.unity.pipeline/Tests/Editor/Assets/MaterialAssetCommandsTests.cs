@@ -81,9 +81,9 @@ namespace Unity.Pipeline.Tests.Editor.Assets
         {
             var path = Root + "/Mats/Broken.mat";
 
-            var ex = Assert.Throws<System.ArgumentException>(
+            var ex = Assert.Throws<global::Unity.Pipeline.Commands.InvalidUsageException>(
                 () => CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AssetCommands.Create(cmd, path, "Material", shader: "No/Such/Shader__CLI221")),
-                "An unknown shader name should fail with a clear ArgumentException");
+                "An unknown shader name should fail with a clear InvalidUsageException");
             StringAssert.Contains("not found", ex.Message);
 
             Assert.IsNull(AssetDatabase.LoadMainAssetAtPath(path), "No asset should be written on a shader failure");
@@ -96,7 +96,7 @@ namespace Unity.Pipeline.Tests.Editor.Assets
             // dry_run (rather than reporting a would-be success) and still write nothing.
             var path = Root + "/Mats/DryRunBroken.mat";
 
-            var ex = Assert.Throws<System.ArgumentException>(
+            var ex = Assert.Throws<global::Unity.Pipeline.Commands.InvalidUsageException>(
                 () => CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AssetCommands.Create(cmd, path, "Material", shader: "No/Such/Shader__CLI221", dryRun: true)),
                 "dry_run should resolve/validate the shader and fail on an unknown one");
             StringAssert.Contains("not found", ex.Message);

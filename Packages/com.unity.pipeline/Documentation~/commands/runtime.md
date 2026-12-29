@@ -71,10 +71,19 @@ Simulate a mouse/pointer event at screen coordinates (Input System).
 | `action` | No | `click` | One of `move`, `down`, `up`, or `click` (down+up). |
 | `button` | no | `left` | left \| right \| middle. |
 
-**Returns:** `{ Command, Detail }`, the detail naming the position, action and button injected.
+**Returns:** `{ Command, Detail, Hits }`: the detail names the position, action and button injected; `Hits` lists everything under the position, front-most first, and only the first entry receives the event, except as noted below; each `{ Kind, Name, Type?, Source? }`. `Kind` is `uitoolkit` (with the element's `Type` and its panel as `Source`, omitted for a panel no `UIDocument` hosts), `ugui` or `physics` (with the raycaster as `Source`). `Hits` is empty when nothing is there.
 **Errors:** on stderr, with a non-zero exit code: `InvalidUsage` for an unknown action or button; `Failed` when no mouse is present in a Player, or when the Input System is unavailable (the error says how to enable it).
+**Warnings:** a `click` or `down` that reaches nothing still reaches the Input System's mouse and succeeds, with a warning naming the position and the screen size. When objects are there but no `EventSystem` has an enabled input module to dispatch to them, the warning names the front-most one instead.
 **Notes:** `MainThreadRequired = true`, tagged `runtime`. Requires the Input System package (`ENABLE_INPUT_SYSTEM`).
-As with `runtime simulate_key`, the event lands on the app's next frame, `click` holds the button the same way, input reaches the app in Play Mode without focus, and a batch-mode Editor gets a mouse added.
+As with `runtime simulate_key`, the event lands on the app's next frame, `click` holds the button the same way, input reaches the app in Play Mode without focus, and a batch-mode Editor gets a mouse added. Before Unity 7.0, UI Toolkit holds pointer events while the app is unfocused; in Play Mode in the Editor the command lifts that for UI Toolkit too, until Play Mode ends. A development player keeps the hold.
+
+Positions are screen pixels with the origin at the bottom-left. In the Editor the screen is the Game view's render target, whatever window has focus: `capture game_view` reports its size as `gameViewWidth` × `gameViewHeight`. A panel's scale is applied, so a position over an element is the same whatever the panel's scale mode.
+
+`Hits` follows how Unity dispatches the event, found when the command runs:
+- With an `EventSystem` that has an enabled input module (uGUI package installed; modules derived from `PointerInputModule`, such as the legacy `StandaloneInputModule`, don't count, since they read `UnityEngine.Input`): its raycast hits, which order UI Toolkit panels, canvases and physics objects together. World-space panels are reported when their raycaster reports them. With a `PanelInputConfiguration` whose panel input redirection is `Never`, UI Toolkit still dispatches its own panels: their hits come first, and the `EventSystem` also dispatches to the first hit after them.
+- With an `EventSystem` and no enabled input module, the `EventSystem` dispatches nothing: `Hits` holds only the panels UI Toolkit still dispatches itself (none unless redirection is `Never`), and a `click` or `down` that reaches nothing warns naming what is there.
+- Without one, only UI Toolkit dispatches: the topmost element of each screen-space panel, by the panel settings' sorting order; the order of panels with the same sorting order isn't defined. Panels on another display or in world space are skipped: a screen point on the main display doesn't reach them. A panel with a target texture is included: UI Toolkit hands it screen positions as its own.
+- After a `down` on a UI Toolkit element that captures the pointer, such as a `Button`, the following events go to that element until the pointer is released, so it comes first in `Hits` wherever the position is.
 
 ### `console write`
 Write a message to Unity console.
@@ -106,6 +115,9 @@ zero when the Editor restarts (the buffer is persisted under `Temp/`, which Unit
 launch), so a cursor from an earlier session names different entries. Always echo `session` back as
 `since-session`; when the pair cannot be honored the response sets `reset=true`, returns the tail
 instead of nothing, and gives you a fresh `cursor`/`session` to adopt.
+
+In the Editor, compile errors and warnings leave the entries once a compile removes them from the
+Editor console, so after a clean compile `console get` no longer lists the errors it fixed.
 
 Beyond the entries, the response carries:
 

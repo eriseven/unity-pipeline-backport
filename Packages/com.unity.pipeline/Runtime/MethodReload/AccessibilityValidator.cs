@@ -67,7 +67,8 @@ namespace Unity.Pipeline.MethodReload
                 {
                     var methodName = method.Identifier.ValueText;
                     var seen = new HashSet<string>();
-                    foreach (var node in method.Body.DescendantNodes())
+                    var body = (SyntaxNode)method.Body ?? method.ExpressionBody;
+                    foreach (var node in body.DescendantNodes())
                     {
                         if (!(node is SimpleNameSyntax name) || IsMemberName(name))
                             continue;

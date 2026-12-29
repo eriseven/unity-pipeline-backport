@@ -6,7 +6,7 @@ Control the Unity 2022.3 Editor from a terminal, CI job or AI assistant. This un
 
 | Package | Upstream baseline | Primary test environment |
 | --- | --- | --- |
-| `com.unity.pipeline` | 1.1.0 | Unity 2022.3.62f3 · Unity CLI 1.4.0 · Windows / macOS arm64 |
+| `com.unity.pipeline` | 1.2.0 | Unity 2022.3.62f3 · Unity CLI 1.4.0 · Windows |
 
 [Package manual](Packages/com.unity.pipeline/Documentation~/index.md) · [Commands](Packages/com.unity.pipeline/Documentation~/command-reference.md) · [Compatibility](Packages/com.unity.pipeline/Documentation~/unity-2022-compatibility.md) · [Changelog](Packages/com.unity.pipeline/CHANGELOG.md)
 
@@ -44,10 +44,12 @@ If multiple Editors are running, use `unity command --project-path "/path/to/pro
 
 ## Compatibility
 
-See the [macOS release candidate checks](docs/validation/macos-1.1.0.md) and [earlier Windows checks](docs/validation/upm-1.1.0.md) for the exact revisions and test coverage.
+Read the [1.2.0 validation report](docs/validation/upm-1.2.0.md). When upgrading, treat `instanceId` in results as a decimal string. Install Test Framework 1.1.33+ for test commands. Projects on Pipeline 0.x should first open with 1.0.x or 1.1.x to migrate their settings.
+
+For **1.1.0**, see the [macOS release candidate checks](docs/validation/macos-1.1.0.md) and [earlier Windows checks](docs/validation/upm-1.1.0.md) for the exact revisions and test coverage.
 
 - **Unity 2022.3** is the target. Scene Preview needs Unity 6. Native Profiler recording has previously stalled on 2022.3.62f3. Save your work before trying it.
-- **Unity 6.6 and 6.7** passed [basic Editor checks](docs/validation/upm-1.1.0.md) on two specific builds. Prefer the official package for Unity 6 projects. This port retains different Roslyn dependencies.
+- **Unity 6.6 and 6.7** with backport 1.1.0 passed [basic Editor checks](docs/validation/upm-1.1.0.md) on two specific builds. Prefer the official package for Unity 6 projects. This port retains different Roslyn dependencies.
 - **Development Players** require [separate configuration](Packages/com.unity.pipeline/Documentation~/run-in-development-build.md). The Editor checks do not cover Player builds or IL2CPP.
 
 ## AI assistants
@@ -89,4 +91,4 @@ Find the tarball and SHA-256 file in `dist/`. Only tracked files under `Packages
 
 ## Origin and license
 
-This repository started from [rocwood/unity-cli-2022-mod](https://github.com/rocwood/unity-cli-2022-mod). The package tracks [Unity's upstream releases](docs/upstream/1.1.0/README.md). Unity Technologies owns the upstream package. See the [package license](Packages/com.unity.pipeline/LICENSE.md) and [third-party notices](Packages/com.unity.pipeline/Third%20Party%20Notices.md).
+This repository started from [rocwood/unity-cli-2022-mod](https://github.com/rocwood/unity-cli-2022-mod). The package tracks [Unity's upstream releases](docs/upstream/1.2.0/README.md). Unity Technologies owns the upstream package. See the [package license](Packages/com.unity.pipeline/LICENSE.md) and [third-party notices](Packages/com.unity.pipeline/Third%20Party%20Notices.md).

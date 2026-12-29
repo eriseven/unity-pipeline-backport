@@ -174,7 +174,7 @@ namespace Unity.Pipeline.Tests.Editor.Animation
             var path = Root + "/Clips/BadType.anim";
             CommandTest.Run<global::Unity.Pipeline.Models.AuthoringResult>(cmd => AnimationClipCommands.Create(cmd, path));
 
-            Assert.Throws<System.ArgumentException>(
+            Assert.Throws<global::Unity.Pipeline.Commands.InvalidUsageException>(
                 () => CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Animation.SetAnimationCurveResult>(cmd => AnimationClipCommands.SetCurve(cmd, PathRef(path), "", "NotARealComponent__CLI214", "m_X", TwoKeys())));
         }
 

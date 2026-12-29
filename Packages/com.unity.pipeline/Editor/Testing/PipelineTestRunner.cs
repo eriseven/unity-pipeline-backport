@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Unity.Pipeline.Commands;
 using Unity.Pipeline.Editor.Commands;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+#if PIPELINE_HAS_TEST_FRAMEWORK
 using UnityEditor.TestTools.TestRunner.Api;
+#endif
 using UnityEngine;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -33,6 +36,7 @@ namespace Unity.Pipeline.Editor.Testing
         /// <summary>The EditMode half's results of an 'all' run, kept on disk while its PlayMode half runs.</summary>
         internal const string TestPartialFile = "Temp/pipeline_test_partial.json";
 
+#if PIPELINE_HAS_TEST_FRAMEWORK
         internal static TestResultCollector m_ActiveCollector;
 
         /// <summary>The Test Framework's id for the run in flight, so it can be cancelled.</summary>
@@ -100,11 +104,35 @@ namespace Unity.Pipeline.Editor.Testing
                         $"playmode --async-tests) and poll the {CommandNames.TestStatus} command for results.");
                 }
 
+                var normalizedFilterType = filterType.ToString().ToLowerInvariant();
+
+                // Before anything is saved or a run in flight is cancelled, so a refused run changes nothing.
+                var modes = parsedMode.IsAll ? new[] { TestMode.EditMode, TestMode.PlayMode } : new[] { parsedMode.TestMode };
+                var matched = 0;
+                var countStart = System.Diagnostics.Stopwatch.GetTimestamp();
+                using (var cts = new CancellationTokenSource(PipelineTimeout.StopBefore(timeout)))
+                {
+                    try
+                    {
+                        foreach (var testMode in modes)
+                            matched += await AwaitUnlessCanceled(CountTestsAsync(testMode, filter, normalizedFilterType, includeExplicit), cts.Token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw new PipelineTimeoutException(CommandNames.TestRun, timeout, started: false);
+                    }
+                }
+                timeout = PipelineTimeout.Remaining(timeout, countStart);
+                if (matched == 0)
+                {
+                    return CreateUsageErrorResponse(TestRunVerdict.DescribeNoTests(
+                        parsedMode.IsAll ? "EditMode or PlayMode" : parsedMode.TestMode.ToString(),
+                        string.IsNullOrEmpty(filter) ? null : $"{normalizedFilterType}: {filter}"));
+                }
+
                 var unsavedError = PrepareScenes(save);
                 if (unsavedError != null)
                     return CreateUsageErrorResponse(unsavedError);
-
-                var normalizedFilterType = filterType.ToString().ToLowerInvariant();
 
                 InvalidatePreviousRun();
 
@@ -322,7 +350,7 @@ namespace Unity.Pipeline.Editor.Testing
                     collector.OnRunFailed = message => tcs.TrySetException(new Exception(message));
 
                     api.RegisterCallbacks(collector);
-                    RecordRunId(api.Execute(new ExecutionSettings(testFilter)));
+                    RecordRunId(api.Execute(new ExecutionSettings(testFilter)), testNames.Count);
                 }
                 catch (Exception ex)
                 {
@@ -341,6 +369,33 @@ namespace Unity.Pipeline.Editor.Testing
         {
             var completed = await Task.WhenAny(callbackTask, collector.WaitForCompletionAsync());
             return await completed;
+        }
+
+        /// <summary>How many tests a run of <paramref name="testMode"/> with this filter would select.</summary>
+        private static async Task<int> CountTestsAsync(TestMode testMode, string filter, string filterType, bool includeExplicit)
+        {
+            var api = ScriptableObject.CreateInstance<TestRunnerApi>();
+            // Asynchronous continuations, so the instance is destroyed after the Test Framework's callback returns.
+            var tcs = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+            try
+            {
+                api.RetrieveTestList(testMode, rootTest =>
+                {
+                    try
+                    {
+                        tcs.SetResult(CollectTestNames(rootTest, filter, filterType, includeExplicit).Count);
+                    }
+                    catch (Exception ex)
+                    {
+                        tcs.SetException(ex);
+                    }
+                });
+                return await tcs.Task;
+            }
+            finally
+            {
+                ScriptableObject.DestroyImmediate(api);
+            }
         }
 
         /// <summary>
@@ -383,22 +438,19 @@ namespace Unity.Pipeline.Editor.Testing
                         if (testNames.Count == 0)
                         {
                             UnregisterCollector(collector);
-                            FinishAsyncRun(JObject.FromObject(new
-                            {
-                                status = "completed",
-                                duration = 0.0,
-                                summary = new { total = 0, passed = 0, failed = 0, skipped = 0, inconclusive = 0 },
-                                results = new object[0]
-                            }));
+                            FinishAsyncRun(NoTestsStatus());
                             return;
                         }
+
+                        if (testMode == TestMode.PlayMode)
+                            ResetPlayModeAssemblyCache();
 
                         api.RegisterCallbacks(collector);
                         RecordRunId(api.Execute(new ExecutionSettings(new Filter
                         {
                             testMode = testMode,
                             testNames = testNames.ToArray()
-                        })));
+                        })), testNames.Count);
                     }
                     catch (Exception ex)
                     {
@@ -414,6 +466,16 @@ namespace Unity.Pipeline.Editor.Testing
                 CleanupRequestFile();
                 UnregisterCollector(collector);
             }
+        }
+
+        /// <summary>Makes the next PlayMode run load its test assemblies again.</summary>
+        internal static void ResetPlayModeAssemblyCache()
+        {
+            // Some Test Framework versions empty this cache on entering Play Mode but reload it only when
+            // null, so without a domain reload every run after the first would load no tests.
+            Type.GetType("UnityEngine.TestTools.Utils.PlayerTestAssemblyProvider, UnityEngine.TestRunner")
+                ?.GetField("m_LoadedAssemblies", BindingFlags.NonPublic | BindingFlags.Static)
+                ?.SetValue(null, null);
         }
 
         /// <summary>
@@ -628,14 +690,15 @@ namespace Unity.Pipeline.Editor.Testing
                 PipelineLog.Info("[PipelineTestRunner] Cancelled the previous test run in the Test Framework");
         }
 
-        /// <summary>Remembers the Test Framework's id for the run just started, in memory and in the request file.</summary>
-        private static void RecordRunId(string runId)
+        /// <summary>Remembers the run just started: its Test Framework id, in memory and in the request file, and how many tests it selected.</summary>
+        private static void RecordRunId(string runId, int selected)
         {
             s_ActiveRunId = runId;
             var request = ReadRequest();
             if (request == null)
                 return;
             request.runId = runId;
+            request.selected = selected;
             File.WriteAllText(TestRequestFile, JsonConvert.SerializeObject(request));
         }
 
@@ -800,6 +863,18 @@ namespace Unity.Pipeline.Editor.Testing
             }
         }
 
+        /// <summary>The status payload of an async run that selected no tests.</summary>
+        internal static JObject NoTestsStatus()
+        {
+            return JObject.FromObject(new
+            {
+                status = "completed",
+                duration = 0.0,
+                summary = new { total = 0, passed = 0, failed = 0, skipped = 0, inconclusive = 0, selected = 0 },
+                results = new object[0]
+            });
+        }
+
         /// <summary>A finished async run's status payload: its summary and results, or an error.</summary>
         private static JObject CompletedStatus(TestResultCollector collector)
         {
@@ -809,6 +884,7 @@ namespace Unity.Pipeline.Editor.Testing
                     return JObject.FromObject(new { status = "error", message = "Tests did not complete" });
 
                 var root = collector.RootResult;
+                var selected = ReadRequest()?.selected ?? 0;
                 return JObject.FromObject(new
                 {
                     status = "completed",
@@ -819,7 +895,8 @@ namespace Unity.Pipeline.Editor.Testing
                         passed = root.PassCount,
                         failed = root.FailCount,
                         skipped = root.SkipCount,
-                        inconclusive = root.InconclusiveCount
+                        inconclusive = root.InconclusiveCount,
+                        selected
                     },
                     results = collector.Results.ToArray()
                 });
@@ -871,7 +948,7 @@ namespace Unity.Pipeline.Editor.Testing
                 return;
             }
 
-            WriteStatusFile(MergeWithPartial(status));
+            WriteStatusFile(TestRunVerdict.FailIfNoneRan(MergeWithPartial(status), status));
             DeletePartialFile();
             CleanupRequestFile();
         }
@@ -899,7 +976,7 @@ namespace Unity.Pipeline.Editor.Testing
                 return status;
 
             var summary = new JObject();
-            foreach (var key in new[] { "total", "passed", "failed", "skipped", "inconclusive" })
+            foreach (var key in new[] { "total", "passed", "failed", "skipped", "inconclusive", "selected" })
                 summary[key] = ((int?)partial["summary"]?[key] ?? 0) + ((int?)status["summary"]?[key] ?? 0);
 
             var results = new JArray();
@@ -1030,7 +1107,12 @@ namespace Unity.Pipeline.Editor.Testing
             public bool allModes;
             /// <summary>The Test Framework's id for the run (TestRunnerApi.Execute), for cancelling it.</summary>
             public string runId;
+            /// <summary>How many tests discovery selected for the run.</summary>
+            public int selected;
         }
+#else
+        internal static string GetTestStatus() => null;
+#endif
     }
 }
 

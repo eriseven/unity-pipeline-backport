@@ -40,7 +40,7 @@ namespace Unity.Pipeline.Editor.Commands.Assets
             var parent = Path.GetDirectoryName(assetsPath)?.Replace('\\', '/');
             var name = Path.GetFileName(assetsPath);
             if (string.IsNullOrEmpty(parent) || string.IsNullOrEmpty(name))
-                throw new ArgumentException($"Invalid folder path '{assetsPath}'.");
+                throw new InvalidUsageException($"Invalid folder path '{assetsPath}'.");
 
             if (!AssetDatabase.IsValidFolder(parent))
                 CreateFolderRecursive(parent);

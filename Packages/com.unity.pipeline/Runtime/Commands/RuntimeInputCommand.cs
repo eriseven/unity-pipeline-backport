@@ -1,8 +1,8 @@
 using System;
+using System.Collections.Generic;
 using Unity.Pipeline.Commands;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM && PIPELINE_HAS_INPUT_SYSTEM_PACKAGE
-using System.Collections.Generic;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.LowLevel;
@@ -92,6 +92,7 @@ namespace Unity.Pipeline.Runtime.Commands
                 cmd.Log.Error("No mouse/pointer device is present.");
                 return ExitCode.Failed;
             }
+            LiftUiToolkitFocusGate();
 
             var btn = buttonName == "right" ? mouse.rightButton
                 : buttonName == "middle" ? mouse.middleButton
@@ -107,7 +108,11 @@ namespace Unity.Pipeline.Runtime.Commands
                 CancelPendingRelease(btn);
 
             WarnIfPaused(cmd);
-            cmd.Result.Write(new InputSimulationResponse { Command = CommandNames.RuntimeSimulatePointer, Detail = $"pos=({x},{y}) action={act} button={buttonName}" });
+            var unreachable = new List<PointerHit>();
+            var hits = RuntimeHitTest.Pick(position, unreachable);
+            if (hits.Count == 0 && (act == "click" || act == "down"))
+                WarnNothingReached(cmd, x, y, act, unreachable);
+            cmd.Result.Write(new InputSimulationResponse { Command = CommandNames.RuntimeSimulatePointer, Detail = $"pos=({x},{y}) action={act} button={buttonName}", Hits = hits });
             return ExitCode.Success;
 #else
             return Unavailable(cmd);
@@ -187,12 +192,54 @@ namespace Unity.Pipeline.Runtime.Commands
         }
 #endif
 
+        // Before 7.0, UI Toolkit drops pointer events in an unfocused app unless Unity Remote is connected.
+        // An agent drives an unfocused Editor, so in Play Mode we claim it is; 7.0 no longer reads the field.
+#if UNITY_EDITOR
+        private static bool s_UiToolkitFocusGateLifted;
+#endif
+
+        private static void LiftUiToolkitFocusGate()
+        {
+#if UNITY_EDITOR
+            if (s_UiToolkitFocusGateLifted || !Application.isPlaying)
+                return;
+            var field = typeof(UnityEngine.UIElements.VisualElement).Assembly
+                .GetType("UnityEngine.UIElements.DefaultEventSystem")
+                ?.GetField("IsEditorRemoteConnected", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            if (!(field?.GetValue(null) is Func<bool> original))
+                return;
+            field.SetValue(null, (Func<bool>)(() => true));
+            s_UiToolkitFocusGateLifted = true;
+            void Restore(UnityEditor.PlayModeStateChange change)
+            {
+                if (change != UnityEditor.PlayModeStateChange.EnteredEditMode)
+                    return;
+                UnityEditor.EditorApplication.playModeStateChanged -= Restore;
+                field.SetValue(null, original);
+                s_UiToolkitFocusGateLifted = false;
+            }
+            UnityEditor.EditorApplication.playModeStateChanged += Restore;
+#endif
+        }
+
         private static void WarnIfPaused(CommandContext cmd)
         {
 #if UNITY_EDITOR
             if (UnityEditor.EditorApplication.isPaused)
                 cmd.Log.Warning("Play Mode is paused: the input is applied when play resumes or steps a frame.");
 #endif
+        }
+
+        private static void WarnNothingReached(CommandContext cmd, float x, float y, string act, List<PointerHit> unreachable)
+        {
+            if (unreachable.Count > 0)
+            {
+                var hit = unreachable[0];
+                cmd.Log.Warning($"{hit.Kind} object '{hit.Name}' is at ({x},{y}) but gets no pointer events: no EventSystem in the scene has an enabled input module that reads the Input System. Add an InputSystemUIInputModule to an EventSystem, or enable it.");
+                return;
+            }
+            var size = ScreenSpace.Size;
+            cmd.Log.Warning($"Nothing at ({x},{y}) receives the {act}; only the Input System's mouse got it. Positions are screen pixels from the bottom-left of a {size.x}x{size.y} screen.");
         }
 
         // UI Toolkit builds its key events from the IMGUI event queue, which an Input System event never enters.
@@ -348,14 +395,17 @@ namespace Unity.Pipeline.Runtime.Commands
     }
 
     /// <summary>
-    /// What an input-simulation command writes once it injected the event: the command and a short
-    /// detail of what it injected. A command that couldn't inject it fails instead.
+    /// What an input-simulation command writes once it injected the event: the command, a short detail of
+    /// what it injected and, for a pointer, what the event reaches. A command that couldn't inject it fails instead.
     /// </summary>
     [Serializable]
     class InputSimulationResponse
     {
         public string Command { get; set; }
         public string Detail { get; set; }
+        /// <summary>For a pointer, what the event reaches, front-most first; empty when nothing is there.</summary>
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public List<PointerHit> Hits { get; set; }
 
         // Two causes, two different remedies, so they get two different messages.
         // PIPELINE_HAS_INPUT_SYSTEM_PACKAGE comes from the versionDefines entry on

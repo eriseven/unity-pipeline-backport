@@ -17,6 +17,8 @@ The package provides three pieces:
 
 `Unity.Pipeline.ScenePreview` compiles into a player only when the `ENABLE_PIPELINE_SCENE_PREVIEW` scripting define is set, so your game's own builds leave it out. The preview build profile sets it, independently of the **Project Settings → Pipeline → Runtime** toggles.
 
+`Unity.Pipeline.ScenePreview` isn't auto-referenced. To call `ContentArchiveLoader`, put your script in an assembly definition that references `Unity.Pipeline.ScenePreview` and has the define constraint `UNITY_EDITOR || ENABLE_PIPELINE_SCENE_PREVIEW`.
+
 Project Service supports Unity 6000.7 and later, so previews served through it need one of those versions. The importer and the loader work on every version `com.unity.pipeline` supports, so you can still produce an archive locally (refer to [Producing an archive](#producing-an-archive)) and load it on older versions.
 
 ## Setting up

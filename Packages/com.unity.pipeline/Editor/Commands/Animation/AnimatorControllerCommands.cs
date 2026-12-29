@@ -583,21 +583,21 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             foreach (var token in conditions)
             {
                 if (!(token is JObject obj))
-                    throw new ArgumentException("Each condition must be an object: { parameter, mode, threshold? }.");
+                    throw new InvalidUsageException("Each condition must be an object: { parameter, mode, threshold? }.");
 
                 var parameterName = obj["parameter"]?.ToObject<string>();
                 var modeName = obj["mode"]?.ToObject<string>();
                 if (string.IsNullOrWhiteSpace(parameterName))
-                    throw new ArgumentException("Each condition requires a 'parameter'.");
+                    throw new InvalidUsageException("Each condition requires a 'parameter'.");
                 if (string.IsNullOrWhiteSpace(modeName))
-                    throw new ArgumentException($"Condition for parameter '{parameterName}' requires a 'mode'.");
+                    throw new InvalidUsageException($"Condition for parameter '{parameterName}' requires a 'mode'.");
 
                 var param = Array.Find(ctrl.parameters, p => p.name == parameterName);
                 if (param == null)
-                    throw new ArgumentException($"Condition references parameter '{parameterName}', which does not exist on the controller.");
+                    throw new InvalidUsageException($"Condition references parameter '{parameterName}', which does not exist on the controller.");
 
                 if (!Enum.TryParse<AnimatorConditionMode>(modeName, ignoreCase: true, out var mode))
-                    throw new ArgumentException($"Unknown condition mode '{modeName}' for parameter '{parameterName}'. Use If | IfNot | Greater | Less | Equals | NotEqual.");
+                    throw new InvalidUsageException($"Unknown condition mode '{modeName}' for parameter '{parameterName}'. Use If | IfNot | Greater | Less | Equals | NotEqual.");
 
                 ValidateModeForType(parameterName, param.type, mode);
 
@@ -622,20 +622,20 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             var boolMode = mode == AnimatorConditionMode.If || mode == AnimatorConditionMode.IfNot;
 
             if (isBoolLike && !boolMode)
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"Condition mode '{mode}' is not valid for {type} parameter '{parameterName}'. Bool/Trigger parameters use If or IfNot.");
 
             if (isNumeric && boolMode)
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"Condition mode '{mode}' is not valid for {type} parameter '{parameterName}'. Float/Int parameters use Greater, Less, Equals or NotEqual.");
         }
 
         private static AnimatorControllerParameterType ParseParameterType(string type)
         {
             if (string.IsNullOrWhiteSpace(type))
-                throw new ArgumentException("type is required.");
+                throw new InvalidUsageException("type is required.");
             if (!Enum.TryParse<AnimatorControllerParameterType>(type, ignoreCase: true, out var parsed))
-                throw new ArgumentException($"Unknown parameter type '{type}'. Use Float | Int | Bool | Trigger.");
+                throw new InvalidUsageException($"Unknown parameter type '{type}'. Use Float | Int | Bool | Trigger.");
             return parsed;
         }
 
@@ -727,11 +727,11 @@ namespace Unity.Pipeline.Editor.Commands.Animation
         {
             var assetPath = AssetDatabase.GetAssetPath(asset);
             if (string.IsNullOrEmpty(assetPath))
-                throw new ArgumentException($"{label} reference '{reference}' does not point at an on-disk asset.");
+                throw new InvalidUsageException($"{label} reference '{reference}' does not point at an on-disk asset.");
 
             var confined = ProjectPaths.Resolve(assetPath, out var confineError);
             if (confined == null)
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"{label} '{assetPath}' is outside the authoring root '{ProjectPaths.AuthoringRoot}': {confineError}");
         }
 
@@ -816,7 +816,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             var parent = Path.GetDirectoryName(assetsPath)?.Replace('\\', '/');
             var name = Path.GetFileName(assetsPath);
             if (string.IsNullOrEmpty(parent) || string.IsNullOrEmpty(name))
-                throw new ArgumentException($"Invalid folder path '{assetsPath}'.");
+                throw new InvalidUsageException($"Invalid folder path '{assetsPath}'.");
 
             if (!AssetDatabase.IsValidFolder(parent))
                 CreateFolderRecursive(parent);

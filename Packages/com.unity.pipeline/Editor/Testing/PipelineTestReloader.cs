@@ -1,3 +1,4 @@
+#if PIPELINE_HAS_TEST_FRAMEWORK
 using System;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -60,3 +61,4 @@ namespace Unity.Pipeline.Editor.Testing
         }
     }
 }
+#endif

@@ -15,7 +15,7 @@ PACKAGE = ROOT / "Packages" / NAME
 DIST = ROOT / "dist"
 # Sync this file and hash together from the verified upstream tarball.
 BUNDLED_SKILL = ".claude/skills/unity-pipeline/SKILL.md"
-BUNDLED_SKILL_SHA256 = "e2a3609f08a1604c14a644f7385f75234d5d53b5c7bf033620aee5f6b4cdc902"
+BUNDLED_SKILL_SHA256 = "80e9c7988c1c19445d19a38fc2cb56585001e63305e1f64d07b3eff043d11886"
 VERSION = r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
 
 

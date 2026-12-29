@@ -386,7 +386,7 @@ namespace Unity.Pipeline.Editor.Commands.Prefabs
         {
             var resolved = ProjectPaths.Resolve(path, out var error);
             if (resolved == null)
-                throw new ArgumentException(error);
+                throw new InvalidUsageException(error);
 
             if (!resolved.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
                 resolved += ".prefab";
@@ -426,7 +426,7 @@ namespace Unity.Pipeline.Editor.Commands.Prefabs
             var parent = Path.GetDirectoryName(folderPath)?.Replace('\\', '/');
             var name = Path.GetFileName(folderPath);
             if (string.IsNullOrEmpty(parent) || string.IsNullOrEmpty(name))
-                throw new ArgumentException($"Invalid folder path '{folderPath}'.");
+                throw new InvalidUsageException($"Invalid folder path '{folderPath}'.");
 
             if (!AssetDatabase.IsValidFolder(parent))
                 CreateFolderRecursive(parent);

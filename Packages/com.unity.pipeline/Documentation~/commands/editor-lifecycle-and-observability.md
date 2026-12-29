@@ -6,18 +6,20 @@ uid: editor-lifecycle-and-observability
 Explore commands to control Play mode, Editor focus, and menus, and to observe the Editor's state, console, and performance.
 
 ### `editor.playmode start`
-Enter Unity Editor play mode. Turns Run In Background on until play mode exits, so the game keeps running while the Editor is unfocused.
+Enter Unity Editor play mode, after importing changes made to project files on disk. Turns Run In Background on until play mode exits, so the game keeps running while the Editor is unfocused.
 
 | **Parameter** | **Required** | **Default** | **Description** |
 | :--- | :--- | :--- | :--- |
 | `run-in-background` | No | `true` | Turn Run In Background on for this Play session (`true`), or keep the project's own value (`false`) to reproduce how the game behaves when it loses focus. |
 
 **Returns:** nothing. It logs `Entering play mode.` (or `Already in play mode.`, still a success) at the `info` level.
-**Notes:** An Editor driven from a terminal is usually unfocused, and Unity pauses the player of an unfocused Editor whose Run In Background (`Application.runInBackground`) is off: Play mode stops at the first frame while `editor status` still reports `"playing"`. Auto-tick ([`editor set_auto_tick`](#editor-set_auto_tick)) doesn't prevent this.
+**Notes:** An unfocused Editor doesn't import files changed on disk, so the command runs an AssetDatabase refresh first, as [`asset refresh`](assets-and-files.md#asset-refresh) does. When scripts changed, the refresh starts a compile: the command still succeeds, logs `Scripts changed on disk are compiling; play mode starts once compilation finishes.`, and Unity enters Play mode after the compile and its domain reload. If that compile fails, Unity stays in Edit mode.
+
+An Editor driven from a terminal is usually unfocused, and Unity pauses the player of an unfocused Editor whose Run In Background (`Application.runInBackground`) is off: Play mode stops at the first frame while `editor status` still reports `"playing"`. Auto-tick ([`editor set_auto_tick`](#editor-set_auto_tick)) doesn't prevent this.
 
 When the project's value is off, the command turns Run In Background on with the same recorded override as [`editor.playmode set_run_in_background`](#editorplaymode-set_run_in_background), and logs so at the `info` level: `Run In Background on until play mode exits; the project's value, off, is restored then and builds keep it`. The project's value comes back when the Editor returns to Edit mode, through `editor.playmode stop` or the Stop button, or right away if Unity refuses to enter Play mode. A build and `ProjectSettings/ProjectSettings.asset` always keep the project's own value. During the session, game code reads `Application.runInBackground` as `true` and isn't sent `OnApplicationPause` when the Editor loses focus. With `run-in-background` set to `false` and the project's value off, it logs a warning that the game pauses while the Editor is unfocused. Entering Play mode from the Editor's Play button changes nothing.
 
-While scripts have compile errors the command fails without entering Play mode; fix them and run `script recompile` first.
+While scripts have compile errors and none are compiling, including after the refresh, the command fails without entering Play mode; fix them and run `script recompile` first. While a compile runs, the previous compile's errors don't block it.
 
 On Unity 6000.5 and later, while a Multiplayer Play Mode scenario asset is active (`editor.playmode get_scenario_status` reports `isDefaultScenario: false`), the command fails without entering Play mode or launching the scenario's players; run [`editor.playmode start_scenario`](multiplayer-play-mode.md#editorplaymode-start_scenario) instead.
 

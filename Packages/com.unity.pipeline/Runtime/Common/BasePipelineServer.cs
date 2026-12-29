@@ -298,7 +298,13 @@ namespace Unity.Pipeline
         /// <c>exec.commandTimeouts</c>: a request without a <c>timeout</c> gets the command's own
         /// default, and the server always answers (504 <c>TIMEOUT</c>) when a timeout runs out.
         /// </summary>
-        internal static readonly string[] Capabilities = { "exec.argv", "exec.commandLine", "exec.commandTimeouts" };
+        internal static readonly string[] Capabilities = { "exec.argv", "exec.commandLine", "exec.commandTimeouts", InstanceIdStringCapability };
+
+        /// <summary>
+        /// The capability of a server that writes an object's <c>instanceId</c> in a result as a decimal
+        /// string. An older server writes a JSON number, which readers that hold numbers as doubles round.
+        /// </summary>
+        internal const string InstanceIdStringCapability = "instanceId.string";
 
         /// <summary>
         /// The capability of a server whose <c>pipeline</c> endpoint speaks the Pipeline protocol
@@ -1652,7 +1658,9 @@ namespace Unity.Pipeline
                         parts.Add($"--{problem.Name} is already set by an explicit flag, so there is no slot for '{problem.Token}'.");
                         break;
                     case ArgProblemKind.TypeMismatch:
-                        parts.Add($"--{problem.Name} expects {problem.ExpectedType}, but got '{problem.Token}'.{DescribeValidValues(command, problem.Name)}");
+                        parts.Add(problem.Detail != null
+                            ? $"--{problem.Name}: {problem.Detail}"
+                            : $"--{problem.Name} expects {problem.ExpectedType}, but got '{problem.Token}'.{DescribeValidValues(command, problem.Name)}");
                         break;
                     default:
                         parts.Add($"{problem.Kind}: {problem.Token ?? problem.Name}");
@@ -2568,10 +2576,13 @@ namespace Unity.Pipeline
                 // for the catches below to answer. A command line goes to it as argv; a structured
                 // request's parameters as their JSON text, bound by name as they are. The
                 // executor's options lead the arguments, asking for what the command returns as
-                // the answer will carry it.
+                // the answer will carry it. They are joined to their value, so a leading true or
+                // false stays the command's.
                 CommandRequest NewRequest(TextWriter output, TextWriter error, params string[] options)
                 {
-                    var arguments = new List<string>(options);
+                    var arguments = new List<string>();
+                    foreach (var option in options)
+                        arguments.Add(option + "=true");
                     if (rawTokens != null)
                         arguments.AddRange(rawTokens.GetRange(1, rawTokens.Count - 1));
                     return new CommandRequest(cmd, arguments, null, output, error)

@@ -195,18 +195,6 @@ namespace Unity.Pipeline.Editor.Commands.GameObjects
 
         /// <summary>
         /// Resolve a component either directly (the handle points at a Component) or by GameObject
-        /// handle + type name. Throws an <see cref="ArgumentException"/> with a descriptive message
-        /// when neither resolves.
-        /// </summary>
-        internal static Component ResolveComponent(ObjectRef handle, string type)
-        {
-            if (TryResolveComponent(handle, type, out var component, out var error) != ExitCode.Success)
-                throw new ArgumentException(error);
-            return component;
-        }
-
-        /// <summary>
-        /// Resolve a component either directly (the handle points at a Component) or by GameObject
         /// handle + type name. Returns <see cref="ExitCode.NotFound"/> when the handle, the type or the
         /// component doesn't exist and <see cref="ExitCode.InvalidUsage"/> when the arguments don't
         /// fit together, with <paramref name="error"/> saying why.

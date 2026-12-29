@@ -138,6 +138,8 @@ namespace Unity.Pipeline.Tests.Editor.Capture
             // No save_path: the inline image is the only artifact, so the cap applies to the render.
             var result = CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Capture.CaptureResult>(cmd => CaptureCommands.GameView(cmd, 128, 64, CameraName, maxResolution: 32));
 
+            Assert.Greater(result.GameViewWidth.GetValueOrDefault(), 0);
+            Assert.Greater(result.GameViewHeight.GetValueOrDefault(), 0);
             Assert.AreEqual(32, result.Width, "Long edge should be clamped to max_resolution");
             Assert.AreEqual(16, result.Height, "Short edge should keep the aspect ratio");
             AssertPngSignature(Convert.FromBase64String(result.Base64));
@@ -193,7 +195,7 @@ namespace Unity.Pipeline.Tests.Editor.Capture
         [Test]
         public void CaptureGameView_UnknownSource_Throws()
         {
-            var ex = Assert.Throws<ArgumentException>(
+            var ex = Assert.Throws<global::Unity.Pipeline.Commands.InvalidUsageException>(
                 () => CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Capture.CaptureResult>(cmd => CaptureCommands.GameView(cmd, 64, 64, source: "bogus")));
             StringAssert.Contains("Unknown source", ex.Message);
         }

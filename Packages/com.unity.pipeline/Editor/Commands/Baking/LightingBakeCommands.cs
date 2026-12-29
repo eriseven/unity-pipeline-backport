@@ -464,7 +464,7 @@ namespace Unity.Pipeline.Editor.Commands.Baking
                         if (!dryRun) ls.directionalityMode = (LightmapsMode)1;
                         return true;
                     }
-                    throw new ArgumentException(
+                    throw new InvalidUsageException(
                         $"Value '{modeStr}' is not valid for directionalMode. Valid: NonDirectional, Directional.");
                 case "ao":
                     if (!dryRun) ls.ao = value.Value<bool>();
@@ -486,14 +486,14 @@ namespace Unity.Pipeline.Editor.Commands.Baking
             {
                 var iv = value.Value<int>();
                 if (!Enum.IsDefined(typeof(TEnum), iv))
-                    throw new ArgumentException($"Value '{iv}' is not valid for {typeof(TEnum).Name}.");
+                    throw new InvalidUsageException($"Value '{iv}' is not valid for {typeof(TEnum).Name}.");
                 if (!dryRun) assign((TEnum)Enum.ToObject(typeof(TEnum), iv));
                 return true;
             }
 
             var name = value.Value<string>();
             if (!Enum.TryParse<TEnum>(name, ignoreCase: true, out var parsed))
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"Value '{name}' is not valid for {typeof(TEnum).Name}. Valid: {string.Join(", ", Enum.GetNames(typeof(TEnum)))}.");
             if (!dryRun) assign(parsed);
             return true;

@@ -85,6 +85,8 @@ namespace Unity.Pipeline.Compilation
                 request.ScriptUsings = scriptUsings.ToArray();
                 compilation = RoslynCompilationService.Compile(request);
             }
+            if (!autoImport && !compilation.Success)
+                EvalAutoImport.Suggest(compilation.Diagnostics, includeNonPublic: internals);
 
             details?.RecordCompilation(compilation);
 

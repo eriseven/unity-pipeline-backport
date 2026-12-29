@@ -54,7 +54,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
         // Queued request, captured under s_Lock by build() and consumed by the update pump.
         static BuildTarget s_PendingTarget;
         static string s_PendingOutput;
-        static BuildOptions s_PendingOptions;
+        static BuildOptions? s_PendingOptions;
 
         /// <summary>
         /// BuildOptions of the scripted build currently inside BuildPipeline.BuildPlayer, or null
@@ -88,8 +88,9 @@ namespace Unity.Pipeline.Editor.Commands.Build
 
         [CliGroupCommand(Group,
             "Trigger an async Player build and report the full BuildReport. Returns immediately (queued) with an operation " +
-            "handle to wait on; poll " + CommandNames.BuildStatus + " until status is 'completed'. DetailedBuildReport is included by default unless " +
-            "'options' is supplied. Use dry-run to validate without building.",
+            "handle to wait on; poll " + CommandNames.BuildStatus + " until status is 'completed'. Without 'options', it builds with DetailedBuildReport " +
+            "plus the Development Build, Script Debugging and Autoconnect Profiler settings of the Build Settings or active Build Profile. " +
+            "Use dry-run to validate without building.",
             MainThreadRequired = false,
             Tags = new[] { "build" },
             Effect = CommandEffect.Destructive)]
@@ -97,7 +98,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
             [CliArg("target", "BuildTarget name (e.g. StandaloneWindows64). Defaults to the active target. Must be installed.")] string target = "",
             [CliArg("output-path", "Output path (absolute, or relative to the project root). Defaults to the last/auto path.")] string outputPath = "",
             [CliArg("profile-name", "Build Profile to activate and build with (Unity 6 only). Must be on the active build target; without scenes, its scene list is built.")] string profileName = "",
-            [CliArg("options", "BuildOptions names. Omit to get just DetailedBuildReport; supplying any disables that default.")] string[] options = null,
+            [CliArg("options", "BuildOptions names, used as given. Omit to use DetailedBuildReport plus the development settings of the Build Settings or the build's Build Profile.")] string[] options = null,
             [CliArg("scenes", "Scene asset paths to build (e.g. Assets/Scenes/Main.unity). Defaults to the profile's scene list, or EditorBuildSettings.")] string[] scenes = null,
             [CliArg("confirm", "Acknowledge and run the build; without it the call is refused. Use dry-run to validate only.")] bool confirm = false,
             [CliArg("dry-run", "Validate target/output-path/profile-name/scenes without building; reports the target and scenes the build would use.")] bool dryRun = false,
@@ -148,9 +149,11 @@ namespace Unity.Pipeline.Editor.Commands.Build
             }
 
             // ---- options ----
-            var options = BuildOptions.None;
+            // Null when none were supplied: the defaults are read when the build runs, once its profile is active.
+            BuildOptions? options = null;
             if (optionArgs != null && optionArgs.Length > 0)
             {
+                options = BuildOptions.None;
                 foreach (var name in optionArgs)
                 {
                     if (string.IsNullOrWhiteSpace(name))
@@ -160,12 +163,6 @@ namespace Unity.Pipeline.Editor.Commands.Build
                     else
                         errors.Add(Invalid("options", $"Unsupported BuildOptions value '{name}'."));
                 }
-            }
-            else
-            {
-                // Adds the detailed build steps to the report. Older editors may also leave
-                // BuildReport.packedAssets empty without it; 6000.6 fills it either way.
-                options = BuildOptions.DetailedBuildReport;
             }
 
             // ---- profile ----
@@ -194,8 +191,9 @@ namespace Unity.Pipeline.Editor.Commands.Build
             // With no scene list, Unity builds the open scenes, and it cannot build an untitled one.
             if (scenes.Length == 0 && Array.Exists(s_OpenScenePathsProbe(), string.IsNullOrEmpty))
                 errors.Add(Invalid("scenes", "No scene to build: none was passed and the build's scene list is empty, so " +
-                                             "Unity would build the open scenes, and one is untitled. Pass scenes, or add " +
-                                             "scenes to the Build Settings or the Build Profile."));
+                                             "Unity would build the open scenes, and one is untitled. Save it to a path first " +
+                                             $"({EditorQuit.SaveUntitledHint}), pass scenes, or add scenes to the Build " +
+                                             "Settings or the Build Profile."));
 
             var unsavedError = UnsavedChangesError();
             if (unsavedError != null)
@@ -411,7 +409,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
         {
             BuildTarget target;
             string output;
-            BuildOptions options;
+            BuildOptions? options;
             string[] scenes;
             string profile;
             string buildId;
@@ -444,7 +442,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
             }
         }
 
-        static void RunBuild(string buildId, BuildTarget target, string outputPath, BuildOptions options,
+        static void RunBuild(string buildId, BuildTarget target, string outputPath, BuildOptions? requestedOptions,
             string[] scenes, string profileName)
         {
             var startedAt = DateTime.UtcNow;
@@ -467,6 +465,7 @@ namespace Unity.Pipeline.Editor.Commands.Build
             if (adaptivePerformanceError != null)
                 throw new InvalidOperationException(adaptivePerformanceError);
 
+            var options = requestedOptions ?? DefaultOptions();
             var buildOptions = new BuildPlayerOptions
             {
                 scenes = scenes,
@@ -829,6 +828,26 @@ namespace Unity.Pipeline.Editor.Commands.Build
             return false;
         }
 
+        /// <summary>
+        /// The options of a build run without any: DetailedBuildReport, plus the Development Build, Script
+        /// Debugging and Autoconnect Profiler settings of the Build Settings or the active Build Profile.
+        /// </summary>
+        /// <returns>The default build options.</returns>
+        internal static BuildOptions DefaultOptions()
+        {
+            // Adds the detailed build steps to the report. Older editors may also leave
+            // BuildReport.packedAssets empty without it; 6000.6 fills it either way.
+            var options = BuildOptions.DetailedBuildReport;
+            if (!EditorUserBuildSettings.development)
+                return options;
+            options |= BuildOptions.Development;
+            if (EditorUserBuildSettings.allowDebugging)
+                options |= BuildOptions.AllowDebugging;
+            if (EditorUserBuildSettings.connectProfiler)
+                options |= BuildOptions.ConnectWithProfiler;
+            return options;
+        }
+
         static string NewBuildId() => "build_" + Guid.NewGuid().ToString("N").Substring(0, 12);
 
         static string ResolveOutput(string output, BuildTarget target)
@@ -909,20 +928,15 @@ namespace Unity.Pipeline.Editor.Commands.Build
             }
             else
             {
-                var platform = PlatformOf(info);
-                var change = BuildProfileCommands.ActivationSwitch(platform, out var targetDiffers);
-                if (change != null)
+                var risk = BuildProfileCommands.ActivationRiskOf(info, out var platform, out var change);
+                if (risk == BuildProfileCommands.ActivationRisk.TargetSwitch || risk == BuildProfileCommands.ActivationRisk.SubtargetSwitch)
                     errors.Add(Invalid("profile-name",
                         $"Activating Build Profile '{info.Name}' would switch {change}, a full reimport and domain reload that a build cannot run. " +
-                        (targetDiffers
+                        (risk == BuildProfileCommands.ActivationRisk.TargetSwitch
                             ? $"Run {CommandNames.BuildTargetSwitch} with target={platform.BuildTarget} and confirm=true first, and wait for " +
                               CommandNames.BuildTargetSwitchStatus + " to report completion."
                             : "Switch the subtarget from the Build Profiles window first.")));
-                // Without a readable platform id the subtarget is unknown, so on a standalone target a
-                // Server profile cannot be told from a Player one. Refuse rather than risk switching the
-                // subtarget inside the build. An already-active profile switches nothing when activated.
-                else if (platform.Subtarget == null && !info.IsActive &&
-                         BuildPipeline.GetBuildTargetGroup(EditorUserBuildSettings.activeBuildTarget) == BuildTargetGroup.Standalone)
+                else if (risk == BuildProfileCommands.ActivationRisk.UnknownSubtarget)
                     errors.Add(Invalid("profile-name",
                         $"This editor cannot tell whether Build Profile '{info.Name}' is a Player or a Server profile, so activating it " +
                         "could switch the standalone subtarget inside the build. Activate it from the Build Profiles window first."));
@@ -949,18 +963,6 @@ namespace Unity.Pipeline.Editor.Commands.Build
                     paths.Add(scene.path);
             }
             return paths.ToArray();
-        }
-
-        /// <summary>
-        /// The profile's platform, by its platform id where readable so the standalone subtarget is known;
-        /// otherwise just its build target.
-        /// </summary>
-        static BuildPlatformInfo PlatformOf(BuildProfileInfo info)
-        {
-            var id = BuildProfiles.ReadPlatformId(BuildProfiles.Load(info));
-            if (id != null && BuildProfilePlatforms.IsSupported && BuildProfilePlatforms.TryResolve(id, "", out var platform, out _))
-                return platform;
-            return new BuildPlatformInfo { BuildTarget = info.Platform };
         }
 
         /// <summary>

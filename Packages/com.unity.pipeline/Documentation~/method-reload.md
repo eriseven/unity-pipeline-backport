@@ -39,9 +39,13 @@ public class Spinner : MonoBehaviour
 
 The attribute must be there before entering Play mode or building a player, because the dispatch check is woven in at compile time (refer to [How it works](#how-it-works)). Edit the body of `Update`, then apply the file with one of the commands below. The running instance picks up the new body.
 
-**Constraints.** The `[MethodReload]` method can be instance **or static**, with any access modifier and any return type except `IEnumerable`, `IEnumerable<T>` and `IEnumerator<T>`; a coroutine returns `System.Collections.IEnumerator`. On the interpreter backends its type and parameter types can be `internal`. The `Assembly.Load` backend adds one more rule, described in its section: the body may only touch public members of its host type.
+If the method's assembly has an asmdef, it must reference both `Unity.Pipeline.Attributes` and `Unity.Pipeline`: the check is only woven into assemblies compiled against `Unity.Pipeline`. A method in an assembly that references only `Unity.Pipeline.Attributes` isn't counted as reloadable by `script.methodreload status`, and a reload of it fails, naming the asmdef to fix. Scripts without an asmdef reference both automatically.
+
+**Constraints.** The `[MethodReload]` method can be instance **or static**, with any access modifier and any return type except a `ref` return, `IEnumerable`, `IEnumerable<T>` and `IEnumerator<T>`; a coroutine returns `System.Collections.IEnumerator`. On the interpreter backends its type and parameter types can be `internal`. The `Assembly.Load` backend adds one more rule, described in its section: the body may only touch public members of its host type.
 
 ### Supported changes
+
+**Return values:** a value-returning method's reloaded body returns its result to compiled callers, block- or expression-bodied (`=> expr`). Changing the return type is not supported: the reload reports the method as not applied and the original body keeps running. As with `void` methods, a call where the reloaded body throws falls back to the original body.
 
 **New methods:** a reload can declare a method the compiled type doesn't have yet and call it from a reloaded body (instance and static methods, expression bodies included; not generics, properties, or fields). A new method cannot be a reload *entry point* — nothing compiled calls it until the next real compile — so tagging it `[MethodReload]` registers nothing for it (the reload response says so) while the rest of the file still applies.
 
@@ -89,6 +93,8 @@ unity command script.methodreload reload "<absolute path>/Spinner.cs" --pdb
 ## Interpreter backend: the `reload_editor` and `reload_player` commands
 
 The editor compiles the edited file to IL, and the IlInterpreter runs that IL where the reload lands: in the editor process, or in a connected player. No `Assembly.Load` is involved, so this backend works in IL2CPP players. Both commands compile in the editor, so reloading a player needs the editor running and the player connected.
+
+`Unity.Pipeline.IlInterpreter` isn't auto-referenced. To use its types, such as `ScriptException`, put your script in an assembly definition that references `Unity.Pipeline.IlInterpreter` and has the same define constraints as that assembly.
 
 ### Editor interpreter
 

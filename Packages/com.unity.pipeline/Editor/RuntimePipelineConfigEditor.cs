@@ -137,8 +137,6 @@ namespace Unity.Pipeline.Editor
                 return;
 
             var changed = PipelineDefineSymbols.SetForAllTargets(symbol, next);
-            if (next && symbol == PipelineBuildSymbols.Release)
-                RuntimePipelineSettingsMigration.MarkCurrentVersion();
             m_LastWriteReport = changed.Length == 0
                 ? $"{symbol} was already {(next ? "defined" : "undefined")} for every installed build target."
                 : $"{(next ? "Defined" : "Undefined")} {symbol} for: {string.Join(", ", changed)}.";

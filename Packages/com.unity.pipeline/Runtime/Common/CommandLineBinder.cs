@@ -418,6 +418,12 @@ namespace Unity.Pipeline
                 if (converted == null && !string.IsNullOrEmpty(token))
                     return TypeMismatch(parameter, token, targetType);
             }
+            catch (StructuredInputSerializer.UnknownKeyException ex)
+            {
+                var problem = TypeMismatch(parameter, token, targetType);
+                problem.Detail = ex.Message;
+                return problem;
+            }
             catch (Exception)
             {
                 return TypeMismatch(parameter, token, targetType);

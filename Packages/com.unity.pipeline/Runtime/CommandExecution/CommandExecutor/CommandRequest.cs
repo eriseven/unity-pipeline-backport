@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 
 namespace Unity.Pipeline.Commands
@@ -69,12 +70,12 @@ namespace Unity.Pipeline.Commands
         const string LogFormatChoices = "human, json";
 
         /// <summary>The executor's options, which no command may name a parameter after.</summary>
-        internal static readonly IReadOnlyList<string> Options = new[] { VerboseOption, OmitNullsOption, FormatOption, JsonOption, FieldsOption, LogLevelOption, LogFormatOption };
+        internal static readonly ReadOnlyCollection<string> Options = Array.AsReadOnly(new[] { VerboseOption, OmitNullsOption, FormatOption, JsonOption, FieldsOption, LogLevelOption, LogFormatOption });
 
         /// <summary>
         /// Reads the executor's own options in <paramref name="arguments"/>, before any <c>--</c>,
-        /// and returns the rest. A token starting with <c>--</c> is never an option's value, so one
-        /// taken out was never a command's argument.
+        /// and returns the rest. A token starting with <c>--</c> is never an option's value; a switch
+        /// (<c>--json</c>, <c>--verbose</c>, <c>--omit-nulls</c>) also takes a following <c>true</c> or <c>false</c>.
         /// </summary>
         public static List<string> ReadOptions(IReadOnlyList<string> arguments, out bool verbose, out bool omitNulls)
         {
@@ -122,12 +123,15 @@ namespace Unity.Pipeline.Commands
                 var argument = arguments[i];
                 if (endOfOptions)
                     rest.Add(argument);
-                else if (argument == VerboseOption)
-                    verbose = true;
-                else if (argument == OmitNullsOption)
-                    omitNulls = true;
-                else if (argument == JsonOption)
-                    picked = Pick(picked, OutputFormat.Json);
+                else if (TryReadSwitch(arguments, ref i, VerboseOption, out var verboseValue))
+                    verbose = verboseValue;
+                else if (TryReadSwitch(arguments, ref i, OmitNullsOption, out var omitNullsValue))
+                    omitNulls = omitNullsValue;
+                else if (TryReadSwitch(arguments, ref i, JsonOption, out var json))
+                {
+                    if (json)
+                        picked = Pick(picked, OutputFormat.Json);
+                }
                 else if (TryReadValue(arguments, ref i, FormatOption, out var value))
                 {
                     if (!TryParseFormat(value, out var parsed))
@@ -196,6 +200,37 @@ namespace Unity.Pipeline.Commands
             else if (i + 1 < arguments.Count && !arguments[i + 1].StartsWith("--", StringComparison.Ordinal))
                 value = arguments[++i];
             return true;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="arguments"/>[<paramref name="i"/>] is the switch <paramref name="option"/>, bare or
+        /// with a <c>true</c> or <c>false</c> as a bool parameter takes; any other next token stays the command's.
+        /// </summary>
+        /// <exception cref="ArgumentException"><c>--option=</c> with a value other than <c>true</c> or <c>false</c>.</exception>
+        static bool TryReadSwitch(IReadOnlyList<string> arguments, ref int i, string option, out bool value)
+        {
+            var argument = arguments[i];
+            value = true;
+            if (argument.StartsWith(option + "=", StringComparison.Ordinal))
+            {
+                if (!TryParseBoolean(argument.Substring(option.Length + 1), out value))
+                    throw new ArgumentException($"{option} takes true or false, or no value, such as {option} or {option} false.");
+                return true;
+            }
+            if (argument != option)
+                return false;
+            if (i + 1 < arguments.Count && TryParseBoolean(arguments[i + 1], out var follower))
+            {
+                value = follower;
+                i++;
+            }
+            return true;
+        }
+
+        static bool TryParseBoolean(string text, out bool value)
+        {
+            value = string.Equals(text, "true", StringComparison.OrdinalIgnoreCase);
+            return value || string.Equals(text, "false", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>The level a <see cref="LogLevelOption"/> value names. Case-sensitive, as formats are.</summary>

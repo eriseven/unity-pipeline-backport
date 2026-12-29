@@ -94,16 +94,12 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
                 if (changes.Count == 0)
                     return ProjectSettingsCommand.NoChanges(cmd, Domain, Read);
 
-                var planText = "Set Pipeline Runtime settings: " + string.Join("; ", changes);
-
                 void Apply()
                 {
                     if (settings.EnableInDevelopmentBuilds.HasValue)
                         PipelineDefineSymbols.SetForAllTargets(PipelineBuildSymbols.Development, settings.EnableInDevelopmentBuilds.Value);
                     if (settings.EnableInReleaseBuilds.HasValue)
                         PipelineDefineSymbols.SetForAllTargets(PipelineBuildSymbols.Release, settings.EnableInReleaseBuilds.Value);
-                    if (settings.EnableInReleaseBuilds == true)
-                        RuntimePipelineSettingsMigration.MarkCurrentVersion();
                     if (settings.Port.HasValue) config.port = settings.Port.Value;
                     if (settings.EnableAuditLogging.HasValue) config.enableAuditLogging = settings.EnableAuditLogging.Value;
                     if (settings.AutoStart.HasValue) config.autoStart = settings.AutoStart.Value;
@@ -126,7 +122,7 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
                     ? "Settings file written, but the build define change is not saved to disk: it is written by " +
                       $"the next project save ({CommandNames.EditorSaveProject}, File > Save Project, or quitting the Editor)."
                     : null;
-                return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, () => planText, Apply, Read,
+                return ProjectSettingsCommand.Apply(cmd, Domain, confirm, dryRun, settings, "Set Pipeline Runtime settings", changes, Apply, Read,
                     requiresDomainReload: requiresDomainReload, saved: !requiresDomainReload, notSavedWarning: notSavedWarning);
             }
             finally

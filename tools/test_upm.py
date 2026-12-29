@@ -1,4 +1,5 @@
 """Regression checks use only in-memory copies of the package contents."""
+import json
 import unittest
 
 import upm
@@ -59,7 +60,8 @@ class PackageChecks(unittest.TestCase):
 
     def test_upstream_history_alone_is_not_a_backport_changelog(self):
         files = self.files.copy()
-        files["CHANGELOG.md"] = b"## [1.1.0] - 2026-12-09\n"
+        version = json.loads(files["package.json"])["version"]
+        files["CHANGELOG.md"] = f"## [{version}] - 2026-12-18\n".encode()
         with self.assertRaisesRegex(ValueError, "backport changelog"):
             upm.validate(files)
 

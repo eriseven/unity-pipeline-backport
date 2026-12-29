@@ -45,6 +45,7 @@ namespace Unity.Pipeline.Commands
         internal const string AuthoringSetRoot = "authoring set_root";
 
         // build
+        internal const string BuildActivateProfile = "build activate_profile";
         internal const string BuildCreateProfile = "build create_profile";
         internal const string BuildGetSettings = "build get_settings";
         internal const string BuildExportStatus = "build export_status";

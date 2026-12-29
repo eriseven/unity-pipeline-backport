@@ -6,7 +6,6 @@ using Unity.Pipeline.Models;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 using static Unity.Pipeline.Editor.Commands.CommandFailure;
 
@@ -105,7 +104,7 @@ namespace Unity.Pipeline.Editor.Commands.GameObjects
         }
 
         /// <summary>
-        /// Find GameObjects in the loaded scenes by name, tag, component type, and/or hierarchy path.
+        /// Find GameObjects in the loaded scenes and the open prefab stage by name, tag, component type, and/or hierarchy path.
         /// All supplied filters are combined (AND). Writes the canonical identity of each match as a
         /// record so an agent can act on the results without a second lookup.
         ///
@@ -114,7 +113,7 @@ namespace Unity.Pipeline.Editor.Commands.GameObjects
         /// <see cref="AuthoringResult"/> identities used everywhere else.
         /// </summary>
         [CliGroupCommand(Group,
-            "Find GameObjects in loaded scenes by name, tag, component type, and/or hierarchy path (filters are combined). Returns structured identities.",
+            "Find GameObjects in loaded scenes and the prefab open in Prefab Mode by name, tag, component type, and/or hierarchy path (filters are combined). Returns structured identities.",
             Tags = new[] { "gameobjects" },
             Effect = CommandEffect.ReadOnly)]
         internal static ExitCode Find(CommandContext cmd,
@@ -593,12 +592,8 @@ namespace Unity.Pipeline.Editor.Commands.GameObjects
 
         private static IEnumerable<GameObject> EnumerateSceneGameObjects(bool includeInactive)
         {
-            for (int s = 0; s < SceneManager.sceneCount; s++)
+            foreach (var scene in ObjectResolver.SearchedScenes())
             {
-                var scene = SceneManager.GetSceneAt(s);
-                if (!scene.isLoaded)
-                    continue;
-
                 foreach (var root in scene.GetRootGameObjects())
                 {
                     foreach (var go in EnumerateRecursive(root, includeInactive))

@@ -233,7 +233,7 @@ namespace Unity.Pipeline.Tests.Editor.Materials
 
             ProjectPaths.AuthoringRoot = sub; // now Root/OutsideAlbedo.png is outside the root
 
-            var ex = Assert.Throws<System.ArgumentException>(() =>
+            var ex = Assert.Throws<global::Unity.Pipeline.Commands.InvalidUsageException>(() =>
                 CommandTest.Run<global::Unity.Pipeline.Editor.Commands.Materials.SetMaterialPropertiesResult>(cmd => MaterialCommands.SetProperties(cmd, handle,
                     properties: new JObject { [BaseMapProp] = JToken.FromObject(outsideTex) })));
             StringAssert.Contains("outside the authoring root", ex.Message);

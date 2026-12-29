@@ -379,9 +379,47 @@ namespace Unity.Pipeline.Editor.Commands
 
         internal static void OnLogMessage(string condition, string stackTrace, LogType type)
         {
-            if (s_ResolvingPackages != null && type == LogType.Error && condition != null
-                && condition.StartsWith(ResolveErrorPrefix, StringComparison.Ordinal))
+            if (type != LogType.Error || condition == null)
+                return;
+            if (s_ResolvingPackages != null && condition.StartsWith(ResolveErrorPrefix, StringComparison.Ordinal))
                 FailResolve(condition);
+            else if (IsAssemblyDefinitionError(condition))
+                FailOnAssemblyDefinitionError(condition);
+        }
+
+        const string CyclicAssembliesPrefix = "One or more cyclic dependencies detected between assemblies:";
+
+        // Unity logs these instead of reporting them as compiler messages, and logs them with no
+        // compile started or after one that reported no errors, so no compile hook sees them.
+        static bool IsAssemblyDefinitionError(string message)
+        {
+            var trimmed = message.TrimEnd();
+            return trimmed.EndsWith(".asmdef)", StringComparison.OrdinalIgnoreCase)
+                || trimmed.EndsWith(".asmref)", StringComparison.OrdinalIgnoreCase)
+                || message.StartsWith(CyclicAssembliesPrefix, StringComparison.Ordinal);
+        }
+
+        static void FailOnAssemblyDefinitionError(string error)
+        {
+            SessionState.EraseBool(AwaitingCompileKey);
+            var status = ReadStatusOrIdle();
+
+            // After the recompile ended, the error comes from a later import, which gets an id of
+            // its own as an automatic compile does.
+            var inFlight = status.Status == "triggered" || status.Status == "compiling"
+                || (status.Status == "reloading" && !ReloadHasEnded(status));
+            if (!inFlight && !status.Failed)
+                SessionState.SetString(CurrentIdKey, Guid.NewGuid().ToString("N"));
+
+            var errors = status.Failed ? status.Errors : Array.Empty<string>();
+            if (Array.IndexOf(errors, error) < 0)
+            {
+                var appended = new string[errors.Length + 1];
+                errors.CopyTo(appended, 0);
+                appended[errors.Length] = error;
+                errors = appended;
+            }
+            WriteStatus("completed", true, errors);
         }
 
         internal static void CheckResolveDeadline(double now)

@@ -6,7 +6,7 @@
 
 | 包名 | 上游基线 | 主要验证环境 |
 | --- | --- | --- |
-| `com.unity.pipeline` | 1.1.0 | Unity 2022.3.62f3 · Unity CLI 1.4.0 · Windows / macOS arm64 |
+| `com.unity.pipeline` | 1.2.0 | Unity 2022.3.62f3 · Unity CLI 1.4.0 · Windows |
 
 [包手册](Packages/com.unity.pipeline/Documentation~/index.md) · [命令参考](Packages/com.unity.pipeline/Documentation~/command-reference.md) · [兼容性](Packages/com.unity.pipeline/Documentation~/unity-2022-compatibility.md) · [更新记录](Packages/com.unity.pipeline/CHANGELOG.md)
 
@@ -44,10 +44,12 @@ unity command scene get_hierarchy --depth 1
 
 ## 兼容性
 
-具体提交和测试范围见 [macOS 候选包验证](docs/validation/macos-1.1.0.md)和[此前的 Windows 验证](docs/validation/upm-1.1.0.md)。
+[1.2.0 验证记录](docs/validation/upm-1.2.0.md)列出本次测试范围。升级后，命令结果中的 `instanceId` 为十进制字符串。需要测试命令时请安装 Test Framework 1.1.33 或更高版本。仍在使用 Pipeline 0.x 的项目请先用 1.0.x 或 1.1.x 打开一次，完成旧设置迁移。
+
+1.1.0 的具体提交和测试范围见 [macOS 候选包验证](docs/validation/macos-1.1.0.md)和[此前的 Windows 验证](docs/validation/upm-1.1.0.md)。
 
 - **Unity 2022.3** 是主要目标。Scene Preview 需要 Unity 6。2022.3.62f3 上曾出现原生 Profiler 录制卡住的情况，尝试前请保存工作。
-- **Unity 6.6 和 6.7** 各有一个具体版本通过了[编辑器基础验证](docs/validation/upm-1.1.0.md)。Unity 6 项目优先使用官方包。移植版仍使用不同的 Roslyn 依赖。
+- **Unity 6.6 和 6.7** 在移植版 1.1.0 上各有一个具体版本通过了[编辑器基础验证](docs/validation/upm-1.1.0.md)。Unity 6 项目优先使用官方包。移植版仍使用不同的 Roslyn 依赖。
 - **开发版 Player** 需要[单独配置](Packages/com.unity.pipeline/Documentation~/run-in-development-build.md)。编辑器验证不覆盖 Player 构建和 IL2CPP。
 
 ## 使用 AI 编程助手
@@ -89,4 +91,4 @@ python tools/upm.py pack
 
 ## 来源与许可
 
-本仓库源自 [rocwood/unity-cli-2022-mod](https://github.com/rocwood/unity-cli-2022-mod)，移植包跟进 [Unity 官方版本](docs/upstream/1.1.0/README.md)。上游包版权归 Unity Technologies 所有。请参阅[包许可](Packages/com.unity.pipeline/LICENSE.md)和[第三方声明](Packages/com.unity.pipeline/Third%20Party%20Notices.md)。
+本仓库源自 [rocwood/unity-cli-2022-mod](https://github.com/rocwood/unity-cli-2022-mod)，移植包跟进 [Unity 官方版本](docs/upstream/1.2.0/README.md)。上游包版权归 Unity Technologies 所有。请参阅[包许可](Packages/com.unity.pipeline/LICENSE.md)和[第三方声明](Packages/com.unity.pipeline/Third%20Party%20Notices.md)。

@@ -534,10 +534,10 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             var isAudio = trackType.FullName == "UnityEngine.Timeline.AudioTrack";
 
             if ((isAnimation || isAudio) && sourceAsset == null)
-                throw new ArgumentException($"Track type '{FriendlyTrackType(trackType)}' requires an 'asset' (AnimationClip / AudioClip) to create a clip.");
+                throw new InvalidUsageException($"Track type '{FriendlyTrackType(trackType)}' requires an 'asset' (AnimationClip / AudioClip) to create a clip.");
 
             if (sourceAsset != null && FindCreateClipForAsset(trackType, sourceAsset) == null)
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"Track type '{FriendlyTrackType(trackType)}' has no CreateClip overload accepting a {sourceAsset.GetType().Name}.");
         }
 
@@ -549,7 +549,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             {
                 var createClip = FindCreateClipForAsset(trackType, sourceAsset);
                 if (createClip == null)
-                    throw new ArgumentException(
+                    throw new InvalidUsageException(
                         $"Track type '{FriendlyTrackType(trackType)}' has no CreateClip overload accepting a {sourceAsset.GetType().Name}.");
                 return createClip.Invoke(track, new object[] { sourceAsset });
             }
@@ -557,7 +557,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             var isAnimation = trackType.FullName == "UnityEngine.Timeline.AnimationTrack";
             var isAudio = trackType.FullName == "UnityEngine.Timeline.AudioTrack";
             if (isAnimation || isAudio)
-                throw new ArgumentException($"Track type '{FriendlyTrackType(trackType)}' requires an 'asset' (AnimationClip / AudioClip) to create a clip.");
+                throw new InvalidUsageException($"Track type '{FriendlyTrackType(trackType)}' requires an 'asset' (AnimationClip / AudioClip) to create a clip.");
 
             // For tracks that don't take a source asset, create a default (empty) clip.
             var createDefault = trackType.GetMethod("CreateDefaultClip", Type.EmptyTypes);
@@ -647,7 +647,7 @@ namespace Unity.Pipeline.Editor.Commands.Animation
             var parent = Path.GetDirectoryName(assetsPath)?.Replace('\\', '/');
             var name = Path.GetFileName(assetsPath);
             if (string.IsNullOrEmpty(parent) || string.IsNullOrEmpty(name))
-                throw new ArgumentException($"Invalid folder path '{assetsPath}'.");
+                throw new InvalidUsageException($"Invalid folder path '{assetsPath}'.");
 
             if (!AssetDatabase.IsValidFolder(parent))
                 CreateFolderRecursive(parent);

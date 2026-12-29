@@ -55,7 +55,7 @@ A command's effect describes the biggest change any single call can make, not th
 `[CliArg]` describes a command parameter. It's optional:
 
 - A parameter without `[CliArg]` uses its C# name as the flag name and `Parameter: <name>` as its description in help. It's required only if it has no C# default value.
-- A parameter with `[CliArg]` is optional unless you set `Required = true`. If it has no C# default value and a client doesn't pass it, the command receives the type's default value.
+- A parameter with `[CliArg]` is optional unless you set `Required = true`. If it has neither a C# default value nor a `DefaultValue`, and a client doesn't pass it, the command receives the type's default value.
 
 ```csharp
 [CliArg("name", "description", Required = false, DefaultValue = null)]
@@ -85,7 +85,7 @@ If a client sends a key that doesn't match any member, at any level, the pipelin
 
 ### Reserved parameter names
 
-The pipeline removes the following options from anywhere on the command line before `--`, so a parameter with one of these names never receives a value:
+The pipeline removes the following options from anywhere on the command line before `--`, so they never reach a parameter with one of these names:
 
 - `format`
 - `json`
@@ -94,6 +94,8 @@ The pipeline removes the following options from anywhere on the command line bef
 - `omit-nulls`
 - `log-level`
 - `log-format`
+
+A command that declares a parameter with one of these names still registers, and the pipeline logs a warning that names the command and the parameter: `--json` on a command line is the pipeline's option and never reaches a parameter named `json`. The names are matched case-sensitively, as the options are: a parameter named `Verbose` gets no warning and is set with `--Verbose`.
 
 For more information, refer to [Output formats](connectivity.md#output-formats).
 
@@ -137,6 +139,8 @@ The command API is split across two assemblies, so that command declarations com
 | `Unity.Pipeline` | The rest of the command API, such as response models, `IStructuredCommandInput`, and `CommandRegistry` | The Editor, and the Player builds you select in **Project Settings** > **Pipeline** > **Runtime**. For its define constraints, refer to [Define constraints](runtime-setup.md#define-constraints). |
 
 In a build without `Unity.Pipeline`, such as a Player build you didn't select in the Runtime settings, commands in an assembly that references only `Unity.Pipeline.Attributes` still compile but do nothing.
+
+A Player build includes `Unity.Pipeline.Attributes.dll` only when another assembly in the build references it. A build whose command assemblies are compiled out, for example by a define constraint, doesn't include it, unless the build includes the Pipeline runtime.
 
 ## Additional resources
 

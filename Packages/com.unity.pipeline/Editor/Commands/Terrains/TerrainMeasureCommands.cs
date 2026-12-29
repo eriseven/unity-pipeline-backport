@@ -44,7 +44,7 @@ namespace Unity.Pipeline.Editor.Commands.Terrains
             if (code != ExitCode.Success)
                 return code;
             if (bins < 1 || bins > 100)
-                throw new ArgumentException($"'bins' must be within 1..100; got {bins}.");
+                throw new InvalidUsageException($"'bins' must be within 1..100; got {bins}.");
             var size = data.size;
             var shape = TerrainShape.Parse(region, circle, path, width, size, units);
             var result = new MeasureTerrainResult { TerrainData = ObjectResolver.Describe(data), ShapeMeters = shape.DescribeMeters(size) };

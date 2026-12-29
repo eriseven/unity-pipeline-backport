@@ -1,6 +1,6 @@
 ---
 name: unity-pipeline
-description: Control a Unity Editor or Player via the unity-pipeline package. Compile, run tests, eval, method-reload code, enter Play Mode, capture screenshots.
+description: Drives a running Unity Editor or dev Player through the com.unity.pipeline package to compile, run tests, run C#, method-reload code, enter Play Mode and capture screenshots. Use when asked to drive, test, debug or inspect a live Editor or Player.
 ---
 
 # Unity Pipeline (agent control)
@@ -9,6 +9,18 @@ Invoke commands with `unity command <group> <name> [args]` (`unity cmd` is the s
 exist: **Editor** (`7800-7849`, starts with the Editor) and **Runtime** (`7900-7949`, only in a dev
 Player build; add `--runtime <process name>`). `console write`, `runtime set_time_scale` and
 `runtime status` exist only on the Runtime server: they fail against an Editor.
+
+## Before you start
+
+1. Read the project's Editor version in `ProjectSettings/ProjectVersion.txt`. Some commands need a
+   minimum version (section 2), so pick the steps that match it.
+2. Read the [Topic map](#topic-map) pages for the task, and read them again if a step fails: what
+   you know about this package may be for another version.
+3. Before changing the project, check that the user can roll back, for example that the project is
+   under version control. If they can't, ask before you go on: a change they can't undo is theirs to
+   accept. Don't commit their work yourself.
+4. Do only what the user asked. Don't change unrelated assets, settings or files: the user has to
+   review everything you leave behind.
 
 ## 1. Connect to the Editor
 
@@ -83,7 +95,8 @@ On 6000.5+ `editor.playmode start` refuses while a scenario is active.
 
 **A command that hangs usually means a modal dialog is open.** `unity command editor status` answers
 even then; `status: "blocked_by_dialog"` means stop retrying and tell the user what the dialog says
-(`dialog.title`, `message`, `buttons`). It can't be clicked from the CLI.
+(`dialog.title`, `message`, `buttons`). Press a button yourself only where this skill names it
+(section 9), with `unity command editor dialog answer <id> <button>`.
 
 ## 3. Discover commands, don't guess
 
@@ -217,6 +230,44 @@ Play Mode needs **Project Settings > Pipeline > Runtime > Enable in Development 
 With `reload` the body can only use public members of its type; the interpreter commands reach any member.
 `reload_player` needs a Development Build made with `--options '["Development","ConnectWithProfiler"]'`.
 
+## 9. Input for play-testing
+
+`runtime simulate_key` and `runtime simulate_pointer` press keys and the pointer in the running
+game by writing Input System state. Pipeline can't drive the legacy Input Manager
+(`UnityEngine.Input`), and never will: gameplay that reads it can't be play-tested from the CLI. So:
+
+- Write gameplay input against the Input System (`Keyboard.current`, `Mouse.current`, Input
+  Actions), not `Input.GetKey` or `Input.GetAxis`.
+- Keep the `com.unity.inputsystem` package, and **Project Settings > Player > Active Input
+  Handling** on **Input System Package** or **Both**, never **Input Manager**.
+
+`simulate_pointer` positions are Game view pixels from the bottom-left. `capture game_view` reports
+that size as `gameViewWidth` × `gameViewHeight`. The result's `Hits` lists what is under the
+position, and `Hits[0]` is what receives the event (`runtime.md` has the one exception); a `click`
+on nothing warns on stderr.
+
+Where the package is missing or Active Input Handling excludes it, both commands exit 6 and the
+error says what to change; while the Input System's prompt (step 2) is open, they exit 18 instead.
+To fix it:
+
+1. If the package is missing, add it. The prompt in step 2 opens a few seconds after the domain
+   reload that follows:
+   `unity command package add --name com.unity.inputsystem --confirm true --wait true`
+2. Once per Editor session, the Input System asks "Input System native platform backend not
+   enabled". It opens only once the Editor updates, so it needs auto tick on (section 2). Its
+   enable button (**Enable and Restart**; **Enable & Restart** in Input System 1.x) turns it on
+   beside the Input Manager (**Both**) and restarts the Editor. `Input` code still compiles, but
+   simulated input doesn't reach it: move the gameplay you play-test to the Input System.
+   ```bash
+   unity command editor dialog            # id and buttons; none listed: auto tick on, look again
+   unity command editor dialog answer <id> "Enable and Restart"
+   unity status --until-ready
+   unity command editor set_auto_tick --enabled true              # the restart turned it off
+   ```
+3. Still no prompt a few seconds after the Editor is ready with auto tick on (already answered this
+   session, or `editor dialog` is an unknown command): ask the user to set Active Input Handling to
+   **Both**, which restarts the Editor.
+
 ## Final checks
 
 1. Check that the project has zero console errors:
@@ -259,7 +310,7 @@ rather than searching; `<VERSION>` is the major.minor of `com.unity.pipeline` in
 | Compiling and running tests | `commands/build-and-compilation.md` |
 | `job wait`, waiting across a domain reload | `commands/wait.md` |
 | `job batch` | `commands/batch.md` |
-| `console get` / `console status`, Runtime commands | `commands/runtime.md` |
+| `console get` / `console status`, Runtime commands, simulated input | `commands/runtime.md` |
 | Screen capture | `commands/capture.md` |
 | Writing a command for the project | `creating-commands.md` |
 | Changing code in a running game (`[MethodReload]`) | `method-reload.md` |

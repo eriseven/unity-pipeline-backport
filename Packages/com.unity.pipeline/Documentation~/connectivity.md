@@ -149,9 +149,10 @@ The Runtime descriptor is written next to the Player, at `{Application.dataPath}
 
 - **Windows / Linux** — beside the executable, for example, `C:\Builds\MyGame\.unity-pipeline-runtime-port`.
 - **macOS** — `Application.dataPath` is `<Game>.app/Contents`, so the descriptor lands at the **`.app` bundle root**: `MyGame.app/.unity-pipeline-runtime-port`. (The file is inside the `.app` bundle.) This is why `unity command --runtime-path` takes the `.app` bundle path on macOS — refer to [Introduction to the runtime Pipeline](runtime-setup.md).
-- **Android** — `Application.dataPath` points inside the read-only APK install directory, so the descriptor is written to `Application.persistentDataPath` instead: `<persistentDataPath>/.unity-pipeline-runtime-port`.
 
-> Test servers do **not** register an endpoint (they override `AdvertisesEndpoint => false`) — the test already knows its port, so it never shows up in the live server's file. For more information, refer to [Tests architecture](testing.md).
+Players on other platforms, such as Android and iOS, have no runtime server and write no descriptor.
+
+> Test servers do **not** register an endpoint (they override `AdvertisesEndpoint => false`) — the test already knows its port, so it never shows up in the live server's file.
 
 ### Editor descriptor fields
 
@@ -166,7 +167,7 @@ The Runtime descriptor is written next to the Player, at `{Application.dataPath}
   "startedAt": "2026-06-25T10:00:00Z",
   "lastHeartbeat": "2026-06-25T10:05:00Z",
   "evalToken": "<base64 token>",
-  "capabilities": ["exec.argv", "exec.commandLine", "exec.commandTimeouts", "transport.pipelineProtocol", "pipeline.terminal", "tests.camelCase", "operation.handle"],
+  "capabilities": ["exec.argv", "exec.commandLine", "exec.commandTimeouts", "instanceId.string", "transport.pipelineProtocol", "pipeline.terminal", "tests.camelCase", "operation.handle"],
   "info": "This editor has not been opened in automated mode and therefore could get stuck on modal dialogs. Human intervention may be required.",
   "endpoints": [
     { "type": "http", "port": "7800" }
@@ -535,9 +536,12 @@ Every key of a structured `parameters` object must name one of the command's par
 exactly as its schema does. A key that names none of them, whether misspelled, differently cased
 or a parameter's former name, is refused with `INVALID_COMMAND_ARGS` and an `unknownName`
 problem instead of being dropped: dropping it would run the command on that parameter's default.
-The same holds inside a structured argument such as `settings` or `on-met`: a key the object does
-not declare, at any depth, refuses the request with an error that names the key and, when one is
-close, the key it meant (`unknown key 'fixedDeltaTime'. Did you mean 'fixed-delta-time'?`).
+The same holds inside a structured argument such as `settings` or `on-met`, whether sent as JSON or
+as a flag's value: a key the object does not declare, at any depth, refuses the request with an
+error that names the key, the key it meant when one is close, and the keys the object accepts
+(`unknown key 'fixedDeltaTime'. Did you mean 'fixed-delta-time'? Valid keys: fixed-delta-time, …`).
+On a command line (`argv` or `commandLine`), it is an `INVALID_COMMAND_ARGS` `typeMismatch` for
+that parameter, and `errorDetails` carries that error.
 
 One key is exempt: `token`, which the `unity` CLI adds to some commands' parameters, among them its MCP
 tools for `script eval`, `test run` and `script recompile`. No command declares it, so it is dropped without
@@ -801,7 +805,7 @@ Servers advertise optional wire features in `capabilities`, both on `GET /api/st
 **port descriptor**:
 
 ```json
-"capabilities": ["exec.argv", "exec.commandLine", "exec.commandTimeouts", "transport.pipelineProtocol", "pipeline.terminal", "tests.camelCase", "operation.handle"]
+"capabilities": ["exec.argv", "exec.commandLine", "exec.commandTimeouts", "instanceId.string", "transport.pipelineProtocol", "pipeline.terminal", "tests.camelCase", "operation.handle"]
 ```
 
 | **Capability** | **Meaning** |
@@ -809,6 +813,7 @@ Servers advertise optional wire features in `capabilities`, both on `GET /api/st
 | `exec.argv` | `/api/exec` accepts the `argv` form. |
 | `exec.commandLine` | `/api/exec` accepts the `commandLine` form. |
 | `exec.commandTimeouts` | A request may omit `timeout` and get the command's own default, and the server always answers (`504 TIMEOUT`) when a timeout runs out (refer to [Timeouts](#timeouts)). |
+| `instanceId.string` | Command results carry an object's `instanceId` as a decimal string. An older server writes a JSON number, which readers that hold numbers as doubles round once it passes 2^53. |
 | `transport.pipelineProtocol` | The `pipeline` entry in `endpoints` speaks the Pipeline protocol. |
 | `pipeline.terminal` | The Pipeline protocol transport formats and streams a command's result (`--format`, `--fields`) for a client that sends `stdout.tty` (refer to [Output formats](#output-formats)). Editor only. |
 | `tests.camelCase` | `test run` and `test status` name every reply field in camelCase (`summary.total`, `results[].fullName`). An older Editor answers `test run` with `Summary.Total` and both with `results[].FullName`. Editor only. |
@@ -843,10 +848,15 @@ as it is, and its `github` and `ndjson` are taken as `human` and `json`:
 | **Option** | **Output** |
 | :--- | :--- |
 | No option, or `--format human` | For people and agents. Records as a table, a header row, then one row per record, with column widths taken from the first record; a cell is kept on one line. A single result is one `name: value` line per field, a value's further lines indented under its first. A text result is written as it is. On a terminal, lines are cut to its width. |
-| `--format tsv` | For scripts. One line per record, fields separated by tabs, no header. Tabs, newlines and backslashes in a value are escaped (`\t`, `\n`, `\\`), and a missing value is an empty field. No nested values: fields that hold an object or a list are left out, and naming one with `--fields` fails; pass `--format json` for them. |
+| `--format tsv` | For scripts. One line per record, fields separated by tabs, no header. Tabs, newlines and backslashes in a value are escaped (`\t`, `\n`, `\\`), and a missing value is an empty field. No nested values: fields that hold an object or a list are left out, with a warning on `stderr` that names them (except in the listing `unity command <group>` prints), and naming one with `--fields` fails; pass `--format json` for them. |
 | `--format json` or `--json` | A single result as one line of JSON; records, or a list, as one JSON value per line (NDJSON). |
 | `--fields <a,b,…>` | Only these fields, in this order, in any format. |
 | `--omit-nulls` | Leaves out null fields in JSON and in a single result's `name: value` lines. A table keeps the column and leaves the value blank. |
+
+`--json`, `--verbose` and `--omit-nulls` also take `true` or `false`, as a bool parameter does:
+`--json true` is `--json`, and `--json false` is the same as leaving it out. Any other token after
+them goes to the command. The `unity` CLI reads `--json` and `--verbose` itself and passes their
+value on as a separate token, so through it give the value with `=`: `--json=false`.
 
 ```bash
 unity command editor status --format tsv --fields playMode

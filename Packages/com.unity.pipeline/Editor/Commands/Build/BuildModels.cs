@@ -158,6 +158,21 @@ namespace Unity.Pipeline.Editor.Commands.Build
         [JsonProperty("skipped")] public Dictionary<string, object> Skipped { get; set; } = new Dictionary<string, object>();
     }
 
+    [Serializable]
+    class ActivateBuildProfileResult
+    {
+        [JsonProperty("dryRun")] public bool DryRun { get; set; }
+
+        /// <summary>Project-relative path of the profile.</summary>
+        [JsonProperty("assetPath")] public string AssetPath { get; set; }
+
+        /// <summary>The profile after the command (before it, on a dry run).</summary>
+        [JsonProperty("profile")] public BuildProfileInfo Profile { get; set; }
+
+        /// <summary>Whether this call made the profile active: false on a dry run, and when it already was.</summary>
+        [JsonProperty("activated")] public bool Activated { get; set; }
+    }
+
     /// <summary>One output file produced by the build (a row of <c>BuildReport.GetFiles()</c>).</summary>
     [Serializable]
     class BuildFileEntry

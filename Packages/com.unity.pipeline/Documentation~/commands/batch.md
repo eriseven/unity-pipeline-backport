@@ -21,7 +21,7 @@ Run multiple registered commands in one transactional request.
 | `result-fields` | No | None | Optional per-op result projection: a map of op id-or-index → array of result field paths to keep (context economy). |
 | `timeout` | no | `60` | Timeout for the whole batch, in seconds. Checked before each op after the first; when it is about to run out, the remaining ops are skipped and a transactional batch rolls back. |
 
-**Returns:** `BatchResult` — `{ results: [{ id?, command, success, result? | error?, output?, log?, skipped?, resultTruncated?, revertible? }], applied, reverted, transactional, onError, undoGroup?, dryRun?, valid? }`, written whether or not the batch succeeded.
+**Returns:** `BatchResult` — `{ results: [{ id?, command, success, result? | error?, output?, log?, skipped?, resultTruncated?, unmatchedResultFields?, revertible? }], applied, reverted, transactional, onError, undoGroup?, dryRun?, valid?, unmatchedResultFieldKeys? }`, written whether or not the batch succeeded.
 
 **Exit codes:** `Success` when every op succeeded (or, on a dry run, validated). Otherwise:
 
@@ -59,11 +59,13 @@ Any **string** value in a later op's `params` may reference an earlier op's resu
 - `<id-or-index>` names an earlier op by its `id` or its 0-based index (an `id` match takes precedence).
 - `<jsonPath>` is a Newtonsoft SelectToken path into that op's result, for example, `instanceId`, `components[0].instanceId`.
 - `"$$"` escapes a literal `$` (so `"$$5"` is the literal string `"$5"`).
-- References are **backward-only** and resolved as **whole values** (the entire string must be the reference). The substituted JSON token keeps its type, so a numeric `instanceId` deserializes into an `ObjectRef` parameter exactly as a literal would. References may appear anywhere in the parameter tree (including inside nested objects/arrays).
+- References are **backward-only** and resolved as **whole values** (the entire string must be the reference). The substituted JSON token keeps its type, so an `instanceId` string deserializes into an `ObjectRef` parameter exactly as a literal would. References may appear anywhere in the parameter tree (including inside nested objects/arrays).
 - Referencing an op that **failed** or was **skipped** errors explicitly (this can happen under `on-error=continue`); referencing a succeeded op that **returned no result** errors with "returned no result". A reference never silently resolves to `null`.
 - References always resolve against the **full** result of the earlier op, even when the reported copy was truncated or projected via `result-fields`.
 - **Result size bounds** (both measured in serialized UTF-8 bytes, in other words, wire size): a single op's reported result above **16 KiB** is replaced by a truncation marker (`resultTruncated: true` + a preview), and the **aggregate** of all reported results in one batch is bounded to **256 KiB** — past that, later results are elided the same way (the ops still execute; only the echoed copy is dropped). Use `result-fields` to project results down when a batch reads large objects.
+- An op whose result, output, log or error was cut, or whose result couldn't be serialized and was replaced by an error, has `resultTruncated` set. The batch still succeeds, and logs a warning naming each such op by id (or index) and command.
 - A malformed `result-fields` path never fails its op (the op has already executed); the bad path is reported inside the projection as `invalidResultFields`.
+- A `result-fields` path that selects nothing in its op's result is listed in that op's `unmatchedResultFields`. A key that selects no op is listed in the batch's `unmatchedResultFieldKeys`: a key selects an op by its `id`, or by its index when its `id` isn't a key, so an index key is unmatched when the op's `id` is also a key. The batch still succeeds, and logs a warning naming them.
 
 Example — create a GameObject, add a Rigidbody to it, then set the Rigidbody's mass:
 
@@ -106,7 +108,7 @@ The batch executes in a **single main-thread turn** — the Editor UI is frozen 
 
 #### Dry run
 
-`dry-run: true` validates without executing anything: it catches unknown commands, excluded/non-batchable (`not_batchable`) commands, transactional rejections (`not_batchable_transactional`), unknown/missing parameters, and unresolvable reference topology (unknown or forward references). It mutates nothing and reports `valid` plus a per-op `success`/`error`.
+`dry-run: true` validates without executing anything: it catches unknown commands, excluded/non-batchable (`not_batchable`) commands, transactional rejections (`not_batchable_transactional`), unknown/missing parameters, and unresolvable reference topology (unknown or forward references). It mutates nothing and reports `valid` plus a per-op `success`/`error`. It also lists the `result-fields` keys that select no op in `unmatchedResultFieldKeys`, with a warning, without making the batch invalid; it can't check paths, which need results.
 
 #### Excluded commands
 

@@ -287,7 +287,7 @@ namespace Unity.Pipeline.Editor.Commands
                     return candidate;
             }
 
-            throw new ArgumentException($"Unknown multiplayer role '{role}'. Use {RoleValues}.");
+            throw new InvalidUsageException($"Unknown multiplayer role '{role}'. Use {RoleValues}.");
         }
 
         static ExitCode ResolveRoleGameObject(CommandContext cmd, ObjectRef target, out GameObject go)

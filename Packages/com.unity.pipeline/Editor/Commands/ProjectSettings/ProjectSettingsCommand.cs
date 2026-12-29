@@ -12,7 +12,7 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
         public static ExitCode Get(CommandContext cmd, string group, Func<Dictionary<string, object>> readValues)
         {
             if (readValues == null)
-                throw new ArgumentNullException(nameof(readValues));
+                throw new InvalidOperationException("ProjectSettingsCommand needs readValues, which every settings command passes.");
 
             if (!TryReadValues(readValues, out var values, out var readError))
             {
@@ -48,7 +48,8 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
             bool confirm,
             bool dryRun,
             object auditParams,
-            Func<string> plan,
+            string action,
+            IReadOnlyList<string> changes,
             Action apply,
             Func<Dictionary<string, object>> readValues,
             bool requiresDomainReload = false,
@@ -56,30 +57,22 @@ namespace Unity.Pipeline.Editor.Commands.ProjectSettings
             bool saved = false,
             string notSavedWarning = null)
         {
-            if (plan == null)
-                throw new ArgumentNullException(nameof(plan));
+            if (changes == null)
+                throw new InvalidOperationException("ProjectSettingsCommand needs changes, which every settings command passes.");
             if (apply == null)
-                throw new ArgumentNullException(nameof(apply));
+                throw new InvalidOperationException("ProjectSettingsCommand needs apply, which every settings command passes.");
             if (readValues == null)
-                throw new ArgumentNullException(nameof(readValues));
+                throw new InvalidOperationException("ProjectSettingsCommand needs readValues, which every settings command passes.");
 
-            string planText;
-            try
-            {
-                planText = plan();
-            }
-            catch (Exception ex)
-            {
-                cmd.Log.Error($"Failed to compute the operation preview: {ex.Message}");
-                return ExitCode.Failed;
-            }
+            var planText = $"{action}: {string.Join("; ", changes)}";
 
             // Inline confirm / dry-run gate (the codebase-wide mutating convention).
             var response = new ProjectSettingsResponse
             {
                 Group = group,
                 RequiresDomainReload = requiresDomainReload,
-                RequiresReimport = requiresReimport
+                RequiresReimport = requiresReimport,
+                Changes = new List<string>(changes)
             };
             if (dryRun)
             {

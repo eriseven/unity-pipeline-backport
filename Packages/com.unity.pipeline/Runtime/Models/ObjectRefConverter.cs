@@ -66,8 +66,7 @@ namespace Unity.Pipeline.Models
             writer.WritePropertyName("fileId");
             if (value.FileId.HasValue) writer.WriteValue(value.FileId.Value); else writer.WriteNull();
             writer.WritePropertyName("instanceId");
-            // Route the id through ObjectIdConverter so it serializes as its raw numeric form
-            // (the 64-bit EntityId on 6000.4+, the int below). Not this converter — no recursion.
+            // Through ObjectIdConverter, which writes the id's wire form; not this converter, so no recursion.
             if (value.InstanceId.HasValue) serializer.Serialize(writer, value.InstanceId.Value); else writer.WriteNull();
             writer.WritePropertyName("hierarchyPath");
             writer.WriteValue(value.HierarchyPath);

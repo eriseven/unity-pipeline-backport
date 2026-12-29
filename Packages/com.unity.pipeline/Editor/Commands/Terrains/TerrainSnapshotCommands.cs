@@ -55,10 +55,10 @@ namespace Unity.Pipeline.Editor.Commands.Terrains
         static string SnapshotName(string name)
         {
             if (string.IsNullOrWhiteSpace(name))
-                throw new ArgumentException("'name' is required.");
+                throw new InvalidUsageException("'name' is required.");
             var n = name.Trim();
             if (n.Length > 64 || HasInvalidNameChar(n))
-                throw new ArgumentException($"'name' may use letters, digits, '-', '_' and '.', up to 64 characters; got '{name}'.");
+                throw new InvalidUsageException($"'name' may use letters, digits, '-', '_' and '.', up to 64 characters; got '{name}'.");
             return n;
         }
 
@@ -88,7 +88,7 @@ namespace Unity.Pipeline.Editor.Commands.Terrains
             var n = string.IsNullOrWhiteSpace(name) ? GeneratedName(dir) : SnapshotName(name);
             var path = SnapshotFile(dir, n);
             if (File.Exists(path))
-                throw new ArgumentException(
+                throw new InvalidUsageException(
                     $"This terrain already has a snapshot '{n}'; a snapshot is never overwritten. Choose another name, or leave the name out to get one from the time. Its snapshots: {string.Join(", ", Names(ListFiles(dir)))}.");
             Directory.CreateDirectory(dir);
             int res = data.heightmapResolution, ar = data.alphamapResolution, layerCount = data.alphamapLayers;
@@ -153,7 +153,7 @@ namespace Unity.Pipeline.Editor.Commands.Terrains
                 return code;
             var want = ParseParts(parts);
             if (!(falloff >= 0f && falloff <= 1f))
-                throw new ArgumentException($"'falloff' must be within 0..1; got {falloff}.");
+                throw new InvalidUsageException($"'falloff' must be within 0..1; got {falloff}.");
             code = LoadSnapshot(cmd, data, name, out var snap, out var cleanName, requireDetails: want.Contains("details"));
             if (code != ExitCode.Success)
                 return code;
@@ -344,7 +344,7 @@ namespace Unity.Pipeline.Editor.Commands.Terrains
                 want.Add((p ?? "").Trim().ToLowerInvariant());
             foreach (var p in want)
                 if (Array.IndexOf(k_Parts, p) < 0)
-                    throw new ArgumentException($"'parts' may contain heights, textures, trees, details; got '{p}'.");
+                    throw new InvalidUsageException($"'parts' may contain heights, textures, trees, details; got '{p}'.");
             return want;
         }
 
@@ -361,9 +361,9 @@ namespace Unity.Pipeline.Editor.Commands.Terrains
             if (region != null && circle != null)
             {
                 if (path != null)
-                    throw new ArgumentException("'path' is exclusive with region and circle.");
+                    throw new InvalidUsageException("'path' is exclusive with region and circle.");
                 if (width > 0f)
-                    throw new ArgumentException("'width' only applies together with 'path'.");
+                    throw new InvalidUsageException("'width' only applies together with 'path'.");
                 var rect = TerrainShape.Parse(region, null, null, 0f, size, units);
                 var disc = TerrainShape.Parse(null, circle, null, 0f, size, units);
                 return TerrainRegion.Intersect(rect.Region, disc.Region);
@@ -426,7 +426,7 @@ namespace Unity.Pipeline.Editor.Commands.Terrains
                 return code;
             bool named = names != null && names.Length > 0;
             if (named == all)
-                throw new ArgumentException("Pass the snapshots' 'names', or all=true to delete every snapshot of the terrain.");
+                throw new InvalidUsageException("Pass the snapshots' 'names', or all=true to delete every snapshot of the terrain.");
             var files = ListFiles(SnapshotDir(data));
             var chosen = files;
             if (named)

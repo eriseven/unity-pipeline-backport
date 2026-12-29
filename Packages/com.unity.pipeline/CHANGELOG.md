@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.2.0] - Unity 2022.3 backport
+
+Based on Unity Pipeline 1.2.0 (2026-12-18).
+
+- Return object instance IDs as decimal strings. Clients should check the `instanceId.string` capability.
+- Make Test Framework optional for consumers. The 2022.3 validation project pins 1.4.6 for test commands.
+- Keep the 2022.3 compiler bundle and Console fallback. Rendering layer masks and Build Profiles require Unity 6.
+- Update the bundled skill and IL interpreter analyzer. Keep project-level skill folders outside the package.
+- Upgrade 0.x projects through 1.0.x or 1.1.x before 1.2.0 to migrate settings.
+
 ## [1.1.0] - Unity 2022.3 backport
 
 Based on Unity Pipeline 1.1.0 (2026-12-09). The backport publication date is recorded separately in GitHub Releases.
@@ -19,6 +29,69 @@ Based on Unity Pipeline 1.1.0 (2026-12-09). The backport publication date is rec
   and issues. Upstream signatures and test reports are archived outside the package.
 - Preserve Unity’s version-matched `.claude/skills/unity-pipeline/SKILL.md` in Git and tarball installs. Verify its checksum when packaging.
 - Recommend the official Unity agent plugin for AI clients. Clarify that `editor skill_info` counts independent client installations only.
+
+## Upstream [1.2.0] - 2026-12-18
+
+### Added
+
+- [AUTHAPI-156] A Report command failures page: what a command's errors say, and where it catches exceptions.
+- [UUM-157630] The Editor and Player advertise the `instanceId.string` capability.
+- [UUM-164273] `runtime simulate_pointer` returns `Hits`, what the event reaches, and warns when a click reaches nothing.
+- [UUM-164273] `capture game_view` reports the Game view's size as `gameViewWidth` and `gameViewHeight`.
+- [UUM-165429] `build activate_profile` command, which activates a Build Profile without building.
+- Support for glTFast 7 in the glTF-Binary previews, alongside glTFast 6.
+
+### Changed
+
+- [AUTHAPI-237] The `unity-pipeline` skill steers agents to the Input System and says how to fix an Input Manager-only project.
+- [DOCATT-11520] The Connectivity content is split into concept, task, and reference pages that follow the documentation style guide.
+- [UUM-157630] Command results give an object's `instanceId` as a decimal string on every Unity version, not a number.
+- [UUM-163293] Without `auto-import`, a `script eval` error for a type, name or extension method that is not found names the namespace that declares it.
+- [UUM-165429] `build create_profile` with confirm keeps the profile's scenes and scripting defines; a same-platform overwrite changes nothing.
+- [AUTHAPI-202] Breaking: Unity.Pipeline.IlInterpreter and Unity.Pipeline.ScenePreview are no longer auto-referenced; scripts that use them need an assembly definition that references them.
+- [AUTHAPI-202] Breaking: com.unity.test-framework is no longer a dependency; the test commands need it in the project.
+
+### Removed
+
+- [AUTHAPI-124] Settings from Pipeline 0.x are no longer migrated; upgrade a 0.x project through 1.0.x or 1.1.x first. A leftover EditorPipelineManager.asset now shows as a missing script.
+
+### Fixed
+
+- [UUM-164276] --json, --verbose and --omit-nulls take a following true or false instead of passing it to the command, and --json=… no longer reaches a parameter named json.
+- [UUM-165428] `console get` no longer lists compile errors and warnings that a later compile removed from the Console.
+- [UUM-164453] Field labels on the Pipeline Editor settings page are no longer cut off.
+- [UUM-165427] `script recompile_status` lists assembly definition errors that stop a compile, with their file.
+- [UUM-165421] A second PlayMode test run without a domain reload no longer finds 0 tests.
+- [UUM-163290] `settings.* set` with `dry-run` lists the changes it would make, in a new `changes` field.
+- [UUM-163296] Docs no longer tell users to test commands with CommandRun, which isn't shipped.
+- [UUM-157058] A `hierarchyPath` now resolves to an object in the prefab open in Prefab Mode, and `gameobject find` lists its contents.
+- [UUM-163280] `test run` refuses an asynchronous run whose filter matches no test, as it does a synchronous one.
+- [UUM-165419] `--format tsv` warns when it leaves out a field that holds an object or a list.
+- [UUM-163291] Command listings name the keys of structured arguments such as `settings`, and an unknown key names the accepted ones.
+- [UUM-165423] `build run` without `options` follows the Development Build, Script Debugging and Autoconnect Profiler settings.
+- [UUM-165426] `job batch` warns and names the operations whose results it truncated.
+- [UUM-163298] Unity.Pipeline.Attributes.dll is left out of a Player build when no assembly in it references it.
+- [UUM-157630] JSON readers no longer round an object's `instanceId` above 2^53 in command results.
+- [UUM-163169] Device development players no longer start the runtime server or write its port file.
+- [UUM-164274] `component set_field` and `component get_fields` support whole Vector2Int, Vector3Int, RectInt, BoundsInt, LayerMask, RenderingLayerMask, Hash128 and char values.
+- [UUM-165420] `job batch` lists the `result-fields` paths and keys that select nothing, and warns about them.
+- [UUM-164277] The `build run` error for an untitled open scene with no scene list says to save the scene.
+- [DCME-1566] Reloaded `[MethodReload]` methods that return an enum return the enum, not its underlying integer.
+- [DCME-1566] Expression-bodied `[MethodReload]` methods are reloaded instead of skipped.
+- [DCME-1566] A reload that changes a method's return type is reported as not applied instead of failing on every call.
+- [DCME-1566] `[MethodReload]` methods with a `ref` return get the MR023 warning and are skipped by a reload.
+- Passing a `ulong`-based enum into the IL interpreter no longer throws an OverflowException.
+- [DCME-1566] `[MethodReload]` methods that return or take a public nested type are reloaded instead of failing to compile.
+- Interpreted code no longer mistakes a nested type for another type with the same name, such as `UnityEngine.Space`.
+- [UUM-163293] `script eval --auto-import` adds the `using` for a missing extension method, such as UI Toolkit's `Q<T>()`.
+- [UUM-167404] A failed test run, or a test status poll of one, gives each failed test's message and stack trace in its error.
+- [UUM-163286] `editor.playmode start` imports assets changed on disk before entering Play mode.
+- [UUM-164273] `runtime simulate_pointer` now clicks UI Toolkit panels in an unfocused Editor before Unity 7.0.
+- [UUM-163295] The docs say a `[CliArg]` parameter is required only when it sets `Required = true`.
+- [UUM-167524] A development player with the runtime server no longer allocates GC memory on idle frames.
+- [UUM-167401] Method reload fails, naming the asmdef to fix, for a `[MethodReload]` method whose assembly doesn't reference `Unity.Pipeline`.
+- The package compiles again on Unity 6000.2 and 7000.1.
+- The package no longer fails to compile on Unity 7000.1 in projects without the IMGUI module.
 
 ## Upstream [1.1.0] - 2026-12-09
 

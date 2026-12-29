@@ -21,6 +21,8 @@ Install Unity's official [unity-agent-plugin](https://github.com/Unity-Technolog
 in your AI client. Its `using-unity` skill includes the Unity CLI and Pipeline guides.
 The package includes the [upstream skill](../.claude/skills/unity-pipeline/SKILL.md) for Unity CLI. `editor skill_info` reports standalone client installations only. Verify plugin status in the AI client.
 
+To upgrade a project from a 0.x version of the package, install a 1.0.x or 1.1.x version first and open the project once. Those versions carry 0.x settings over; later versions don't. A leftover `EditorPipelineManager.asset` from 0.x shows as a missing script and is safe to delete.
+
 ## Guides
 
 | **Page** | **What it covers** |
@@ -30,12 +32,14 @@ The package includes the [upstream skill](../.claude/skills/unity-pipeline/SKILL
 | [Safety conventions for mutating commands](safety-and-mutations.md) | Understand the conventions that mutating commands follow so that clients and agents can call them safely. |
 | [Create safe mutating commands](create-safe-mutating-commands.md) | Add confirmation, Undo grouping, and path confinement to a command that changes the project so that clients and agents can call it safely. |
 | [Connectivity](connectivity.md) | How servers bind the loopback address, the port ranges, the port/descriptor file, and the bearer-token auth workflow. |
+| [Pipeline server HTTP API](pipeline-server-api.md) | Connect a custom client, discover commands, and track requests in the Editor or a Player. |
+| [Report command failures](report-command-failures.md) | Choose error messages and decide where to handle exceptions in custom commands. |
 | [Introduction to the runtime Pipeline](runtime-setup.md) | Understand how the runtime server runs inside a built Player, which builds include it, and how to configure it. |
 | [Run Pipeline in a development build](run-in-development-build.md) | Build a Player with the Pipeline runtime server enabled, then connect a client to control the Player. |
 | [Reloading code](method-reload.md) | Updating `[MethodReload]` methods in a running game: the `Assembly.Load` and interpreter backends, supported changes, the watcher, and how the woven dispatch works. |
 | [Scene Preview](scene-preview.md) | Unity 6+. Building a content archive for any asset on demand and loading it in a player: the preview build profile and preview assemblies settings, `PreviewSceneArtifactImporter`, and `ContentArchiveLoader`. |
-| [Tests architecture](testing.md) | Writing command tests via `PipelineClient` (over HTTP) and via direct command calls. |
-| [Asset previews](asset-previews.md) | PNG previews and optional GLB export with glTFast 6+. |
+| [Tests architecture](testing.md) | Run the local regression suite and exercise commands over HTTP or directly. |
+| [Asset previews](asset-previews.md) | PNG previews and optional GLB export with glTFast 6 and 7. |
 | [Command reference](command-reference.md) | Current commands, parameter names, and output formats. |
 | [Unity 2022 compatibility notes](unity-2022-compatibility.md) | Local changes required to compile `com.unity.pipeline` in Unity 2022.3.62f3, including Roslyn, asmdef, and API compatibility notes. |
 | [Import the Pipeline samples](samples.md) | Separate upstream sample package. Compatibility with Unity 2022.3 has not been verified. |
@@ -214,6 +218,7 @@ Unity 7000.0.0a12 and later, with the Terrain module enabled.
 | [`build list_platforms`](commands/build-and-compilation.md#build-list_platforms) | List platforms a Build Profile can target (Unity 6). |
 | [`build create_profile`](commands/build-and-compilation.md#build-create_profile) | Create a Build Profile asset for a platform (Unity 6). |
 | [`build set_profile`](commands/build-and-compilation.md#build-set_profile) | Edit a Build Profile's scene list and scripting defines (Unity 6). |
+| [`build activate_profile`](commands/build-and-compilation.md#build-activate_profile) | Make a Build Profile the active one, without building (Unity 6). |
 | [`script recompile`](commands/build-and-compilation.md#script-recompile) | Force a script recompile (poll `script recompile_status`). |
 | [`script recompile_status`](commands/build-and-compilation.md#script-recompile_status) | Status of the last recompile. |
 | [`test list`](commands/build-and-compilation.md#test-list) | List available tests without running. |

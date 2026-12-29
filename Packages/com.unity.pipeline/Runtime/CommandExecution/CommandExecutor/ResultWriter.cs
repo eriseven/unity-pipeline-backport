@@ -36,6 +36,9 @@ namespace Unity.Pipeline.Commands
         readonly bool m_Verbose;
         readonly bool m_OmitNulls;
 
+        /// <summary>Takes a warning about what the result leaves out; null to drop it.</summary>
+        readonly Action<string> m_Warn;
+
         /// <summary>The width lines are cut to; null to leave them whole.</summary>
         readonly int? m_Width;
 
@@ -52,14 +55,19 @@ namespace Unity.Pipeline.Commands
         /// <summary>Whether the first object written was checked for the fields <see cref="m_Fields"/> names.</summary>
         bool m_FieldsChecked;
 
+        /// <summary>The nested fields tsv left out, named in one warning by <see cref="Complete"/>.</summary>
+        readonly List<string> m_LeftOut = new List<string>();
+
         /// <param name="request">The request whose Out takes the result and whose options pick its format.</param>
-        public ResultWriter(CommandRequest request)
+        /// <param name="warn">Takes a warning about fields the format leaves out; null to drop it.</param>
+        public ResultWriter(CommandRequest request, Action<string> warn = null)
         {
             if (request == null)
                 throw new ArgumentNullException(nameof(request));
 
             CommandRequest.ReadOptions(request.Arguments, out m_Verbose, out m_OmitNulls, out var format, out var fields);
             m_Out = request.Out;
+            m_Warn = warn;
             m_Formatted = request.FormatOutput;
             m_Format = m_Formatted ? format : OutputFormat.Json;
             m_Fields = m_Formatted ? fields : null;
@@ -165,7 +173,8 @@ namespace Unity.Pipeline.Commands
 
         /// <summary>
         /// Ends the result: closes the JSON array of records when <see cref="CommandRequest.FormatOutput"/>
-        /// is off. Formatted JSON writes one record per line, with nothing to close.
+        /// is off, and warns of the nested fields tsv left out. Formatted JSON writes one record per
+        /// line, with nothing to close.
         /// </summary>
         public void Complete()
         {
@@ -176,6 +185,13 @@ namespace Unity.Pipeline.Commands
                 m_Completed = true;
                 if (m_Format == OutputFormat.Json && !m_Formatted && m_Records > 0)
                     m_Out.Write("\n]");
+                if (m_LeftOut.Count > 0)
+                {
+                    var names = string.Join(", ", m_LeftOut.ConvertAll(n => $"'{n}'"));
+                    m_Warn?.Invoke(m_LeftOut.Count == 1
+                        ? $"{TsvFormat} leaves out {names}, which holds an object or a list; pass {JsonFormat} for it."
+                        : $"{TsvFormat} leaves out {names}, which hold an object or a list; pass {JsonFormat} for them.");
+                }
             }
         }
 
@@ -283,8 +299,8 @@ namespace Unity.Pipeline.Commands
 
         /// <summary>
         /// A record's values in column order; a scalar record is its one value. Tsv has no nested
-        /// values: its columns leave out the fields that hold an object or a list, and naming one
-        /// with <see cref="CommandRequest.FieldsOption"/> is refused.
+        /// values: its columns leave out the fields that hold an object or a list, which
+        /// <see cref="Complete"/> warns of, and naming one with <see cref="CommandRequest.FieldsOption"/> is refused.
         /// </summary>
         /// <exception cref="InvalidUsageException">A tsv record, or a field it names, holds an object or a list.</exception>
         List<string> Cells(JToken record)
@@ -312,6 +328,15 @@ namespace Unity.Pipeline.Commands
                         if (!tsv || !IsNested(p.Value))
                             m_Columns.Add(p.Name);
                     }
+                }
+            }
+
+            if (tsv && m_Fields == null)
+            {
+                foreach (var p in fields.Properties())
+                {
+                    if (IsNested(p.Value) && !m_Columns.Contains(p.Name) && !m_LeftOut.Contains(p.Name))
+                        m_LeftOut.Add(p.Name);
                 }
             }
 

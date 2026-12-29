@@ -385,7 +385,7 @@ public class Typed : MonoBehaviour
                 typeof(NullResultWeaveTarget).GetMethod(nameof(NullResultWeaveTarget.Tick)),
                 new MethodReloadAttribute());
             var ok = MethodReloadRegistry.RegisterInterpreterMethodOverride(
-                "NullResultWeaveTarget.Tick", (instance, args) => null, out var reason);
+                "NullResultWeaveTarget.Tick", (instance, args) => null, typeof(int), out var reason);
             Assert.IsTrue(ok, reason);
 
             var t = new NullResultWeaveTarget();
